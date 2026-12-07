@@ -66,7 +66,38 @@ TODO: The main choices we made, what we rejected, and why.
 
 ## Challenges
 
-TODO: The hardest problems we hit and how we solved them.
+A standalone LLM-monitoring product has to run on infrastructure it doesn't control, prove its judgments are good when there is no answer key, and get a new team from nothing to useful traces.
+
+### Making Laminar Invisible
+
+- Why Laminar is still underneath: it handles trace ingestion and storage, so we didn't have to build them
+- The problem: Laminar has no public API for managing projects and keys
+  - Tripwire signs in to Laminar as its own service account and uses Laminar's internal routes
+  - Users never get a Laminar account
+- Tripwire's own trace views, so users never open Laminar's UI
+- What it cost
+  - Laminar's version is pinned, because internal routes can change on upgrade
+  - Security trade-off: Laminar's passwordless sign-in is reachable through the load balancer (open finding)
+
+### How Do We Know It Works?
+
+- The problem: real traffic has no ground truth, so nobody knows which failures a good system should find
+- park-traffic: a controlled experiment
+  - Simulated park-booking conversations with planted bugs and an answer key
+  - Decoy: a correct "sold out" that still frustrates the user
+  - Limits: it only finds what we planted; the simulated users have their own failure modes (phantom clusters)
+- τ-bench: a realism check
+  - Customer-support conversations with natural, unplanted failures
+  - Limits: pass/fail per conversation only, no per-turn answer key, less control over the mix
+- Measuring cluster quality
+  - Scoring clusters against park-traffic's answer key
+  - Run-to-run noise: average over runs; small differences are ties
+  - Benchmark: Laminar Cloud's own Signals on the same traces
+
+### Onboarding: From Nothing to First Trace
+
+- The goal: a new team goes from no deployment to traces flowing without touching Laminar
+- TODO: the hardest parts of onboarding, and what we learned
 
 ## Future Work
 

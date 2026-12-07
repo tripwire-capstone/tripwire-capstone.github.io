@@ -5,11 +5,13 @@ description: How we built Tripwire, from the problem it solves to the decisions 
 
 ## Introduction
 
-TODO: The abstract and the on-ramp into Tripwire's use case.
+**Tripwire is an open-source, self-hosted failure-detection service for chat-based AI agents.**
 
-### What is Tripwire?
+Tripwire analyzes each incoming trace: a single user prompt, the agent's response, and the actions it took in between. As traces come in, Tripwire surfaces silent failures, such as the agent ignoring the user's instructions, confidently giving wrong answers, making the wrong tool call, or generally leaving the user frustrated.
 
-Tripwire is an open-source, self-hosted LLM observability platform that provides an end-to-end debugging solution. It's designed for small developer teams who are tired of having to manually review every single trace. To start, Tripwire accepts plain-language instructions to detect potential failures in traces and groups them into distinct clusters. It closes the loop through its MCP server that lets your preferred coding agent fix issues directly.
+A list of flagged traces, however, can still overwhelm many teams, given the volume of traces AI products produce. Tripwire takes the next step and cuts down that review work by grouping similar failures into clusters. Instead of 200 flagged traces, for example, the team sees a handful of distinct problems and how often each one happens. Through Tripwire's MCP server, a developer's coding agent can then read a cluster's failing traces and fix the underlying issue directly.
+
+
 
 ## Background
 

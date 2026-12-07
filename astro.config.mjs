@@ -10,23 +10,19 @@ export default defineConfig({
 		starlight({
 			title: 'Tripwire',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tripwire-capstone/tripwire' }],
+			// The whole write-up is one page. Its sections are listed in the left sidebar
+			// and these page links sit on the right (see src/components/).
+			components: {
+				Sidebar: './src/components/Sidebar.astro',
+				PageSidebar: './src/components/PageSidebar.astro',
+			},
+			customCss: ['./src/index.css'],
 			sidebar: [
-				{
-					label: 'Case Study',
-					items: [
-						// Each item is one entry in the sidebar, in this order.
-						{ label: '1. Introduction', slug: 'case-study/introduction' },
-						{ label: '2. Background', slug: 'case-study/background' },
-						{ label: '3. Existing Solutions', slug: 'case-study/existing-solutions' },
-						{ label: '4. Introducing Tripwire', slug: 'case-study/introducing-tripwire' },
-						{ label: '5. Architecture', slug: 'case-study/architecture' },
-						{ label: '6. Design Decisions and Tradeoffs', slug: 'case-study/design-decisions' },
-						{ label: '7. Challenges', slug: 'case-study/challenges' },
-						{ label: '8. Future Work', slug: 'case-study/future-work' },
-					],
-				},
+				{ label: 'Case Study', slug: 'case-study' },
 				{ label: 'Our Team', slug: 'team' },
 			],
+			// Show ## sections and their ### subsections in the "On this page" list.
+			tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
 		}),
 	],
 });

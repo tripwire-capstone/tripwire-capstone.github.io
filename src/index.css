@@ -1,0 +1,35 @@
+/* Site-wide styles, loaded through `customCss` in astro.config.mjs. */
+
+/* Section list in the left sidebar (src/components/Sidebar.astro).
+   Matches how Starlight styles its "On this page" list in the right column. */
+.section-list h2 {
+	color: var(--sl-color-white);
+	font-size: var(--sl-text-h5);
+	font-weight: 600;
+	line-height: var(--sl-line-height-headings);
+	margin-bottom: 0.5rem;
+}
+
+.section-list a {
+	display: block;
+	font-size: var(--sl-text-sm);
+	text-decoration: none;
+	color: var(--sl-color-gray-3);
+	overflow-wrap: anywhere;
+}
+
+.section-list a:hover {
+	color: var(--sl-color-white);
+}
+
+/* Page links below the section list on narrower screens. */
+.section-list-page-links {
+	margin-top: 1.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--sl-color-hairline-light);
+}
+
+/* Page links in the right column (src/components/PageSidebar.astro). */
+.page-links-panel {
+	padding: 1rem var(--sl-sidebar-pad-x);
+}

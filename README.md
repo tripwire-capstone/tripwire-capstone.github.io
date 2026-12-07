@@ -4,10 +4,10 @@ The Tripwire case study, built with [Astro Starlight](https://starlight.astro.bu
 
 ## Edit the write-up
 
-- Each case study section is a Markdown file in `src/content/docs/case-study/`.
+- The whole case study is one page, `src/content/docs/case-study.md`. Each section is a `## Heading`, and subsections are `### Heading`. Starlight lists them in the "On this page" panel on the right.
 - The home page is `src/content/docs/index.mdx`, and the team page is `src/content/docs/team.md`.
-- Images go in `src/assets/` and are added to a page with `![Alt text](../../../assets/diagram.png)`.
-- To add, remove or reorder sections, edit the `sidebar` list in `astro.config.mjs`.
+- Images go in `src/assets/` and are added to a page with `![Alt text](../../assets/diagram.png)`.
+- To add, remove or reorder sections, move the `##` headings in `case-study.md`.
 
 ## Preview locally
 

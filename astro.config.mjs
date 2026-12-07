@@ -10,7 +10,13 @@ export default defineConfig({
 		starlight({
 			title: 'Tripwire',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tripwire-capstone/tripwire' }],
-			// The whole write-up is one page; the "On this page" list on the right links to each section.
+			// The whole write-up is one page. Its sections are listed in the left sidebar
+			// and these page links sit on the right (see src/components/).
+			components: {
+				Sidebar: './src/components/Sidebar.astro',
+				PageSidebar: './src/components/PageSidebar.astro',
+			},
+			customCss: ['./src/index.css'],
 			sidebar: [
 				{ label: 'Case Study', slug: 'case-study' },
 				{ label: 'Our Team', slug: 'team' },

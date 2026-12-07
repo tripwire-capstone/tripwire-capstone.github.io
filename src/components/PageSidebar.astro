@@ -1,0 +1,20 @@
+---
+// Right column, shown only on wide screens. On a page with sections, it holds the page links,
+// because the left sidebar holds the section list (see Sidebar.astro).
+// On small screens it keeps Starlight's "On this page" dropdown at the top of the page.
+import MobileTableOfContents from '@astrojs/starlight/components/MobileTableOfContents.astro';
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
+
+const { toc, sidebar } = Astro.locals.starlightRoute;
+// Starlight always adds an "Overview" link, so more than one item means the page has sections.
+const hasSections = (toc?.items.length ?? 0) > 1;
+---
+
+{hasSections && (
+	<>
+		<div class="lg:sl-hidden"><MobileTableOfContents /></div>
+		<div class="page-links-panel sl-hidden lg:sl-block">
+			<SidebarSublist sublist={sidebar} />
+		</div>
+	</>
+)}

@@ -39,7 +39,24 @@ If you send the same prompt to an LLM twice, you will often get two different an
 
 ## Existing Solutions
 
-TODO: What teams use today and where it falls short.
+There are many commercial products and open-source projects for monitoring AI agents in production. Some focus on tracing, recording each step an agent takes so an engineer can inspect it later. Others go further: they read the agent's conversations, flag the ones where something went wrong, and group similar failures so a team can see its biggest problems at a glance.
+
+We looked at many tools in this space and chose to build one that combines tracing with automatic detection of of user-defined issues. We call this a signal.
+
+
+### Open Source Solutions
+
+Laminar is an open-source tracing platform for AI agents. Its Signals feature lets a team describe a problem in plain language. Laminar then checks every trace for it, groups the matching events and sends Slack or email alerts. Laminar is open core, however: the self-hosted open-source version leaves out Signals, event clusters and Slack alerts, which need an enterprise license key.
+
+### Managed Services
+
+Raindrop is a managed service built specifically for monitoring AI agents. It detects problems such as task failures, user frustration and refusals using small trained classifiers, groups them into issues, and alerts the team. It's one of the more complete products in this space, and its newer releases aim to propose and check fixes automatically. It's a closed, hosted platform, so a team's conversations are sent to and stored by Raindrop.
+
+### Tradeoffs
+
+Many open-source tools provide tracing and per-trace scoring, but they take extra work to turn those scores into something actionable. Open-source platforms either leave the grouping of failures to the user or, like Laminar Cloud and Raindrop, keep it behind a paid license. A user also has to set up and run the infrastructure that hosts the platform and connect it to their agent. That's extra work, but it gives the team full control of the system and ownership of its data, which matters when conversations contain sensitive user information.
+
+Managed services provide technical support, reliability and advanced detection features out of the box. They also remove the need to set up and manage infrastructure. The cost is data ownership: every production conversation leaves the team's infrastructure. These benefits also come at a higher price.
 
 ## Introducing Tripwire
 

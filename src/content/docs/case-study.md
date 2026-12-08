@@ -81,13 +81,32 @@ Once Tripwire recieves traces and formed clusters, Tripwire's dashboard provides
 To aid in closing the loop, Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates and suggestions for codebase fixes. A developer can ask the agent for updates, and the agent reads the biggest clusters and their likely causes from the server. It then follows Tripwire's investigation instructions and finds the code responsible, such as a system prompt or a tool definition, and proposes the smallest fix. The agent, however, implements no coding changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.
 
 
-## Architecture
 
-TODO: How Tripwire's parts fit together.
+## How We Built Tripwire
 
-## Design Decisions and Tradeoffs
+#### Trace Ingestion: Laminar as the Trace Ingestion
 
-TODO: The main choices we made, what we rejected, and why.
+Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the Tripwire team to build one from scratch, but this required building a large system of its own, unrelated to the problem Tripwire set out to solve. With this in mind, the Tripwire team made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage. 
+
+Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. In return, building on Laminar provided a benchmark. As the same traces live in both Laminar and Tripwire, we could send identical traces to Laminar Cloud and compare Tripwire's clusters directly against Laminar's closed-source ones (see [How Do We Know It Works?](#how-do-we-know-it-works)).
+
+#### Tripwire's Backend: Workers and a Shared Database
+
+Tripwire's backend runs as five services: four workers, background programs that each handle one stage of processing a trace, and an API that serves the dashboard and the MCP server. Tripwire's coupling with Laminar is confined to a few of these components, which treat Laminar as a black box, only reading traces and spans from it.
+
+#### Poller
+
+#### Runner
+
+#### Clusterer
+
+#### Notifier
+
+#### API and MCP (not a worker)
+
+## Infrastructure
+
+#### AWS stuff like compute, storage, networking, deployment layers
 
 ## Challenges
 

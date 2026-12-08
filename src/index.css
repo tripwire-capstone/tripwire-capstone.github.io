@@ -33,3 +33,9 @@
 .page-links-panel {
 	padding: 1rem var(--sl-sidebar-pad-x);
 }
+
+/* Subsection headings (### in the write-up): lighter than Starlight's default 600,
+   so they read as quieter than the ## section headings. */
+.sl-markdown-content h3 {
+	font-weight: 500;
+}

@@ -15,34 +15,56 @@ Tripwire deploys into your own AWS account through its CLI, so your traces never
 
 ## Background
 
-### Large Language Models (LLMs)
+Note: Here's a potential narrative if you're thinking of changing the background section, Nestor
 
-Large language models (LLMs) are AI systems trained on enormous collections of data, like books, websites and research papers. Essentially, LLMs are next-token predictors. They generate text one token at a time, using prior output as context for the next. This differentiates them from older software that mainly relied on regular expressions (regex) and exact keyword matching to understand and respond to text. This allows them to complete tasks that seemed impossible just a few years ago, such as writing code, summarizing documents or acting as an agent. Today, consumers have plenty of LLMs to choose from, like ChatGPT and Claude.
+LLMs are flexible → agents use that to call tools → but agents fail silently, unpredictably and in free text → so teams need to see what the agent did → traces record it → evals check traces before release, but only monitoring real traffic catches what users hit → but there are too many traces to read → so an LLM judge reads them → but the judge produces hundreds of flags → so embeddings and clustering group them into a few problems → existing tools do parts of this → Existing Solutions
+
+### Large Language Models (LLMs) and AI Agents
+
+Large language models (LLMs) are AI systems trained on enormous amounts of text, like books, websites, and research papers. LLMs are next-token predictors. They generate text one token at a time, using prior output as context for the next. This differentiates them from older software that mainly relied on regular expressions (regex) and exact keyword matching to understand and respond to text. This allows them to complete tasks that seemed impossible just a few years ago, such as writing code, summarizing documents, or acting as an agent. Today, consumers have plenty of LLMs to choose from, like ChatGPT and Claude.
+
+An AI agent is a software program that can act autonomously on behalf of a user or another system. It can pursue goals, plan steps, and complete tasks using tools. Its control flow is usually determined by an LLM.
+
+### The Problem with LLMs
+
+Here are three common issues can arise when you run LLMs in production:
+
+#### Silent Failures
+
+LLMs often don't crash or throw errors when something goes wrong. Instead, they output confident but incorrect answers. A model can make up facts, return improperly formatted data, or even skip steps in its instructions. The app may look fine on the surface, but issues lurk underneath and show up once users run into them.
+
+#### Non-Determinism
+
+If you send the same prompt to an LLM, there's no guarantee that you'll get the same answer twice. Models predict each next token based on probabilities, so the same inputs can produce wildly different outputs. This makes LLM behavior difficult to debug. If the same inputs don't produce the same outputs, how can you be sure that changes to the codebase actually reduce bugs? And how can you determine the exact place in the codebase causing the issue?
+
+#### Free-Text Output
+
+LLMs generate text that looks like a real person typing a reply. This works well for chatbots, allowing the model to give natural responses across a wide range of situations. However, that same flexibility becomes a problem when another program needs to parse the output. Since the LLM's response is free text, the format of a result isn't guaranteed. In the worst case, the model's output can cause the other program to crash.
+
+### Evals vs. monitoring
+
+Teams use traces in two main ways: evals and monitoring.
+When teams check quality before release, that is evals. Checking quality after release is called monitoring. Evals only catch the problems a team thought to test for. Monitoring can catch issues that real users run into. Tripwire is a monitoring tool: it checks traces from real traffic.
 
 ### Traces
 
 According to [Husain and Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace), a trace is the complete record of everything that happens between a user's prompt and the final response. This includes every agent step, tool call, and their inputs and outputs. Tripwire expects each trace to cover one turn, which is one user message, the agent's LLM and tool calls, and its reply. A session groups all of the traces of one specific chat conversation.
 
-Observability vendors define traces and spans in slightly different ways. [Alex Strick van Linschoten's analysis](https://alexstrick.com/posts/2025-06-04-instrumenting-an-agentic-app-with-arize-phoenix-and-litellm.html#llm-tracing-tools-naming-conventions-june-2025) breaks down how these naming conventions vary across tools.
+There are a number of tools available for recording LLM and AI agent traces. One such example is Laminar, an observability platform. A common problem that developers using these platforms encounter is that traces can be plentiful, and a single trace can be very long. The problem with this is that developers are so bogged down by the number of traces that they don't have time to read all of them for potential errors.
 
-### The Problem with LLMs
+### LLM-as-a-Judge
 
-Unlike traditional software, LLMs don't always produce identical outputs for the same inputs. As a result, there are four common issues that can arise when you run them in production.
+A team can perform monitoring automatically through LLM-as-a-judge. Since LLM output is free text, it can't be checked with exact matching, but another LLM can read it for meaning. Here, an LLM can be used to automatically grade the outputs of other LLMs or agents. In Tripwire's case, its judge evaluates a trace and creates findings based on the instructions a team gives it.
 
-#### Silent Failures
+### Embeddings and Clustering
 
-LLMs can fail silently in many ways. Unlike traditional software, they often don't crash or throw errors when something goes wrong. Instead, they respond with confident but wrong answers. For example, a model can make up facts, return incorrectly formatted data or skip steps. All of this can happen while tests pass and everything looks fine on the surface. Often, no one reviews the traces until a bug reaches production and affects users.
-
-#### Non-Determinism
-
-If you send the same prompt to an LLM twice, you will often get two different answers. Models predict each next token based on probabilities rather than fixed rules. Unlike traditional code, the same input does not guarantee the same output.
+Tripwire can group previously detected findings using embeddings and clustering. An embedding turns a piece of text into a list of numbers based on its meaning. This allows similar findings to end up close together even when they're worded differently. Clustering then groups the findings that are close. As a result, hundreds of flagged traces become a few distinct problems. This allows teams to see what went wrong and how often it happens.
 
 ## Existing Solutions
 
 There are many commercial products and open-source projects for monitoring AI agents in production. Some focus on tracing, recording each step an agent takes so an engineer can inspect it later. Others go further: they read the agent's conversations, flag the ones where something went wrong, and group similar failures so a team can see its biggest problems at a glance.
 
 We looked at many tools in this space and chose to build one that combines tracing with automatic detection of of user-defined issues. We call this a signal.
-
 
 ### Open Source Solutions
 
@@ -71,11 +93,13 @@ A team begins by writing a Signal which is a plain English check that runs on ea
 Events alone are enough to surface silent failures, but a busy product can still produce hundreds, still overwhelming the team with too much information to sift through and read. Tripwire addresses this issue by grouping similar events together into clusters. Each cluster gets a name that reflects its events, and a count of the events and conversations it covers. Teams are then able to see a short list of distinct problems and how often each one happens.
 
 ### Getting Started
-Before Tripwire can surface silent failures with Signals and clusters, a team needs to deploy it to their AWS account and add the necessary SDK to their AI product to record each trace for Tripwire. Tripwire's CLI handles the deployment, building Tripwire in the team's account in about 16 minutes. 
+
+Before Tripwire can surface silent failures with Signals and clusters, a team needs to deploy it to their AWS account and add the necessary SDK to their AI product to record each trace for Tripwire. Tripwire's CLI handles the deployment, building Tripwire in the team's account in about 16 minutes.
 
 For the necessary coding changes, Tripwire utilizes an agent-guided setup which hands the work to the team's coding agent. A single command in the terminal gives the team's chosen agent Tripwire's setup instructions. The agent then adds the SDK to the product while keeping the developer in the loop by stopping to ask when there's real choices to make. The same command also connects the coding agent to Tripwire's MCP server.
 
 ### A Closed Loop
+
 Once Tripwire recieves traces and formed clusters, Tripwire's dashboard provides the information needed for a team to begin addressing the surfaced silent failures. Besides visiting the dashboard, Tripwire also uses webhooks through Slack to alert the team when a Signal finds a critical failure or when a new cluster forms. These alerts come with information such as the cluster's name, the number of events in the cluster, and how many conversations the cluster covers.
 
 To aid in closing the loop, Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates and suggestions for codebase fixes. A developer can ask the agent for updates, and the agent reads the biggest clusters and their likely causes from the server. It then follows Tripwire's investigation instructions and finds the code responsible, such as a system prompt or a tool definition, and proposes the smallest fix. The agent, however, implements no coding changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.

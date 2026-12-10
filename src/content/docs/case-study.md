@@ -157,12 +157,12 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 **Table 1:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
 
-| Planted bug | Tripwire | Laminar |
-| --- | --- | --- |
-| Wrong date | 100% | 100% |
-| Lookup timeout | 99% | 99% |
-| Wrong park | 78% | 80% |
-| Party size | 39% | 51% |
+| Planted bug | What goes wrong | Tripwire | Laminar |
+| --- | --- | --- | --- |
+| Wrong date | Friday and Saturday bookings are saved one night later than requested | 100% | 100% |
+| Lookup timeout | Park details for one park time out | 99% | 99% |
+| Wrong park | A request about Glacier (Montana) returns Glacier Bay (Alaska) | 78% | 80% |
+| Party size | Bookings for more than 6 people fail, though the real limit is 8 | 39% | 51% |
 
 **Table 2:** Purity and completeness, averaged over 8 park-traffic runs.
 
@@ -171,9 +171,9 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 | Issues | 0.91 / 0.87 | 0.74 / 0.32 |
 | User friction | 0.90 / 0.91 | 0.42 / 0.11 |
 
-![Bar chart of every turn where a planted bug fired, across 8 park-traffic runs. Issues: Tripwire flagged and grouped 71%, flagged but did not group 6%, did not flag 23%; Laminar 42%, 38% and 20%. User friction: Tripwire 51%, 19% and 30%; Laminar 21%, 49% and 30%.](../../assets/where-the-bug-turns-go.png)
+![Bar chart of every turn where a planted bug fired, across 8 park-traffic runs, for the Issues signal. Tripwire flagged and grouped 71%, flagged but did not group 6%, and did not flag 23%. Laminar: 42%, 38% and 20%.](../../assets/where-the-bug-turns-go.png)
 
-**Figure 1:** Where the bug turns go.
+**Figure 1:** Where the bug turns go, for the Issues signal.
 
 While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 

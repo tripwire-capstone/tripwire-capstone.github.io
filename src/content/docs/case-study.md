@@ -99,7 +99,13 @@ The poller's design involves three tradeoffs. First of all, the poller saves a s
 
 #### Runner
 
-The runner is a background process that judges traces. It runs 4 worker threads. Each thread takes one waiting job from the `signal_runs` table, which acts as the job list. It reads the trace's steps from Laminar and asks the LLM judge whether the trace shows the signal's problem. Then it saves the result and any events. If judging fails, the job goes back in line and is retried later. It's marked failed when it runs out of tries.
+The runner is a background service that judges traces. It works on up to four runs at once. This is possible since each of its four threads can take one run from the database. When a thread takes a run, the run is locked so no other thread can grab it.
+
+The runner evaluates a trace in three main parts. It first fetches the trace's steps from Laminar, along with up to five earlier exchanges from the same conversation. It then asks an LLM judge whether the trace shows the problem described by the signal's instructions. The judge must cite the steps its findings are based on, and findings without real evidence are dropped. Finally, the runner saves the judge's findings to the database, and each of them becomes an event.
+
+If the runner fails to successfully judge a trace, then the run goes back to the database queue and is retried later. A single run gets only three tries, and the wait time increases after each failure. The longest wait is 5 minutes. In the case of a problem outside of a run, like an outage or a missing API key, the run doesn't use up a try. The run is marked as failed once all tries are used up or 24 hours after it was created. Some problems, like the trace being too long for the model, fail right away, since retrying wouldn't help.
+
+The runner's design involves three tradeoffs. To start, the judge must cite evidence for each finding. Findings that don't point to real steps in the trace are dropped, so every saved finding can be quickly checked by a person. However, some real problems may also get ignored, since the judge can still mislabel or leave out its evidence. Another tradeoff is that the judge can only see up to five earlier exchanges. Additionally, each one is shortened to include only the user's message, the agent's reply and tools called. This gives the judge enough context for problems that encompass several messages, while keeping the prompt small and costs down. However, the judge still does not have full context and can't verify details that were left out. The last tradeoff is retrying instead of failing right away. Temporary problems, like a timeout or OpenAI briefly going down, don't lose any work, since the trace can still get judged once the service recovers. The downside is that findings can arrive minutes or even hours late. Each failed try can also cost tokens, so one run may be paid for more than once.
 
 #### Clusterer
 

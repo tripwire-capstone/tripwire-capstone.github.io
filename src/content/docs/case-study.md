@@ -104,8 +104,6 @@ Once Tripwire recieves traces and formed clusters, Tripwire's dashboard provides
 
 To aid in closing the loop, Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates and suggestions for codebase fixes. A developer can ask the agent for updates, and the agent reads the biggest clusters and their likely causes from the server. It then follows Tripwire's investigation instructions and finds the code responsible, such as a system prompt or a tool definition, and proposes the smallest fix. The agent, however, implements no coding changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.
 
-
-
 ## How We Built Tripwire
 
 #### Trace Ingestion: Laminar as the Trace Ingestion
@@ -120,11 +118,17 @@ Tripwire's backend runs as five services: four workers, background programs that
 
 #### Poller
 
+The poller is a background process that brings new traces into Tripwire. Every 10 seconds, it asks Laminar for traces that finished at least 15 seconds ago. Laminar's SDK (code) inside the user's app sends a trace's steps in batches, so some steps can arrive a few seconds after the trace has ended. The 15-second wait lets those late steps arrive, so the judge sees the whole trace. For each new trace, the poller checks each active signal's filters. It creates a job only for the signals that match. Then it saves the trace and one waiting job, called a run, for each matching signal. So, a job is basically one trace paired with one signal. The runner picks up those jobs next.
+
 #### Runner
+
+The runner is a background process that judges traces. It runs 4 worker threads. Each thread takes one waiting job from the `signal_runs` table, which acts as the job list. It reads the trace's steps from Laminar and asks the LLM judge whether the trace shows the signal's problem. Then it saves the result and any events. If judging fails, the job goes back in line and is retried later. It's marked failed when it runs out of tries.
 
 #### Clusterer
 
 #### Notifier
+
+The notifier is a background process that sends Slack alerts. Every 15 seconds, it checks the database for two kinds of news: new critical events and new clusters. A critical event only alerts if it's the first one in its cluster, so repeats are skipped. A new cluster always alerts. If a send fails, the notifier tries again later. Once Slack works again, it posts a note saying how many alerts were missed.
 
 #### API and MCP (not a worker)
 

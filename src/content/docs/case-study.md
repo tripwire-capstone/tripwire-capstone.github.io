@@ -115,17 +115,6 @@ The notifier is a background process that sends Slack alerts. Every 15 seconds, 
 
 A standalone LLM-monitoring product has to run on infrastructure it doesn't control, prove its judgments are good when there is no answer key, and get a new team from nothing to useful traces.
 
-### Making Laminar Invisible
-
-- Why Laminar is still underneath: it handles trace ingestion and storage, so we didn't have to build them
-- The problem: Laminar has no public API for managing projects and keys
-  - Tripwire signs in to Laminar as its own service account and uses Laminar's internal routes
-  - Users never get a Laminar account
-- Tripwire's own trace views, so users never open Laminar's UI
-- What it cost
-  - Laminar's version is pinned, because internal routes can change on upgrade
-  - Security trade-off: Laminar's passwordless sign-in is reachable through the load balancer (open finding)
-
 ### How Do We Know It Works?
 
 We didn't have access to a live chatbot in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with a chatbot manually. Even with a live chatbot, we wouldn't know when Tripwire's flags and clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a national-park booking chatbot, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the chatbot. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in the deep dive.

@@ -110,7 +110,7 @@ To aid in closing the loop, Tripwire also provides an MCP server that gives team
 
 #### Trace Ingestion: Laminar as the Trace Ingestion
 
-Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the Tripwire team to build one from scratch, but this required building a large system of its own, unrelated to the problem Tripwire set out to solve. With this in mind, the Tripwire team made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage. 
+Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the Tripwire team to build one from scratch, but this required building a large system of its own, unrelated to the problem Tripwire set out to solve. With this in mind, the Tripwire team made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
 
 Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. In return, building on Laminar provided a benchmark. As the same traces live in both Laminar and Tripwire, we could send identical traces to Laminar Cloud and compare Tripwire's clusters directly against Laminar's closed-source ones (see [How Do We Know It Works?](#how-do-we-know-it-works)).
 
@@ -149,18 +149,40 @@ A standalone LLM-monitoring product has to run on infrastructure it doesn't cont
 
 ### How Do We Know It Works?
 
-- The problem: real traffic has no ground truth, so nobody knows which failures a good system should find
-- park-traffic: a controlled experiment
-  - Simulated park-booking conversations with planted bugs and an answer key
-  - Decoy: a correct "sold out" that still frustrates the user
-  - Limits: it only finds what we planted; the simulated users have their own failure modes (phantom clusters)
-- τ-bench: a realism check
-  - Customer-support conversations with natural, unplanted failures
-  - Limits: pass/fail per conversation only, no per-turn answer key, less control over the mix
-- Measuring cluster quality
-  - Scoring clusters against park-traffic's answer key
-  - Run-to-run noise: average over runs; small differences are ties
-  - Benchmark: Laminar Cloud's own Signals on the same traces
+We didn't have access to a live chatbot in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with a chatbot manually. Even with a live chatbot, we wouldn't know when Tripwire's flags and clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a national-park booking chatbot, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the chatbot. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in the deep dive.
+
+The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's clusters matched the planted bugs. Matching can go wrong in two ways: (1) a cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all cluster, completeness is always perfect. With a few small clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
+
+Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 1). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues signal, see Table 2), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 1).
+
+**Table 1:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
+
+| Planted bug | Tripwire | Laminar |
+| --- | --- | --- |
+| Wrong date | 100% | 100% |
+| Lookup timeout | 99% | 99% |
+| Wrong park | 78% | 80% |
+| Party size | 39% | 51% |
+
+**Table 2:** Purity and completeness, averaged over 8 park-traffic runs.
+
+| Signal | Purity (Tripwire / Laminar) | Completeness (Tripwire / Laminar) |
+| --- | --- | --- |
+| Issues | 0.91 / 0.87 | 0.74 / 0.32 |
+| User friction | 0.90 / 0.91 | 0.42 / 0.11 |
+
+![Bar chart of every turn where a planted bug fired, across 8 park-traffic runs. Issues: Tripwire flagged and grouped 71%, flagged but did not group 6%, did not flag 23%; Laminar 42%, 38% and 20%. User friction: Tripwire 51%, 19% and 30%; Laminar 21%, 49% and 30%.](../../assets/where-the-bug-turns-go.png)
+
+**Figure 1:** Where the bug turns go.
+
+While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
+
+These results have some known limitations. They're based on one simulated app with four planted bugs, not real user traffic. Additionally, the synthetic traffic we generated had an unrealistically high failure rate compared with chatbots in production. Finally, Tripwire flagged more of the turns with no planted bug as Issues (37% vs 29%). Because the scores only count turns with a planted bug, these extra flags didn't lower Tripwire's scores.
+
+**Notes**
+
+1. <span id="note-purity-completeness"></span>Purity and completeness are BCubed precision and recall (extended BCubed, Amigó et al. 2009). <a href="#ref-purity-completeness" aria-label="Back to text">↩</a>
+2. <span id="note-per-finding"></span>Counting each Tripwire finding separately, instead of each flagged turn, gives 0.56, still well ahead of Laminar's 0.32. <a href="#ref-per-finding" aria-label="Back to text">↩</a>
 
 ### Onboarding: From Nothing to First Trace
 

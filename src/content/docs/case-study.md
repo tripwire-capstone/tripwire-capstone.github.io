@@ -5,33 +5,31 @@ description: How we built Tripwire, from the problem it solves to the decisions 
 
 ## Introduction
 
-**Tripwire is an open-source, self-hosted failure-detection service for chat-based AI agents.**
+**Tripwire is an open-source, self-hosted silent failure-detection service for chat-based AI agents.**
 
 Tripwire analyzes each incoming trace: a single user prompt, the agent's response, and the actions it took in between. As traces come in, Tripwire surfaces silent failures, such as the agent ignoring the user's instructions, confidently giving wrong answers, making the wrong tool call, or generally leaving the user frustrated.
 
-A list of flagged traces, however, can still overwhelm small teams, given the volume of traces AI products produce. Tripwire takes the next step and cuts down that review work by grouping similar failures into clusters. Instead of 200 flagged traces, for example, the team sees a handful of distinct problems and how often each one happens. Through Tripwire's MCP server, a developer's coding agent can then read a cluster's failing traces and fix the underlying issue directly.
-
-Tripwire deploys into your own AWS account through its CLI, so your traces never leave your infrastructure. (idk where to insert this in the intro if we should)
+A list of flagged traces, however, can still overwhelm small teams, given the volume of traces AI products produce. Tripwire takes the next step and cuts down that review work by grouping similar failures into clusters. Instead of 200 flagged traces, for example, the team sees a handful of distinct problems and how often each one happens. Through Tripwire's MCP server, a developer's coding agent can then read a cluster's failing traces and fix the underlying issue directly. Tripwire deploys into a team's own AWS account through its CLI, so their traces never leave their infrastructure.
 
 ## Background
 
 ### Difficulties with LLMs and AI Applications
 
-Failures in AI based applications differ from those in tradional software in their susceptibility to fail without throwing an exception or timing out. Instead, these AI products fail silently such as by confidentally giving incorrect information or ignoring instructions. In this context, the user's request successfully went through and they successfully got a response from the agent back, with normal latency and an empty error log. The app may look fine on the surface, but issues lurk underneath which users encounter.
+Failures in AI-based applications differ from those in traditional software in their susceptibility to fail without throwing an exception or timing out. AI products tend to fail silently, such as by confidently giving incorrect information or ignoring instructions. The user's request goes through, and they get a response back from the agent with normal latency and an empty error log. The user still receives a faulty response despite operational metrics looking normal.
 
-Catching such behavior is difficult because of the non-deterministic nature of the Large Language Models (LLMs) behind AI applications. Sending the same prompt to an LLM twice doesn't guarantee the same response or behavior. Most likely the wording in the response will differ, meaning a failure in one run may not appear in the next. If the same inputs don't produce the same outputs, how can a developer be sure that changes to the codebase actually reduce bugs? Beyond that, how can the developer determine the exact place in the codebase causing the issue?
+Catching such behavior is difficult because the Large Language Models (LLMs) behind AI applications are non-deterministic. Sending the same prompt to an LLM twice doesn't guarantee the same response or behavior. The wording in the response will most likely differ. A failure in one run may not appear in the next. If the same inputs don't produce the same outputs, how can a developer be sure that changes to the codebase actually reduce bugs? Beyond that, how can the developer determine the exact place in the codebase causing the issue?
 
-LLMs responding in plain language makes their output difficult to check with deterministic code. Developers can force the output into a fixed format, but this does not ensure that its content is correct. Traditional programs compare a function's return value to an expected result. However, because an LLM's wording changes from run to run, there's no single expected result to compare against. Telling them apart requires understanding what the reply means. This leaves developers with two options in analyzing responses from AI products, a human reads it, or utilizes another LLM to do so.
+Plain-language responses make LLM output difficult to check with deterministic code. Developers can force the output into a fixed format, but this does not ensure that its content is correct. Traditional programs compare a function's return value to an expected result. However, because an LLM's wording changes from run to run, there's no single expected result to compare against. Telling them apart requires understanding what the reply means. In practice, this relies largely on developers reading responses manually or utilizing an LLM to do so.
 
 ### Difficulties with Traces
 
 Whether a person or an LLM does the checking, the process requires a record of the agent's actions. This record is known as a trace. Trace is an overloaded term with multiple competing conventions. According to [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace), a trace is the complete record of everything that happens between a user's prompt and the final response. This includes every agent step, tool call, and their inputs and outputs. Tripwire adopts this convention and expects each trace to cover one turn, which is one user message, the agent's LLM and tool calls, and its reply. A session groups all of the traces of one specific chat conversation.
 
-Teams check their agents in two ways, offline evals, and online evals (called monitoring). Offline evals work like unit tests for an agent. A team takes a set of example inputs and defines what a good response looks like for each one. This method only covers cases the team thought to include, however. Online evals, or monitoring, checks traces from real traffic. Monitoring real production traces allow teams to catch cases they previously didn't consider. 
+Teams check their agents with offline evals and online evals (also called monitoring). Offline evals work like unit tests for an agent. A team takes a set of example inputs and defines what a good response looks like for each one. This method only covers cases the team thought to include, however. Online evals, or monitoring, check traces from real traffic. Monitoring real production traces allows teams to catch cases they previously didn't consider.
 
 AI observability platforms such as Braintrust and Laminar provide teams an easy way to collect production traces, but this creates a problem of overwhelming teams with too many traces to read. As Laminar's own team [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." [Husain and Shankar](https://hamel.dev/blog/posts/evals-faq/#q-how-much-of-my-development-budget-should-i-allocate-to-evals), for example, report spending "60-80% of our development time on error analysis and evaluation" in their projects.
 
-A team can streamline this process by automating monitoring through an LLM-as-a-judge approach.Here, an LLM reads and grades the traces instead of individual developers. Doing so still creates hundreds of flags with many describing the same underyling failure. Some observability platforms are beginning to go further with this, grouping similarily flagged failures into a handful of distinct problems.
+A team can streamline this process by automating monitoring through an LLM-as-a-judge approach. Here, an LLM reads and grades the traces instead of individual developers. Doing so still creates hundreds of flags with many describing the same underlying failure. Some observability platforms are beginning to go further with this, grouping similarly flagged failures into a handful of distinct problems.
 
 ## Existing Solutions
 
@@ -63,19 +61,19 @@ Tripwire detects and groups silent failures while running entirely in a team's o
 
 ### From Signals to Clusters
 
-A team begins by writing a Signal which is a plain English check that runs on each new trace. For example, a team could create a "User Frustration" Signal from Tripwire's built-in Friction Detector template, which gives the instruction "Analyze this session for signs of user frustration or friction. Look for confusion, repeated attempts, or poor user experience." As traces come in, an LLM judge reads each one against this instruction and records each failure it finds in that trace as one or more events, with each event holding a short description, a severity level, and the offending parts of the trace.
+A team begins by writing a Signal, which is a plain English check that runs on each new trace. For example, a team could create a "User Frustration" Signal from Tripwire's built-in Friction Detector template, which gives the instruction "Analyze this session for signs of user frustration or friction. Look for confusion, repeated attempts, or poor user experience." As traces come in, an LLM judge reads each one against this instruction and records each failure it finds in that trace as one or more events, with each event holding a short description, a severity level, and the offending parts of the trace.
 
-Events alone are enough to surface silent failures, but a busy product can still produce hundreds, still overwhelming the team with too much information to sift through and read. Tripwire addresses this issue by grouping similar events together into clusters. Each cluster gets a name that reflects its events, and a count of the events and conversations it covers. Teams are then able to see a short list of distinct problems and how often each one happens.
+Events alone are enough to surface silent failures, but a busy product can still produce hundreds, still overwhelming the team with too much information to sift through and read. Tripwire addresses this issue by grouping similar events into clusters. Each cluster gets a name that reflects its events, and a count of the events and conversations it covers. Teams are then able to see a short list of distinct problems and how often each one happens.
 
 ### Getting Started
 
 Before Tripwire can surface silent failures with Signals and clusters, a team needs to deploy it to their AWS account and add Tripwire's SDK to their AI product to record each trace for Tripwire. Tripwire's CLI handles the deployment, building Tripwire in the team's account in about 16 minutes.
 
-For the necessary coding changes, Tripwire utilizes an agent-guided setup which hands the work to the team's coding agent. A single command in the terminal gives the team's chosen agent Tripwire's setup instructions. The agent then adds the SDK to the product while keeping the developer in the loop by stopping to ask when there's real choices to make. The same command also connects the coding agent to Tripwire's MCP server.
+Tripwire offers an agentic setup that hands the necessary coding changes to the team's coding agent. A single command in the terminal gives the team's chosen agent Tripwire's setup instructions. The agent then adds the SDK to the product. It keeps the developer in the loop by stopping to ask when there are real choices to make. The same command also connects the coding agent to Tripwire's MCP server.
 
 ### A Closed Loop
 
-Once Tripwire recieves traces and formed clusters, Tripwire's dashboard provides the information needed for a team to begin addressing the surfaced silent failures. Besides visiting the dashboard, Tripwire also uses webhooks through Slack to alert the team when a Signal finds a critical failure or when a new cluster forms. These alerts come with information such as the cluster's name, the number of events in the cluster, and how many conversations the cluster covers.
+Once Tripwire has received traces and formed clusters, its dashboard provides the information needed for a team to begin addressing the surfaced silent failures. Besides visiting the dashboard, Tripwire also uses webhooks through Slack to alert the team when a Signal finds a critical failure or when a new cluster forms. These alerts come with information such as the cluster's name, the number of events in the cluster, and how many conversations the cluster covers.
 
 To aid in closing the loop, Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates and suggestions for codebase fixes. A developer can ask the agent for updates, and the agent reads the biggest clusters and their likely causes from the server. It then follows Tripwire's investigation instructions and finds the code responsible, such as a system prompt or a tool definition, and proposes the smallest fix. The agent, however, implements no coding changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.
 
@@ -83,9 +81,9 @@ To aid in closing the loop, Tripwire also provides an MCP server that gives team
 
 #### Trace Ingestion: Laminar as the Trace Ingestion
 
-Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the Tripwire team to build one from scratch, but this required building a large system of its own, unrelated to the problem Tripwire set out to solve. With this in mind, the Tripwire team made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
+Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
 
-Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. In return, building on Laminar provided a benchmark. As the same traces live in both Laminar and Tripwire, we could send identical traces to Laminar Cloud and compare Tripwire's clusters directly against Laminar's closed-source ones (see [How Do We Know It Works?](#how-do-we-know-it-works)).
+Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. It also means every deployment has to run Laminar alongside Tripwire (see [Inheriting Laminar](#inheriting-laminar)). In return, building on Laminar provided a benchmark. As the same traces live in both Laminar and Tripwire, we could send identical traces to Laminar Cloud and compare Tripwire's clusters directly against Laminar's closed-source ones (see [How Do We Know It Works?](#how-do-we-know-it-works)).
 
 #### Tripwire's Backend: Workers and a Shared Database
 
@@ -109,7 +107,31 @@ The notifier is a background process that sends Slack alerts. Every 15 seconds, 
 
 ## Infrastructure
 
-#### AWS stuff like compute, storage, networking, deployment layers
+Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform. `tripwire init` asks for a region, a domain, and email addresses for alerts and to log in with. `tripwire deploy` builds the deployment on AWS from those answers.
+
+### ECS on Fargate
+
+Because Tripwire's backend is one codebase made of five programs, we made the decision to package it as one image and run each program as its own service on ECS on Fargate. Each service starts from the same image with a different start command. Running them separately allowed us to size and scale each on its own without changing the others. ECS on Fargate, AWS’s container orchestration service, also allows these services to run without servers for teams to manage. 
+
+Packaging the codebase as one image instead of multiple and choosing ECS on Fargate came with tradeoffs. Every service carries the whole codebase and all its dependencies, even the ones an individual service never uses. Since all the services run from the same image, every deploy also restarts all five of them. This includes when only one changed. Fargate also changes a task's IP every time it restarts, meaning we also made the decision to include a load balancer for a fixed address. We accepted these in exchange for services that run and fail independently, always stay on the same version, and need no servers to manage.
+
+### Inheriting Laminar
+
+Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes Laminar and its components. Laminar itself consists of its own codebase backed by four third-party services. Laminar ships its codebase as two separate images, one for its app-server and one for its frontend. Since Tripwire already runs on ECS on Fargate, we run Laminar's two images as two more ECS services.
+
+The third-party services are PostgreSQL, ClickHouse, Quickwit and Valkey. We run ClickHouse, Quickwit and Valkey from their official images on a single EC2 instance. The instance only runs the programs and doesn't hold their data, which matters most for ClickHouse as it serves as the trace database. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
+
+### Shared PostgreSQL on RDS
+
+Tripwire and Laminar both use PostgreSQL. For this reason, we use one RDS instance to run both our databases. Sharing one instance keeps the deployment smaller, but it ties the two systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
+
+### Network, DNS, and Login
+
+Everything runs inside one VPC. The services, the EC2 instance and RDS all stay in private subnets, while an Application Load Balancer and NAT gateway sit in public subnets. The services go through the NAT gateway when they need to reach out, such as when pulling images or making OpenAI calls.
+
+The load balancer is the single entry point. It serves Tripwire's UI and API over HTTPS, and accepts traces over gRPC and routes them to Laminar. Route 53, AWS's DNS service, points the user's domain at the load balancer. AWS Certificate Manager provides its HTTPS certificate. Before anyone reaches the UI, the load balancer sends them through a Cognito login, and coding agents log in to the MCP server through the same user pool.
+
+Secrets such as database passwords are generated during deployment and stored in Parameter Store, which hands them to each service when it starts. Each ECS service sends its logs to CloudWatch. CloudWatch alarms watch for problems such as an unhealthy service or an expiring certificate, and SNS emails the user when one goes off.
 
 ## Challenges
 

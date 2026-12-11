@@ -214,10 +214,26 @@ These results have some known limitations. They're based on one simulated app wi
 1. <span id="note-purity-completeness"></span>Purity and completeness are BCubed precision and recall (extended BCubed, Amigó et al. 2009). <a href="#ref-purity-completeness" aria-label="Back to text">↩</a>
 2. <span id="note-per-finding"></span>Counting each Tripwire finding separately, instead of each flagged turn, gives 0.56, still well ahead of Laminar's 0.32. <a href="#ref-per-finding" aria-label="Back to text">↩</a>
 
-### Onboarding: From Nothing to First Trace
+### Onboarding: From First Project to First Trace
 
-- The goal: a new team goes from no deployment to traces flowing without touching Laminar
-- TODO: the hardest parts of onboarding, and what we learned
+Initially we imagined Tripwire's UI to be primarily focused on Signals and Clustering information. If users wanted to look at traces, add team members, or create workspaces and projects then they'd be directed to the UI that open-source Laminar provides. We found that this back and forth between UIs was not only confusing for everyone using Tripwire but also not very user friendly. Instead we decided to build all the integral parts that our users would need within the Tripwire UI itself.
+
+Aside from rebuilding parts of the UI to our liking, we knew we didn't want to access Laminar's internals directly to safeguard ourselves against future framework updates so we worked with their existing API as much as we could, while creating workarounds when we needed specific capabilities.
+
+(this is what claude is suggesting for paragraph 2 wording instead of what I have - feel free to choose which one makes most sense to you - claude literally HATES it lol)
+Aside from rebuilding parts of the UI to our liking, we also hid Laminar from users entirely. Laminar has no public API for creating projects or keys, so Tripwire's backend signs in to Laminar with its own account and calls the same internal routes Laminar's UI uses. Users never get a Laminar account. Because these routes can change between releases, each deployment pins a specific Laminar version
+
+We took inspiration from Raindrop and Laminar Cloud's onboarding process, and so we reduced the initial onboarding process to 3 simple steps that users can follow to set up any project they create.
+
+**1. Name the Project:** after picking a name, Tripwire talks directly to Laminar asking it to create the project and to generate two keys for it, a data-ingest-key used by anyone to send traces to a project and a read-access-key which is used by Tripwire to read traces when it needs to. Tripwire then encrypts/decrypts the keys as needed when it needs to talk to Laminar. Laminar verifies these keys before accessing or modifying any trace data. The data-ingest-key along with Tripwire's domain URL are supplied to the user as configuration settings.
+
+**2. Copy Shell command:** user copies the command into their terminal window which runs a script calling `/api/connect/mcp`, a public route that installs the configurations for accessing Tripwire's MCP server with Claude Code, Codex, and Cursor. (See MCP section for full details and inner workings). The script also installs two skills that these agents can use to interact with Tripwire from this point forward.
+
+**3. Copy Setup Prompt:** the user copies a short prompt from the setup page and gives it to their coding agent. The prompt tells the agent to use the `tripwire-setup` skill to add Tripwire's SDK to the AI application whose traces they want to track. The skill works in 5 phases: (1) The agent explores and tries to make sense of the codebase, (2) The agent makes a plan and gets approval from the user for any unclear questions about the codebase, (3) The agent edits the codebase, adding the SDK code for where a trace starts, where the tool-call functions reside, adds metadata functions, etc., (4) The agent informs the user on how to verify that traces are arriving in the correct shape, and (5) The agent reports changes made to the codebase, and how to ship it to production. (read the skills section for more details)
+
+The fourth phase (verification), is very important because agents can sometimes misunderstand the codebase, so we always recommend manually testing the app once the SDK setup is complete by sending some trace data and verifying that the trace inputs, outputs, and tool calls are getting properly recorded in Tripwire under the `traces` tab.
+
+Once Tripwire is on AWS, this process of creating the first project and receiving traces can take well under 5 minutes by following the project instructions and instrumenting a coding agent to set it up.
 
 ## Future Work
 

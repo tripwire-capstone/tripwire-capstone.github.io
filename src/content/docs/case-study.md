@@ -61,15 +61,15 @@ Events alone are enough to surface silent failures, but a busy product can still
 
 ### Getting Started
 
-Before Tripwire can surface silent failures with Signals and clusters, a team needs to deploy it to their AWS account and add Tripwire's SDK to their AI product to record each trace for Tripwire. Tripwire's CLI handles the deployment, building Tripwire in the team's account in about 16 minutes.
+A team sets up Tripwire by deploying it to their AWS account and adding our SDK to their AI product. Tripwire's CLI handles the deployment by building Tripwire in the team's account.
 
 Tripwire offers an agentic setup that hands the necessary coding changes to the team's coding agent. A single command in the terminal gives the team's chosen agent Tripwire's setup instructions. The agent then adds the SDK to the product. It keeps the developer in the loop by stopping to ask when there are real choices to make. The same command also connects the coding agent to Tripwire's MCP server.
 
 ### A Closed Loop
 
-Once Tripwire has received traces and formed clusters, its dashboard provides the information needed for a team to begin addressing the surfaced silent failures. Besides visiting the dashboard, Tripwire also uses webhooks through Slack to alert the team when a Signal finds a critical failure or when a new cluster forms. These alerts come with information such as the cluster's name, the number of events in the cluster, and how many conversations the cluster covers.
+Once Tripwire has received traces and formed clusters, its UI provides the information needed for a team to begin addressing the surfaced silent failures. Tripwire also uses webhooks through Slack to alert the team when a Signal finds a critical failure or when a new cluster forms. These alerts come with information such as the cluster's name, the number of events in the cluster, and how many conversations the cluster covers.
 
-To aid in closing the loop, Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates and suggestions for codebase fixes. A developer can ask the agent for updates, and the agent reads the biggest clusters and their likely causes from the server. It then follows Tripwire's investigation instructions and finds the code responsible, such as a system prompt or a tool definition, and proposes the smallest fix. The agent, however, implements no coding changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.
+Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates on clusters and suggestions for codebase fixes. The server gives the developer's agent the biggest clusters and each cluster's failing traces when the developer asks. The agent then follows Tripwire's investigation instructions to find the code responsible, such as a system prompt or a tool definition. It proposes the smallest fix but implements no changes until the developer agrees Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.
 
 ## How We Built Tripwire
 

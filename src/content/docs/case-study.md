@@ -145,6 +145,8 @@ The notifier's design involves three tradeoffs. First, the notifier might crash 
 
 ### API and MCP
 
+The API is our fifth service. It serves the dashboard and also hosts the MCP server. 
+
 ## Infrastructure
 
 Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform. `tripwire init` asks for a region, a domain, and email addresses for alerts and to log in with. `tripwire deploy` builds the deployment on AWS from those answers.
@@ -214,14 +216,7 @@ These results have some known limitations. They're based on one simulated app wi
 
 ### Onboarding: From First Project to First Trace
 
-Initially we imagined Tripwire's UI to be primarily focused on Signals and Clustering information. If users wanted to look at traces, add team members, or create workspaces and projects then they'd be directed to the UI that open-source Laminar provides. We found that this back and forth between UIs was not only confusing for everyone using Tripwire but also not very user friendly. Instead we decided to build all the integral parts that our users would need within the Tripwire UI itself.
-
-Aside from rebuilding parts of the UI to our liking, we knew we didn't want to access Laminar's internals directly to safeguard ourselves against future framework updates so we worked with their existing API as much as we could, while creating workarounds when we needed specific capabilities.
-
-(this is what claude is suggesting for paragraph 2 wording instead of what I have - feel free to choose which one makes most sense to you - claude literally HATES it lol)
-Aside from rebuilding parts of the UI to our liking, we also hid Laminar from users entirely. Laminar has no public API for creating projects or keys, so Tripwire's backend signs in to Laminar with its own account and calls the same internal routes Laminar's UI uses. Users never get a Laminar account. Because these routes can change between releases, each deployment pins a specific Laminar version
-
-We took inspiration from Raindrop and Laminar Cloud's onboarding process, and so we reduced the initial onboarding process to 3 simple steps that users can follow to set up any project they create.
+Tripwire actively sought to avoid accessing Laminar's internals directly. We did so to safeguard ourselves from future framework updates on Laminar's side. We worked within their existing API as much as we could. To assist in the onboarding process, however, Tripwire uses Laminar's internal routes to create projects and keys on the user's behalf. We did so because Laminar's public API doesn't support either. We modeled the rest of onboarding on Raindrop and Laminar Cloud, reducing it to 3 steps that users can follow for any project they create.
 
 **1. Name the Project:** after picking a name, Tripwire talks directly to Laminar asking it to create the project and to generate two keys for it, a data-ingest-key used by anyone to send traces to a project and a read-access-key which is used by Tripwire to read traces when it needs to. Tripwire then encrypts/decrypts the keys as needed when it needs to talk to Laminar. Laminar verifies these keys before accessing or modifying any trace data. The data-ingest-key along with Tripwire's domain URL are supplied to the user as configuration settings.
 

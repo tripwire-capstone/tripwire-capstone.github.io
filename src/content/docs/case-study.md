@@ -179,7 +179,7 @@ A standalone LLM-monitoring product has to run on infrastructure it doesn't cont
 
 ### How Do We Know It Works?
 
-We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in the deep dive.
+We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive *(not written yet)*.
 
 The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's clusters matched the planted bugs. Matching can go wrong in two ways: (1) a cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all cluster, completeness is always perfect. With a few small clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
@@ -230,4 +230,10 @@ Once Tripwire is on AWS, this process of creating the first project and receivin
 
 ## Future Work
 
-TODO: What we would build next.
+:::note[Placeholder outline]
+This section isn't written yet. It will cover these topics:
+
+- **Expanding the MCP server:** more user-friendly outputs, such as graphs and charts, and more aids for a developer's coding agent when it investigates what Tripwire flagged.
+- **Clustering:** merging near-duplicate clusters, rebuilding clusters periodically, and letting teams choose the clusterer's models in an advanced settings area.
+- **Reducing Laminar coupling:** Tripwire touches Laminar in four places. Moving all trace reads into the poller would cut that to two.
+:::

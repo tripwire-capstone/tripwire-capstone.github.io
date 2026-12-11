@@ -15,9 +15,9 @@ A list of flagged traces, however, can still overwhelm small teams, given the vo
 
 ### Difficulties with LLMs and AI Applications
 
-Failures in AI-based applications differ from those in traditional software in their susceptibility to fail without throwing an exception or timing out. AI products tend to fail silently, such as by confidently giving incorrect information or ignoring instructions. The user's request goes through, and they get a response back from the agent with normal latency and an empty error log. The user still receives a faulty response despite operational metrics looking normal.
+AI-based applications differ from traditional software in their susceptibility to fail without throwing an exception or timing out. AI products tend to fail silently, such as by confidently giving incorrect information or ignoring instructions. The user's request goes through, and they get a response back from the agent with normal latency and an empty error log. In such scenarios the user still receives a faulty response despite operational metrics looking normal.
 
-Catching such behavior is difficult because the Large Language Models (LLMs) behind AI applications are non-deterministic. Sending the same prompt to an LLM twice doesn't guarantee the same response or behavior. The wording in the response will most likely differ. A failure in one run may not appear in the next. If the same inputs don't produce the same outputs, how can a developer be sure that changes to the codebase actually reduce bugs? Beyond that, how can the developer determine the exact place in the codebase causing the issue?
+Catching this behavior is difficult because the Large Language Models (LLMs) behind AI applications are non-deterministic. Sending the same prompt to an LLM twice doesn't guarantee the same response or behavior. The wording in the response will most likely differ, creating the possibility of a failure in one not appearing in the next. If the same inputs don't produce the same outputs, how can a developer be sure that changes to the codebase actually reduce bugs? Beyond that, how can the developer determine the exact place in the codebase causing the issue?
 
 Plain-language responses make LLM output difficult to check with deterministic code. Developers can force the output into a fixed format, but this does not ensure that its content is correct. Traditional programs compare a function's return value to an expected result. However, because an LLM's wording changes from run to run, there's no single expected result to compare against. Telling them apart requires understanding what the reply means. In practice, this relies largely on developers reading responses manually or utilizing an LLM to do so.
 
@@ -33,11 +33,7 @@ A team can streamline this process by automating monitoring through an LLM-as-a-
 
 ## Existing Solutions
 
-(nestor: i think we can add the argument that doing it by hand is still good, cheaper, and ensures quality better since i'm afraid my editing is making it sound like tripwires way is the only solution again)
-
-There are many commercial products and open-source projects for monitoring AI agents in production. Some focus on tracing, recording each step an agent takes so an engineer can inspect it later. Others go further: they read the agent's conversations, flag the ones where something went wrong, and group similar failures so a team can see its biggest problems at a glance.
-
-We looked at many tools in this space and chose to build one that combines tracing with automatic detection of of user-defined issues. We call this a signal.
+Many commercial and open-source tools monitor AI agents in production. Most record traces, and some also flag failing traces and group similar failures together. In our research in this area, we've found that those detection features are usually closed source. Managed services such as Raindrop are entirely closed source, and open-core platforms such as Laminar keep these features closed-source and behind an enterprise license.
 
 ### Open Source Solutions
 
@@ -47,19 +43,17 @@ Laminar is an open-source tracing platform for AI agents. Its Signals feature le
 
 Raindrop is a managed service built specifically for monitoring AI agents. It detects problems such as task failures, user frustration and refusals using small trained classifiers, groups them into issues, and alerts the team. It's one of the more complete products in this space, and its newer releases aim to propose and check fixes automatically. It's a closed, hosted platform, so a team's conversations are sent to and stored by Raindrop.
 
-### Tradeoffs
-
-Many open-source tools provide tracing and per-trace scoring, but they take extra work to turn those scores into something actionable. Open-source platforms either leave the grouping of failures to the user or, like Laminar Cloud and Raindrop, keep it behind a paid license. A user also has to set up and run the infrastructure that hosts the platform and connect it to their agent. That's extra work, but it gives the team full control of the system and ownership of its data, which matters when conversations contain sensitive user information.
-
-Managed services provide technical support, reliability and advanced detection features out of the box. They also remove the need to set up and manage infrastructure. The cost is data ownership: every production conversation leaves the team's infrastructure. These benefits also come at a higher price.
-
 ## Introducing Tripwire
 
 ### Where Tripwire Fits
 
-Tripwire detects and groups silent failures while running entirely in a team's own AWS account. LLM observability platforms offer similar features, but not as open-source code that a team can self-host. Laminar is open-source, but its failure detection and grouping (Signals and clusters) are closed-source and require an enterprise license, while Raindrop is entirely closed-source. Because Tripwire is open-source and self-hosted, teams can detect and group failures without an enterprise license and without sending their users' conversations to a vendor.
+Tripwire detects and groups silent failures while running entirely in a team's own AWS account. LLM observability platforms offer similar features, but not as open-source code that a team can self-host. Because Tripwire is open source and self-hosted, teams can detect and group failures without an enterprise license and without sending their users' conversations to a vendor. This ownership matters when conversations contain sensitive user information. Because the detection code is open, teams can also inspect and modify how failures are detected and grouped to suit their agent.
+
+Self-hosting has its own costs. The team runs the infrastructure and is responsible for its maintenance and reliability. Tripwire has a CLI to handle deployment, but a managed service remains simpler for teams that would rather not run infrastructure at all.
 
 ### From Signals to Clusters
+
+Tripwire borrows two terms from Laminar and Raindrop. A signal ([Laminar](https://laminar.sh/docs/signals/introduction), [Raindrop](https://www.raindrop.ai/docs/platform/signals)) is a failure definition written by the developer in plain language. An LLM evaluates every trace against each signal. A cluster ([Laminar](https://laminar.sh/docs/signals/clusters)) is a group of similar flagged traces within one signal.
 
 A team begins by writing a Signal, which is a plain English check that runs on each new trace. For example, a team could create a "User Frustration" Signal from Tripwire's built-in Friction Detector template, which gives the instruction "Analyze this session for signs of user frustration or friction. Look for confusion, repeated attempts, or poor user experience." As traces come in, an LLM judge reads each one against this instruction and records each failure it finds in that trace as one or more events, with each event holding a short description, a severity level, and the offending parts of the trace.
 
@@ -135,7 +129,7 @@ Everything runs inside one VPC. The services, the EC2 instance and RDS all stay 
 
 The load balancer is the single entry point. It serves Tripwire's UI and API over HTTPS, and accepts traces over gRPC and routes them to Laminar. Route 53, AWS's DNS service, points the user's domain at the load balancer. AWS Certificate Manager provides its HTTPS certificate. Before anyone reaches the UI, the load balancer sends them through a Cognito login, and coding agents log in to the MCP server through the same user pool.
 
-Secrets such as database passwords are generated during deployment and stored in Parameter Store, which hands them to each service when it starts. Each ECS service sends its logs to CloudWatch. CloudWatch alarms watch for problems such as an unhealthy service or an expiring certificate, and SNS emails the user when one goes off.
+Secrets such as database passwords are generated during deployment and stored in Parameter Store, which each service reads from when it starts. Each ECS service sends its logs to CloudWatch. CloudWatch alarms watch for problems such as an unhealthy service or an expiring certificate, and SNS emails the user when one goes off.
 
 ## Challenges
 

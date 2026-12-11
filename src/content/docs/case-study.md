@@ -61,9 +61,7 @@ Events alone are enough to surface silent failures, but a busy product can still
 
 ### Getting Started
 
-A team sets up Tripwire by deploying it to their AWS account and adding our SDK to their AI product. Tripwire's CLI handles the deployment by building Tripwire in the team's account.
-
-Tripwire offers an agentic setup that hands the necessary coding changes to the team's coding agent. A single command in the terminal gives the team's chosen agent Tripwire's setup instructions. The agent then adds the SDK to the product. It keeps the developer in the loop by stopping to ask when there are real choices to make. The same command also connects the coding agent to Tripwire's MCP server.
+A team sets up Tripwire by deploying it to their AWS account and adding our SDK to their AI product. Tripwire's CLI handles the deployment by building Tripwire in the team's account. Tripwire offers an agentic option that hands the SDK setup to the team's coding agent ([see Onboarding](#onboarding-from-first-project-to-first-trace)).
 
 ### A Closed Loop
 
@@ -77,7 +75,9 @@ Tripwire also provides an MCP server that gives teams the opportunity to ask the
 
 Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
 
-Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. It also means every deployment has to run Laminar alongside Tripwire (see [Inheriting Laminar](#inheriting-laminar)). In return, building on Laminar provided a benchmark. As the same traces live in both Laminar and Tripwire, we could send identical traces to Laminar Cloud and compare Tripwire's clusters directly against Laminar's closed-source ones (see [How Do We Know It Works?](#how-do-we-know-it-works)).
+Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. It also means every deployment has to run Laminar alongside Tripwire (see [Inheriting Laminar](#inheriting-laminar)).
+
+Building on Laminar also gave us a point of comparison. Because Tripwire takes in traces the same way Laminar does, we could send the same test traffic to Laminar Cloud (the hosted version of Laminar with closed-source Signals and clustering) and compare the results directly (see [How Do We Know It Works?](#how-do-we-know-it-works)).
 
 ### Tripwire's Backend: Workers and a Shared Database
 
@@ -143,7 +143,7 @@ The notifier is a background service that sends Slack alerts. Every 15 seconds, 
 
 The notifier's design involves three tradeoffs. First, the notifier might crash while sending an alert. If so, it can't tell whether Slack received it. To be safe, it sends the alert again after it restarts. As a result, an alert can occasionally arrive twice. This was deemed to be acceptable because missing a critical alert is worse than getting a duplicate. Second, once a cluster has had one critical alert, the notifier skips alerts for any later critical events in that cluster. This keeps Slack from filling up with alerts about the same problem. Otherwise, too many alerts could overwhelm a team, and important ones may get missed. However, the downside is that Slack won't show when a problem keeps happening or grows. Instead, teams have to check the dashboard or use the MCP server for that. Finally, the notifier can only skip a repeat once it knows the event's cluster. So, it waits up to 60 seconds for the clusterer to assign the event to a cluster. Also, the clusterer may get stuck. In that case, the notifier sends the alert anyway once the 60 seconds are up. However, without knowing the cluster, that alert may be a repeat.
 
-### API and MCP (not a worker)
+### API and MCP
 
 ## Infrastructure
 

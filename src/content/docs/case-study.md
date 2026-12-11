@@ -129,13 +129,11 @@ The third-party services are PostgreSQL, ClickHouse, Quickwit and Valkey. We run
 
 Tripwire and Laminar both use PostgreSQL. For this reason, we use one RDS instance to run both our databases. Sharing one instance keeps the deployment smaller, but it ties the two systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
 
-### Network, DNS, and Login
+### Supporting Services
 
-Everything runs inside one VPC. The services, the EC2 instance and RDS all stay in private subnets, while an Application Load Balancer and NAT gateway sit in public subnets. The services go through the NAT gateway when they need to reach out, such as when pulling images or making OpenAI calls.
+The load balancer is the single entry point. It serves Tripwire's UI and API over HTTPS, and routes traces over gRPC to Laminar.
 
-The load balancer is the single entry point. It serves Tripwire's UI and API over HTTPS, and accepts traces over gRPC and routes them to Laminar. Route 53, AWS's DNS service, points the user's domain at the load balancer. AWS Certificate Manager provides its HTTPS certificate. Before anyone reaches the UI, the load balancer sends them through a Cognito login, and coding agents log in to the MCP server through the same user pool.
-
-Secrets such as database passwords are generated during deployment and stored in Parameter Store, which each service reads from when it starts. Each ECS service sends its logs to CloudWatch. CloudWatch alarms watch for problems such as an unhealthy service or an expiring certificate, and SNS emails the user when one goes off.
+Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store for secrets, CloudWatch for logs and alarms, SNS to email those alarms to the team, and Cognito for login to both the UI and the MCP server.
 
 ## Challenges
 

@@ -17,6 +17,10 @@ A list of flagged traces can still overwhelm small teams, given the volume of tr
 
 LLM applications differ from traditional software in their susceptibility to fail without throwing an exception or timing out, such as by confidently giving incorrect information or ignoring instructions. The user's request goes through, and they get a response back from the LLM application with normal latency and an empty error log. In such scenarios the user still receives a faulty response despite operational metrics looking normal.
 
+![A visitor asks a park booking assistant to book a campsite at Yellowstone for Friday night, July 16, 2027. The assistant replies that the campsite is booked for July 16, 2027. Behind the scenes, the booking tool's result shows the booking saved for July 17. The request succeeded, latency was normal and the error log is empty, yet the visitor was told the wrong date.](../../assets/silent-failure-chat.svg)
+
+**Figure 1:** A silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and nothing in the logs shows it.
+
 Catching this behavior is difficult because the Large Language Models (LLMs) behind LLM applications are non-deterministic. Sending the same prompt to an LLM twice doesn't guarantee the same response or behavior. The wording in the response will most likely differ, so a failure can show up in one response and not the next. If the same inputs don't produce the same outputs, how can a developer be sure that changes to the codebase actually reduce bugs? Beyond that, how can the developer determine the exact place in the codebase causing the issue?
 
 Plain-language responses make LLM output difficult to check with deterministic code. Developers can force the output into a fixed format, but this does not ensure that its content is correct. Traditional tests compare a function's return value to an expected result. However, LLM output varies, so there's no single expected result to compare against. Telling a correct reply from a wrong one requires understanding what it says. In practice, this relies largely on developers reading responses manually or using a technique known as LLM-as-a-judge.
@@ -71,9 +75,9 @@ Tripwire also provides an MCP server that gives teams the opportunity to ask the
 
 ## How We Built Tripwire
 
-### Trace Ingestion: Laminar as the Trace Ingestion
+### Laminar as the Trace Ingestion
 
-Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so Tripwire first requires a way to recieve and store traces at production volume. That is, the actions an LLM observability platform provides. The option existed for the us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
+Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so, Tripwire first requires a way to receive and store traces at production volume, which is what an LLM observability platform provides. The option existed for us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
 
 Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. It also means every deployment has to run Laminar alongside Tripwire (see [Inheriting Laminar](#inheriting-laminar)).
 
@@ -89,7 +93,7 @@ The poller is a background service that brings traces from Laminar into Tripwire
 
 ![Every 10 seconds, the poller reads new traces from Laminar that finished at least 15 seconds ago. For each trace, it checks which signals' filters match. It saves the traces and one pending run per matching signal to Postgres together, in one step. The runner then picks up those pending runs.](../../assets/poller.svg)
 
-**Figure 1:** The poller: from finished traces in Laminar to pending runs in the database.
+**Figure 2:** The poller: from finished traces in Laminar to pending runs in the database.
 
 Each trace must sit for 15 seconds after it ends before the poller takes it. The reason for this is that Laminar's SDK, the library a developer adds to their LLM application's code to record traces, sends a trace's steps in batches. As a result, some steps can reach Laminar after a trace has ended. In order for the judge to see the whole trace, the 15-second wait is crucial. Together with polling, however, it means traces take 15 to 25 seconds to reach Tripwire.
 
@@ -107,7 +111,7 @@ The runner evaluates a trace in three main parts. First, it fetches the trace's 
 
 ![The runner has 4 threads. Each thread claims one pending run from Postgres and holds it for 3 minutes. It reads the trace's steps from Laminar, asks the LLM judge at OpenAI, and writes the result and any events back to Postgres. A run goes from pending to running, then to done. On an error, it goes back to pending and is retried later. It is marked failed when it runs out of tries, or at once when the error can't be retried.](../../assets/runner.svg)
 
-**Figure 2:** The runner: judging a run, and the statuses a run goes through.
+**Figure 3:** The runner: judging a run, and the statuses a run goes through.
 
 Before anything is saved, though, the judge must cite evidence from the trace. As a result, every saved finding can be quickly checked by a person. The problem with this is that some real issues may get dropped, since the judge can still mislabel or leave out its evidence.
 
@@ -129,7 +133,7 @@ By embedding summaries instead of the judge's findings, the summary text is gene
 
 ![One real event from a benchmark run. The judge's finding begins: the booking result lists the reservation date as 2027-07-17, but the assistant stated July 16, 2027. A fast, low-cost LLM summarizes it: the assistant reports the requested date instead of the booking tool's confirmed date, misrepresenting when the campsite is reserved. The dates are left out of the summary; the specifics it names (the booking tool and the park) go into a separate details list that is not embedded. An embedding model turns only the summary into a vector of 1,536 numbers.](../../assets/clusterer-prepare.svg)
 
-**Figure 3:** Preparing an event, shown with one real event from a benchmark run.
+**Figure 4:** Preparing an event, shown with one real event from a benchmark run.
 
 **Grouping events**
 
@@ -137,7 +141,7 @@ After events are embedded, the clusterer adds events to existing clusters if the
 
 ![What happens to an event's vector. If it is within 0.24 of a cluster's center, it joins the nearest cluster, the cluster's center moves to the average of its members, and the cluster is renamed by a stronger LLM if it has doubled in size. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations are waiting, they become a new cluster, which the stronger LLM names; if not, they keep waiting and are checked again on the next pass. To name or rename a cluster, the LLM reads the summaries and details of the cluster's members, both written in the summarize step. For example, the event from the previous figure ended up in a new cluster named "Requested Dates Reported Instead of Confirmed Bookings".](../../assets/clusterer-group.svg)
 
-**Figure 4:** Grouping events: join the nearest cluster, or wait in the pool.
+**Figure 5:** Grouping events: join the nearest cluster, or wait in the pool.
 
 Tripwire adds incoming events to existing clusters first instead of re-clustering every pass to keep clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-do-we-know-it-works), the wrong-date bug was split almost evenly across two Issues clusters, formed two minutes apart:
 
@@ -159,7 +163,7 @@ The notifier is a background service that sends Slack alerts. Every 15 seconds, 
 
 ![Every 15 seconds, the notifier reads new critical events and new clusters from Postgres. A critical event is sent to Slack only if it is the first critical one in its cluster; repeats are skipped. A new cluster is always sent. Slack sends are retried if they fail. The notifier logs each outcome (sent, skipped or failed) back to Postgres.](../../assets/notifier.svg)
 
-**Figure 5:** The notifier: which clusters and critical events trigger a Slack alert.
+**Figure 6:** The notifier: which clusters and critical events trigger a Slack alert.
 
 Skipping repeats keeps Slack from filling up with alerts about the same problem. As a result, important alerts are less likely to get missed. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 
@@ -209,7 +213,7 @@ We didn't have access to a live chat-based LLM application in production with re
 
 The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's clusters matched the planted bugs. Matching can go wrong in two ways: (1) a cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all cluster, completeness is always perfect. With a few small clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
-Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 1). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues signal, see Table 2), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 6).
+Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 1). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues signal, see Table 2), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 7).
 
 **Table 1:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
 
@@ -229,7 +233,7 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 ![Bar chart of every turn where a planted bug fired, across 8 park-traffic runs, for the Issues signal. Tripwire flagged and grouped 71%, flagged but did not group 6%, and did not flag 23%. Laminar: 42%, 38% and 20%.](../../assets/where-the-bug-turns-go.png)
 
-**Figure 6:** Where the bug turns go, for the Issues signal.
+**Figure 7:** Where the bug turns go, for the Issues signal.
 
 While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 
@@ -246,9 +250,9 @@ Tripwire actively sought to avoid accessing Laminar's internals directly. We did
 
 **1. Name the Project:** after picking a name, Tripwire talks directly to Laminar asking it to create the project and to generate two keys for it, a data-ingest-key used by anyone to send traces to a project and a read-access-key which is used by Tripwire to read traces when it needs to. Tripwire then encrypts/decrypts the keys as needed when it needs to talk to Laminar. Laminar verifies these keys before accessing or modifying any trace data. The data-ingest-key along with Tripwire's domain URL are supplied to the user as configuration settings.
 
-**2. Copy Shell command:** user copies the command into their terminal window which runs a script calling `/api/connect/mcp`, a public route that installs the configurations for accessing Tripwire's MCP server with Claude Code, Codex, and Cursor. (See MCP section for full details and inner workings). The script also installs two skills that these agents can use to interact with Tripwire from this point forward.
+**2. Copy Shell command:** user copies the command into their terminal window which runs a script calling `/api/connect/mcp`, a public route that installs the configurations for accessing Tripwire's MCP server with Claude Code, Codex, and Cursor. (Full details of the MCP server will be in its own section *(not written yet)*.) The script also installs two skills that these agents can use to interact with Tripwire from this point forward.
 
-**3. Copy Setup Prompt:** the user copies a short prompt from the setup page and gives it to their coding agent. The prompt tells the agent to use the `tripwire-setup` skill to add Tripwire's SDK to the LLM application whose traces they want to track. The skill works in 5 phases: (1) The agent explores and tries to make sense of the codebase, (2) The agent makes a plan and gets approval from the user for any unclear questions about the codebase, (3) The agent edits the codebase, adding the SDK code for where a trace starts, where the tool-call functions reside, adds metadata functions, etc., (4) The agent informs the user on how to verify that traces are arriving in the correct shape, and (5) The agent reports changes made to the codebase, and how to ship it to production. (read the skills section for more details)
+**3. Copy Setup Prompt:** the user copies a short prompt from the setup page and gives it to their coding agent. The prompt tells the agent to use the `tripwire-setup` skill to add Tripwire's SDK to the LLM application whose traces they want to track. The skill works in 5 phases: (1) The agent explores and tries to make sense of the codebase, (2) The agent makes a plan and gets approval from the user for any unclear questions about the codebase, (3) The agent edits the codebase, adding the SDK code for where a trace starts, where the tool-call functions reside, adds metadata functions, etc., (4) The agent informs the user on how to verify that traces are arriving in the correct shape, and (5) The agent reports changes made to the codebase, and how to ship it to production. (More details on the skills will be in their own section *(not written yet)*.)
 
 The fourth phase (verification), is very important because agents can sometimes misunderstand the codebase, so we always recommend manually testing the LLM application once the SDK setup is complete by sending some trace data and verifying that the trace inputs, outputs, and tool calls are getting properly recorded in Tripwire under the `traces` tab.
 

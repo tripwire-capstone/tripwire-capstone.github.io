@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 410" role="img" aria-labelledby="title desc" font-family="'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title id="title">The notifier</title>
+  <desc id="desc">Every 15 seconds the notifier reads new critical events and new clusters from Postgres. A critical event is sent to Slack only if it is the first critical one in its cluster; repeats are skipped. A new cluster is always sent. Slack sends are retried if they fail. The notifier logs each outcome (sent, skipped or failed) back to Postgres.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7686"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="410" fill="#ffffff"/>
+
+  <!-- Postgres -->
+  <path d="M40,110 a110,14 0 0 1 220,0 v200 a110,14 0 0 1 -220,0 z" fill="#ffffff" stroke="#2557d6" stroke-width="1.5"/>
+  <ellipse cx="150" cy="110" rx="110" ry="14" fill="#ffffff" stroke="#2557d6" stroke-width="1.5"/>
+  <text x="150" y="153" text-anchor="middle" font-size="20" font-weight="600" fill="#1b2330">Postgres</text>
+  <rect x="70" y="168" width="160" height="34" rx="6" fill="#f5f8fe" stroke="#2557d6" stroke-width="1.2"/>
+  <text x="150" y="190" text-anchor="middle" font-size="15" fill="#1b2330">events</text>
+  <rect x="70" y="210" width="160" height="34" rx="6" fill="#f5f8fe" stroke="#2557d6" stroke-width="1.2"/>
+  <text x="150" y="232" text-anchor="middle" font-size="15" fill="#1b2330">clusters</text>
+  <rect x="70" y="252" width="160" height="34" rx="6" fill="#f5f8fe" stroke="#2557d6" stroke-width="1.2"/>
+  <text x="150" y="274" text-anchor="middle" font-size="15" fill="#1b2330">alert log</text>
+
+  <!-- Postgres -> notifier -->
+  <line x1="262" y1="185" x2="438" y2="185" stroke="#6b7686" stroke-width="2" marker-end="url(#arrow)"/>
+  <circle cx="284" cy="165" r="10" fill="#2557d6"/>
+  <text x="284" y="169" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">1</text>
+  <text x="298" y="170" font-size="13" font-weight="600" fill="#1b2330">reads what's new</text>
+
+  <!-- notifier -> Postgres -->
+  <line x1="440" y1="255" x2="262" y2="255" stroke="#6b7686" stroke-width="2" marker-end="url(#arrow)"/>
+  <circle cx="284" cy="277" r="10" fill="#2557d6"/>
+  <text x="284" y="281" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">4</text>
+  <text x="298" y="282" font-size="13" font-weight="600" fill="#1b2330">logs the outcome</text>
+
+  <!-- notifier -->
+  <rect x="440" y="140" width="180" height="160" rx="10" fill="#eef3fd" stroke="#2557d6" stroke-width="2"/>
+  <text x="530" y="213" text-anchor="middle" font-size="22" font-weight="600" fill="#2557d6">notifier</text>
+  <text x="530" y="238" text-anchor="middle" font-size="14" fill="#5d6878">every 15 s</text>
+
+  <!-- Path A: critical event -> decision -->
+  <line x1="620" y1="175" x2="738" y2="175" stroke="#6b7686" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="679" y="165" text-anchor="middle" font-size="13" font-weight="600" fill="#1b2330">critical event</text>
+
+  <polygon points="820,120 900,175 820,230 740,175" fill="#ffffff" stroke="#2557d6" stroke-width="1.5"/>
+  <text x="820" y="171" text-anchor="middle" font-size="14" fill="#1b2330">first in its</text>
+  <text x="820" y="189" text-anchor="middle" font-size="14" fill="#1b2330">cluster?</text>
+  <circle cx="762" cy="132" r="10" fill="#2557d6"/>
+  <text x="762" y="136" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">2</text>
+
+  <!-- no -> skip (up) -->
+  <line x1="820" y1="118" x2="820" y2="84" stroke="#6b7686" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="830" y="106" font-size="13" font-weight="600" fill="#1b2330">no</text>
+  <rect x="750" y="38" width="140" height="44" rx="8" fill="#ffffff" stroke="#c9cfd8" stroke-width="1.5"/>
+  <text x="820" y="65" text-anchor="middle" font-size="15" fill="#5d6878">skip: a repeat</text>
+
+  <!-- yes -> Slack -->
+  <line x1="902" y1="175" x2="988" y2="175" stroke="#6b7686" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="945" y="165" text-anchor="middle" font-size="13" font-weight="600" fill="#1b2330">yes</text>
+
+  <!-- Path B: new cluster -> Slack -->
+  <line x1="620" y1="265" x2="988" y2="265" stroke="#6b7686" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="804" y="255" text-anchor="middle" font-size="13" font-weight="600" fill="#1b2330">new cluster</text>
+  <text x="804" y="287" text-anchor="middle" font-size="13" fill="#5d6878">always sent</text>
+
+  <!-- Slack -->
+  <rect x="990" y="140" width="170" height="160" rx="10" fill="#e6e8ec" stroke="#c9cfd8" stroke-width="1.5"/>
+  <circle cx="1010" cy="160" r="10" fill="#2557d6"/>
+  <text x="1010" y="164" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">3</text>
+  <text x="1075" y="226" text-anchor="middle" font-size="20" font-weight="600" fill="#1b2330">Slack</text>
+  <text x="1075" y="322" text-anchor="middle" font-size="13" fill="#5d6878">retries if it fails</text>
+
+  <!-- Legend -->
+  <g font-size="13" fill="#5d6878">
+    <rect x="40" y="372" width="16" height="16" rx="4" fill="#eef3fd" stroke="#2557d6" stroke-width="1.5"/>
+    <text x="64" y="385">Tripwire</text>
+    <rect x="150" y="372" width="16" height="16" rx="4" fill="#e6e8ec" stroke="#c9cfd8" stroke-width="1.5"/>
+    <text x="174" y="385">outside service</text>
+  </g>
+</svg>

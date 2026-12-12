@@ -87,6 +87,10 @@ Tripwire's backend runs as five services: four workers, background programs that
 
 The poller is a background service that brings traces from Laminar into Tripwire. Since Laminar doesn't notify Tripwire when new traces arrive, the poller has to look for them itself. It periodically checks Laminar for finished traces every 10 seconds. Polling lets Tripwire integrate with Laminar as it is, without changing any of Laminar's code. It also makes the poller safe to restart. If it goes down, nothing is lost. Once it's back, it picks up from the newest trace saved in Tripwire's database.
 
+![Every 10 seconds, the poller reads new traces from Laminar that finished at least 15 seconds ago. For each trace, it checks which signals' filters match. It saves the traces and one pending run per matching signal to Postgres together, in one step. The runner then picks up those pending runs.](../../assets/poller.svg)
+
+**Figure 1:** The poller: from finished traces in Laminar to pending runs in the database.
+
 Each trace must sit for 15 seconds after it ends before the poller takes it. The reason for this is that Laminar's SDK, the library a developer adds to their LLM application's code to record traces, sends a trace's steps in batches. As a result, some steps can reach Laminar after a trace has ended. In order for the judge to see the whole trace, the 15-second wait is crucial. Together with polling, however, it means traces take 15 to 25 seconds to reach Tripwire.
 
 Rather than copying traces, Tripwire leaves them in Laminar. The poller saves a short record of each trace to the database. The full steps stay in Laminar. The advantage is that Tripwire's database uses less storage since the trace data is not fully duplicated. The downside is that the runner must fetch the trace's steps from Laminar each time it judges a trace. This means that Tripwire is dependent on Laminar's performance. If Laminar is slow or down, the judging can be delayed.
@@ -100,6 +104,10 @@ Filters are only checked once, when a trace first arrives. At that point, the po
 The runner is a background service that judges traces. It works on up to four runs at once. This is possible since each of its four threads can take one run from the database. When a thread takes a run, the run is locked so no other thread can grab it.
 
 The runner evaluates a trace in three main parts. First, it fetches the trace's steps from Laminar and collects up to five earlier exchanges from the same conversation. It then asks an LLM judge whether the trace shows the problem described by the signal's instructions. Finally, the runner saves the judge's findings to the database, and each of them becomes an event.
+
+![The runner has 4 threads. Each thread claims one pending run from Postgres and holds it for 3 minutes. It reads the trace's steps from Laminar, asks the LLM judge at OpenAI, and writes the result and any events back to Postgres. A run goes from pending to running, then to done. On an error, it goes back to pending and is retried later. It is marked failed when it runs out of tries, or at once when the error can't be retried.](../../assets/runner.svg)
+
+**Figure 2:** The runner: judging a run, and the statuses a run goes through.
 
 Before anything is saved, though, the judge must cite evidence from the trace. As a result, every saved finding can be quickly checked by a person. The problem with this is that some real issues may get dropped, since the judge can still mislabel or leave out its evidence.
 
@@ -121,7 +129,7 @@ By embedding summaries instead of the judge's findings, the summary text is gene
 
 ![One real event from a benchmark run. The judge's finding begins: the booking result lists the reservation date as 2027-07-17, but the assistant stated July 16, 2027. A fast, low-cost LLM summarizes it: the assistant reports the requested date instead of the booking tool's confirmed date, misrepresenting when the campsite is reserved. The dates are left out of the summary; the specifics it names (the booking tool and the park) go into a separate details list that is not embedded. An embedding model turns only the summary into a vector of 1,536 numbers.](../../assets/clusterer-prepare.svg)
 
-**Figure 1:** Preparing an event, shown with one real event from a benchmark run.
+**Figure 3:** Preparing an event, shown with one real event from a benchmark run.
 
 **Grouping events**
 
@@ -129,7 +137,7 @@ After events are embedded, the clusterer adds events to existing clusters if the
 
 ![What happens to an event's vector. If it is within 0.24 of a cluster's center, it joins the nearest cluster, the cluster's center moves to the average of its members, and the cluster is renamed by a stronger LLM if it has doubled in size. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations are waiting, they become a new cluster, which the stronger LLM names; if not, they keep waiting and are checked again on the next pass. To name or rename a cluster, the LLM reads the summaries and details of the cluster's members, both written in the summarize step. For example, the event from the previous figure ended up in a new cluster named "Requested Dates Reported Instead of Confirmed Bookings".](../../assets/clusterer-group.svg)
 
-**Figure 2:** Grouping events: join the nearest cluster, or wait in the pool.
+**Figure 4:** Grouping events: join the nearest cluster, or wait in the pool.
 
 Tripwire adds incoming events to existing clusters first instead of re-clustering every pass to keep clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-do-we-know-it-works), the wrong-date bug was split almost evenly across two Issues clusters, formed two minutes apart:
 
@@ -148,6 +156,10 @@ The clusterer's [main limitations](#future-work) are that clusters never merge a
 ### Notifier
 
 The notifier is a background service that sends Slack alerts. Every 15 seconds, it checks the database for new clusters and new critical events. Each new cluster triggers an alert. However, a critical event only triggers one if it's the first in its cluster. Any later critical events in that cluster are skipped as repeats. For example, a critical event might join a "Wrong booking date" cluster at 9:00. Since it's the first one, Slack gets an alert. If two more critical events join the same cluster at 9:05 and 9:20, neither one triggers an alert.
+
+![Every 15 seconds, the notifier reads new critical events and new clusters from Postgres. A critical event is sent to Slack only if it is the first critical one in its cluster; repeats are skipped. A new cluster is always sent. Slack sends are retried if they fail. The notifier logs each outcome (sent, skipped or failed) back to Postgres.](../../assets/notifier.svg)
+
+**Figure 5:** The notifier: which clusters and critical events trigger a Slack alert.
 
 Skipping repeats keeps Slack from filling up with alerts about the same problem. As a result, important alerts are less likely to get missed. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 
@@ -197,7 +209,7 @@ We didn't have access to a live chat-based LLM application in production with re
 
 The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's clusters matched the planted bugs. Matching can go wrong in two ways: (1) a cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all cluster, completeness is always perfect. With a few small clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
-Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 1). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues signal, see Table 2), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 1).
+Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 1). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues signal, see Table 2), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 6).
 
 **Table 1:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
 
@@ -217,7 +229,7 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 ![Bar chart of every turn where a planted bug fired, across 8 park-traffic runs, for the Issues signal. Tripwire flagged and grouped 71%, flagged but did not group 6%, and did not flag 23%. Laminar: 42%, 38% and 20%.](../../assets/where-the-bug-turns-go.png)
 
-**Figure 3:** Where the bug turns go, for the Issues signal.
+**Figure 6:** Where the bug turns go, for the Issues signal.
 
 While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 

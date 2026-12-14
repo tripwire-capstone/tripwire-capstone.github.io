@@ -150,7 +150,7 @@ const FIGS = (() => {
         s += `<polyline points="${drawPts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-linejoin="round"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${anim ? ' class="flowline" stroke-dasharray="10 7"' : ''}/>`;
         if (!o.plain) s += head(P[n - 1], P[n - 2]);
         if (o.both) s += head(P[0], P[1]);
-        if (o.label) D.label(o.lx, o.ly, o.label, { anchor: o.la, flow: o.flow, small: o.small });
+        if (o.label) D.label(o.lx, o.ly, o.label, { anchor: o.la, flow: o.flow, small: o.small, size: o.lsize });
       },
       label(x, y, str, o = {}) {
         if (st.pills && !o.small) {
@@ -161,7 +161,7 @@ const FIGS = (() => {
           return;
         }
         const col = o.flow && c.flow ? c.flow[o.flow] : c.dim;
-        s += T(x, y, str, { anchor: o.anchor, size: o.small ? 14.5 : 15, weight: o.small ? 400 : 600, fill: col, halo: true });
+        s += T(x, y, str, { anchor: o.anchor, size: o.size || (o.small ? 14.5 : 15), weight: o.small ? 400 : 600, fill: col, halo: true });
       },
       group(x, y, w, h, label) {
         if (st.boundary === 'tint') D.rect(x, y, w, h, { fill: c.groupFill, stroke: c.group, sw: 1, r: 18 });
@@ -376,69 +376,65 @@ const FIGS = (() => {
   }
 
   // ======================= 3. AWS deployment =======================
+  // Kept at its earlier, detailed layout (1200 wide): readers click to zoom.
   function aws(k, m) {
-    const D = surface(k, m, 640, 850, 'Tripwire on AWS. Your LLM app and developers reach one load balancer in your AWS account. It routes traces over gRPC to Laminar’s app-server and serves Tripwire’s API over HTTPS. Five Tripwire services and two Laminar services run on ECS on Fargate. ClickHouse, Quickwit and Valkey run on one EC2 instance whose data sits on a separate EBS disk. Tripwire and Laminar share one PostgreSQL database on RDS. Supporting services: Route 53, Certificate Manager, Parameter Store, CloudWatch, SNS, Cognito. Tripwire calls an LLM API and Slack outside the account.');
+    const D = surface(k, m, 1200, 640, 'Tripwire on AWS. Your LLM app and developers reach one load balancer in your AWS account. It routes traces over gRPC to Laminar’s app-server and serves Tripwire’s API over HTTPS. Five Tripwire services and two Laminar services run on ECS on Fargate. ClickHouse, Quickwit and Valkey run on one EC2 instance whose data sits on a separate EBS disk. Tripwire and Laminar share one PostgreSQL database on RDS. Supporting services: Route 53, Certificate Manager, Parameter Store, CloudWatch, SNS, Cognito. Tripwire calls an LLM API and Slack outside the account.');
     const { c, st } = D;
     const icon = (key, x, y, s) => D.raw(`<image href="${AWS_ICONS[key]}" x="${x}" y="${y}" width="${s}" height="${s}"/>`);
     const dark = m === 'dark';
-    const onTw = st.solid || st.grad ? c.twText : (st.accentLabel ? c.twText : c.text);
-    const area = (x, y, w, h) => D.rect(x, y, w, h, { fill: st.boundary === 'tint' ? c.groupFill : 'none', stroke: c.outLine, sw: st.solid ? 2 : 1.4, dash: st.solid ? null : '5 4' });
-    D.group(10, 100, 620, 740, '');
-    area(30, 252, 580, 196); // ECS on Fargate
-    area(30, 480, 340, 196); // EC2
-    D.edge([[120, 72], [120, 150]], { flow: 'traces' });
-    D.label(128, 118, 'traces', { anchor: 'start', flow: 'traces', small: true });
-    D.edge([[300, 72], [300, 150]]);
-    D.label(308, 118, 'HTTPS', { anchor: 'start', small: true });
-    D.edge([[465, 72], [465, 252]], { both: true });
-    D.edge([[575, 252], [575, 72]], { flow: 'alerts' });
-    D.edge([[92, 206], [92, 360]]);
-    D.edge([[250, 206], [250, 272]], { flow: 'traces' });
-    D.edge([[200, 448], [200, 480]], { both: true });
-    D.edge([[500, 448], [500, 480]], { both: true });
-    // outside the account
-    D.box(40, 20, 160, 52, 'out', 'Your LLM app', null, { size: 16 });
-    D.box(220, 20, 160, 52, 'out', 'Developers', null, { size: 16 });
-    D.box(410, 20, 110, 52, 'out', 'LLM API', null, { size: 16 });
-    D.box(530, 20, 90, 52, 'out', 'Slack', null, { size: 16 });
-    // load balancer
-    D.box(40, 150, 340, 56, 'tw', '', null, { hue: 'core' });
-    icon('alb', 54, 158, 40);
-    D.t(108, 184, 'Load balancer', { anchor: 'start', size: 17, weight: st.weight, fill: onTw });
-    // ECS on Fargate: Laminar's two services, then Tripwire's five
-    D.box(160, 272, 180, 52, 'out', 'Laminar app-server', null, { size: 15.5 });
-    D.box(350, 272, 250, 52, 'out', 'Laminar frontend', null, { size: 15.5 });
-    D.t(600, 346, 'Laminar: two images, two services', { anchor: 'end', size: 14.5, fill: c.dim });
-    ['API', 'Poller', 'Runner', 'Clusterer', 'Notifier'].forEach((n, i) => D.box(40 + i * 114, 360, 104, 52, 'tw', n, null, { size: 15.5, hue: ['core', 'traces', 'events', 'clusters', 'alerts'][i] }));
-    icon('fargate', 40, 415, 24);
-    D.t(72, 433, 'ECS on Fargate', { anchor: 'start', size: 15, weight: st.weight, fill: c.dim });
-    D.t(600, 433, 'Tripwire: one image, five services', { anchor: 'end', size: 14.5, fill: c.dim });
+    D.group(200, 30, 830, 580, '');
+    icon(dark ? 'cloudDark' : 'cloud', 200, 30, 32);
+    D.t(242, 53, 'Your AWS account', { anchor: 'start', size: 16, weight: st.weight, fill: c.group });
+    D.edge([[150, 148], [230, 148]], { flow: 'traces', label: 'traces', lx: 174, ly: 136, small: true, lsize: 13 });
+    D.edge([[150, 288], [230, 288]], { label: 'HTTPS', lx: 174, ly: 276, small: true, lsize: 13 });
+    D.edge([[360, 175], [420, 175], [420, 161]]);
+    D.edge([[360, 268], [430, 268], [430, 253]], { flow: 'traces' });
+    D.edge([[860, 312], [860, 362]], { both: true });
+    D.edge([[525, 312], [525, 362]], { both: true });
+    D.edge([[990, 112], [1048, 112]], { both: true });
+    D.edge([[990, 146], [1048, 176]], { flow: 'alerts' });
+    // ECS
+    D.rect(390, 72, 600, 240, { fill: st.boundary === 'tint' ? c.groupFill : 'none', stroke: c.outLine, sw: st.solid ? 2 : 1.4, dash: st.solid ? null : '5 4' });
+    icon('fargate', 404, 79, 26);
+    D.t(438, 98, 'ECS on Fargate', { anchor: 'start', size: 15, weight: st.weight, fill: c.dim });
+    D.t(970, 98, 'Tripwire: one image, five services', { anchor: 'end', size: 13, fill: c.dim });
+    ['API', 'Poller', 'Runner', 'Clusterer', 'Notifier'].forEach((n, i) => D.box(410 + i * 114, 112, 104, 48, 'tw', n, null, { size: 15, hue: ['core', 'traces', 'events', 'clusters', 'alerts'][i] }));
+    D.box(410, 196, 260, 56, 'out', 'Laminar app-server', null, { size: 16 });
+    D.box(690, 196, 280, 56, 'out', 'Laminar frontend', null, { size: 16 });
+    D.t(410, 282, 'Laminar ships two images; each runs as its own service', { anchor: 'start', size: 13, fill: c.dim });
     // EC2
-    icon('ec2', 40, 488, 24);
-    D.t(72, 506, 'EC2 instance', { anchor: 'start', size: 15, weight: st.weight, fill: c.dim });
-    ['ClickHouse', 'Quickwit', 'Valkey'].forEach((n, i) => D.box(42 + i * 108, 520, 100, 46, 'out', n, null, { size: 15 }));
-    D.edge([[200, 566], [200, 600]], { both: true });
-    D.rect(110, 602, 180, 50, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.4 });
-    icon('ebs', 120, 611, 32);
-    D.t(162, 632, 'EBS data disk', { anchor: 'start', size: 15, weight: 600 });
+    D.rect(390, 362, 300, 178, { fill: 'none', stroke: c.outLine, sw: st.solid ? 2 : 1.4, dash: st.solid ? null : '5 4' });
+    icon('ec2', 404, 369, 26);
+    D.t(438, 388, 'EC2 instance', { anchor: 'start', size: 15, weight: st.weight, fill: c.dim });
+    ['ClickHouse', 'Quickwit', 'Valkey'].forEach((n, i) => D.box(405 + i * 94, 402, 86, 44, 'out', n, null, { size: 13.5 }));
+    D.edge([[540, 446], [540, 474]], { both: true });
+    D.rect(470, 476, 150, 48, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.4 });
+    icon('ebs', 480, 484, 32);
+    D.t(522, 505, 'EBS data disk', { anchor: 'start', size: 14, weight: 600 });
     // RDS
-    D.cyl(390, 480, 220, 150, '', '', 'core');
-    icon('rds', 404, 538, 40);
-    D.t(452, 557, 'PostgreSQL', { anchor: 'start', size: 18, weight: st.weight, fill: onTw });
-    D.t(452, 579, 'RDS, shared by both', { anchor: 'start', size: 14, fill: st.solid || st.grad ? c.twText : c.dim });
-    // supporting services
-    D.t(42, 712, 'Supporting services', { anchor: 'start', size: 15, weight: 600, fill: c.dim });
-    [[['route53', 'Route 53'], ['acm', 'Certificate Manager'], ['params', 'Parameter Store']], [['cloudwatch', 'CloudWatch'], ['sns', 'SNS'], ['cognito', 'Cognito']]].forEach((row, r) => {
-      row.reduce((x, [key, n]) => {
-        const w = n.length * 7.8 + 48, y = 726 + r * 44;
-        D.rect(x, y, w, 34, { fill: c.out, stroke: c.outLine, sw: st.solid ? 1.8 : 1.3, r: 17 });
-        icon(key, x + 8, y + 6, 22);
-        D.t(x + 38, y + 23, n, { anchor: 'start', size: 15 });
-        return x + w + 8;
-      }, 42);
-    });
-    icon(dark ? 'cloudDark' : 'cloud', 10, 816, 24);
-    D.t(42, 833, 'Your AWS account', { anchor: 'start', size: 16, weight: st.weight, fill: c.group });
+    D.cyl(730, 362, 260, 130, '', '', 'core');
+    icon('rds', 752, 412, 40);
+    D.t(804, 430, 'PostgreSQL', { anchor: 'start', size: 20, weight: st.weight, fill: st.solid || st.grad ? c.twText : (st.accentLabel ? c.twText : c.text) });
+    D.t(804, 452, 'RDS, shared by both', { anchor: 'start', size: 13.5, fill: st.solid || st.grad ? c.twText : c.dim });
+    // Load balancer
+    D.box(230, 110, 130, 190, 'tw', '', null, { hue: 'core' });
+    icon('alb', 271, 150, 48);
+    D.t(295, 230, 'Load', { size: 16, weight: st.weight, fill: st.solid || st.grad ? c.twText : (st.accentLabel ? c.twText : c.text) });
+    D.t(295, 250, 'balancer', { size: 16, weight: st.weight, fill: st.solid || st.grad ? c.twText : (st.accentLabel ? c.twText : c.text) });
+    // outside
+    D.box(10, 118, 140, 60, 'out', 'Your LLM app', null, { size: 15 });
+    D.box(10, 258, 140, 60, 'out', 'Developers', null, { size: 15 });
+    D.box(1048, 88, 132, 48, 'out', 'LLM API', null, { size: 16 });
+    D.box(1048, 154, 132, 48, 'out', 'Slack', null, { size: 16 });
+    // supporting
+    D.t(230, 554, 'Supporting services', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    [['route53', 'Route 53'], ['acm', 'Certificate Manager'], ['params', 'Parameter Store'], ['cloudwatch', 'CloudWatch'], ['sns', 'SNS'], ['cognito', 'Cognito']].reduce((x, [key, n]) => {
+      const w = n.length * 7.3 + 46;
+      D.rect(x, 564, w, 32, { fill: c.out, stroke: c.outLine, sw: st.solid ? 1.8 : 1.3, r: 16 });
+      icon(key, x + 7, 569, 22);
+      D.t(x + 35, 585, n, { anchor: 'start', size: 13.5 });
+      return x + w + 7;
+    }, 230);
     return D.svg();
   }
 

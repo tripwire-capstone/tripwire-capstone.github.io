@@ -24,7 +24,7 @@ if (!FIGS.STYLES[style]) throw new Error(`Unknown style "${style}". Styles: ${Ob
 const FIGURES = {
   'silent-failure': 'silentFailure', 'closed-loop': 'loopAnim', 'system-map': 'systemMap',
   poller: 'poller', runner: 'runner', 'clusterer-prepare': 'prepare', 'clusterer-group': 'group', notifier: 'notifier',
-  aws: 'aws', benchmark: 'bench', 'purity-completeness': 'purity', 'detection-by-bug': 'table1',
+  aws: 'aws', benchmark: 'bench', 'purity-completeness': 'purity',
   'scores-chart': 'scoresChart', 'bug-turns': 'bugChart',
 };
 

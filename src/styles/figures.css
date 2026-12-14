@@ -64,3 +64,8 @@
 .sl-markdown-content tr:has(.tw-us) { background: #e3ebfb; }
 :root[data-theme='dark'] .tw-yes .tw-mark { color: #60a5fa; }
 :root[data-theme='dark'] .sl-markdown-content tr:has(.tw-us) { background: color-mix(in srgb, #60a5fa 13%, transparent); }
+
+/* The comparison table has seven columns: tighter cells so it fits a narrow column without scrolling. */
+.sl-markdown-content table:has(.tw-us) :is(th, td) { padding-inline: 0.6rem; }
+.sl-markdown-content table:has(.tw-us) :is(th, td):first-child { padding-inline-start: 0; }
+.sl-markdown-content table:has(.tw-us) :is(th, td):last-child { padding-inline-end: 0; }

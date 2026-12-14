@@ -56,3 +56,11 @@
 .tw-cards__grid .tw-card__title { font-size: var(--sl-text-base); }
 /* Figures sit on the page itself (their background is the page colour). */
 .tw-fig svg { border-radius: 0; }
+
+/* Comparison table: check marks, crosses and Tripwire's row (:yes, :no, :us in the Markdown) */
+.tw-yes { font-weight: 600; }
+.tw-yes .tw-mark { color: #2563eb; }
+.tw-no { color: var(--sl-color-gray-3); }
+.sl-markdown-content tr:has(.tw-us) { background: #e3ebfb; }
+:root[data-theme='dark'] .tw-yes .tw-mark { color: #60a5fa; }
+:root[data-theme='dark'] .sl-markdown-content tr:has(.tw-us) { background: color-mix(in srgb, #60a5fa 13%, transparent); }

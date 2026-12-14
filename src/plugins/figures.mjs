@@ -4,6 +4,7 @@
 //   :::tradeoff[Title]{words="70" from="Each trace must sit"} ... :::  one trade-off card
 //   :::limitation[Title]{words="60"} ... :::  a limitations card
 //   :::keynumbers{words="40"} - item ... :::  key-number tiles
+//   :yes[Yes]  :no[No]  :us[Tripwire]          table cells: a check mark, a cross, and the row to highlight
 // `words` and `from` make a draft note: about how many words the card could replace, and the
 // first words of the paragraph they're in. Figures get the zoom button from starlight-image-zoom.
 import { readFileSync } from 'node:fs';
@@ -33,9 +34,20 @@ function figure(name) {
   return html(`<div class="tw-fig${anim ? ' tw-fig--anim' : ''}"><div class="tw-fig__light">${wrap(read('light'))}</div><div class="tw-fig__dark">${wrap(read('dark'))}</div>${anim ? CONTROLS + '<script src="/figures/loop.js" defer></script>' : ''}</div>`);
 }
 
+const textOf = (node) => (node.children || []).map((c) => (c.type === 'text' ? c.value : textOf(c))).join('');
+const MARKS = {
+  yes: (t) => `<span class="tw-yes"><span class="tw-mark" aria-hidden="true">\u2713</span> ${esc(t)}</span>`,
+  no: (t) => `<span class="tw-no"><span class="tw-mark" aria-hidden="true">\u2717</span> ${esc(t)}</span>`,
+  us: (t) => `<strong class="tw-us">${esc(t)}</strong>`,
+};
+
 export function caseStudyFigures() {
   return {
     name: 'case-study-figures',
+    textDirective(node) {
+      const mark = MARKS[node.name];
+      if (mark) return html(mark(textOf(node)));
+    },
     leafDirective(node) {
       if (node.name !== 'figure') return;
       const name = node.attributes?.name;

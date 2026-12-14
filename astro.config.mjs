@@ -2,11 +2,15 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightImageZoom from 'starlight-image-zoom';
+import { satteri } from '@astrojs/markdown-satteri';
+import { caseStudyFigures } from './src/plugins/figures.mjs';
 
 // https://astro.build/config
 export default defineConfig({
 	// The address the site is served from. Change this if the org or repo is renamed.
 	site: 'https://tripwire-capstone.github.io',
+	// Figures (::figure) and cards (:::tradeoff, :::limitation, :::keynumbers): see src/plugins/figures.mjs.
+	markdown: { processor: satteri({ mdastPlugins: [caseStudyFigures()] }) },
 	integrations: [
 		starlight({
 			title: 'Tripwire',
@@ -28,7 +32,7 @@ export default defineConfig({
 				Sidebar: './src/components/Sidebar.astro',
 				PageSidebar: './src/components/PageSidebar.astro',
 			},
-			customCss: ['./src/index.css'],
+			customCss: ['./src/index.css', './src/styles/figures.css'],
 			// No site search: the site is one write-up page, so the search bar and its index are turned off.
 			pagefind: false,
 			sidebar: [

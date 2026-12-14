@@ -26,6 +26,8 @@ const FIGURES = {
   poller: 'poller', runner: 'runner', 'clusterer-prepare': 'prepare', 'clusterer-group': 'group', notifier: 'notifier',
   aws: 'aws', benchmark: 'bench', 'purity-completeness': 'purity',
   'scores-chart': 'scoresChart', 'bug-turns': 'bugChart',
+  // Added after the others, so their gradient ids (numbered in drawing order) stay the same.
+  terms: 'terms',
 };
 
 const out = new URL('src/figures/', root);

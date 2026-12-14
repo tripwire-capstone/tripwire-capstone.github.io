@@ -1,7 +1,7 @@
 // Draws the case study's figures as SVG files, one light and one dark version each.
 //   node scripts/figures/build.mjs vivid      (or: plain, app, bold, color)
 // Writes src/figures/<name>.<light|dark>.svg and public/figures/loop.js (the closed-loop animation),
-// and clears Astro's cache of rendered Markdown so the new figures show up.
+// and clears Astro's caches of rendered Markdown so the new figures show up.
 // The figures themselves are described in figs.js; a style is a table of colors and fonts there,
 // so switching every figure to another style is this one command.
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -44,6 +44,7 @@ for (const [name, fn] of Object.entries(FIGURES)) {
 mkdirSync(new URL('public/figures/', root), { recursive: true });
 writeFileSync(new URL('public/figures/loop.js', root), `// Built by scripts/figures/build.mjs (${style} style). Drives the closed-loop animation.\n${source}\nFIGS.startLoops();\n`);
 // Astro caches rendered Markdown by the Markdown's own text, so it wouldn't notice new SVGs.
-// Clear that cache so the next build or dev server picks up these figures.
-rmSync(new URL('node_modules/.astro/data-store.json', root), { force: true });
+// Clear that cache (the dev server keeps it in .astro/, builds in node_modules/.astro/) so the next
+// dev server or build picks up these figures. Restart a running dev server afterwards.
+for (const dir of ['.astro/', 'node_modules/.astro/']) rmSync(new URL(dir + 'data-store.json', root), { force: true });
 console.log(`Drew ${Object.keys(FIGURES).length} figures in the "${style}" style.`);

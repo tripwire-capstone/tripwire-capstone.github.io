@@ -22,6 +22,90 @@
 	color: var(--sl-color-white);
 }
 
+/* Spacing and highlight copied from Starlight's own "On this page" list. */
+.section-list ul {
+	padding: 0;
+	list-style: none;
+}
+
+.section-list li a {
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.25rem;
+	line-height: 1.25;
+}
+
+.section-list a[aria-current='true'] {
+	color: var(--sl-color-text-accent);
+}
+
+/* Sections read as headings; subsections sit under them, smaller, lighter and indented
+   behind a thin line, the way Starlight's sidebar shows a nested group. */
+.section-list-sections > li > a,
+.section-list summary a {
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
+}
+
+.section-list .section-list-subsections {
+	margin-inline-start: 0.75rem;
+	border-inline-start: 1px solid var(--sl-color-hairline-light);
+}
+
+.section-list .section-list-subsections a {
+	padding-inline-start: 0.75rem;
+	font-size: var(--sl-text-xs);
+	color: var(--sl-color-gray-3);
+}
+
+/* Listed after the colours above so the current heading's highlight always shows. */
+.section-list .section-list-sections a[aria-current='true'] {
+	color: var(--sl-color-text-accent);
+}
+
+/* A section with subsections: the link fills the row and the arrow sits at the end,
+   styled like Starlight's collapsible sidebar groups. Clicking the name jumps to the
+   section; clicking anywhere else on the row, such as the arrow, opens or closes it. */
+.section-list summary {
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	list-style: none;
+}
+
+.section-list summary::-webkit-details-marker {
+	display: none;
+}
+
+.section-list summary a {
+	flex-grow: 1;
+}
+
+.section-list-caret {
+	flex-shrink: 0;
+	color: var(--sl-color-gray-3);
+	transition: transform 0.2s ease-in-out;
+}
+
+.section-list details[open] > summary .section-list-caret {
+	transform: rotateZ(90deg);
+}
+
+/* Slide the subsections open and closed. Browsers that don't support this yet
+   (Safari, Firefox at the time of writing) ignore these rules and open them instantly. */
+.section-list {
+	interpolate-size: allow-keywords;
+}
+
+.section-list details::details-content {
+	block-size: 0;
+	overflow: hidden;
+	transition: block-size 0.25s ease-in-out, content-visibility 0.25s allow-discrete;
+}
+
+.section-list details[open]::details-content {
+	block-size: auto;
+}
+
 /* Page links below the section list on narrower screens. */
 .section-list-page-links {
 	margin-top: 1.5rem;

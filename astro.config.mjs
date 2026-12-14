@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightImageZoom from 'starlight-image-zoom';
 
 // https://astro.build/config
 export default defineConfig({
@@ -9,6 +10,9 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Tripwire',
+			// Click an image in the write-up to see it larger (diagrams, figures, screenshots).
+			// Images inside custom components use its <Zoom> wrapper (see ImageCarousel.astro).
+			plugins: [starlightImageZoom()],
 			// The shoe logo from Tripwire's UI (signals/mock-ui/public) in place of the plain title text.
 			// The browser tab uses the shoe in public/favicon.svg.
 			logo: {

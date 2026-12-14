@@ -1,0 +1,38 @@
+---
+title: CLI carousel preview
+description: Work-in-progress page for the CLI carousel. Draft pages show in the dev server only.
+draft: true
+---
+
+import ImageCarousel from '../../components/ImageCarousel.astro';
+import installImage from '../../assets/cli-preview/installing_commands.png';
+import initImage from '../../assets/cli-preview/tripwire_init.png';
+import deployImage from '../../assets/cli-preview/tripwire_deploy.png';
+
+Text before the carousel, to see how it sits in a section.
+
+<ImageCarousel
+	label="Setting up Tripwire with the CLI"
+	slides={[
+		{
+			image: installImage,
+			alt: 'Terminal installing the Tripwire CLI',
+			title: 'Install the CLI',
+			caption: 'Installing the Tripwire CLI.',
+		},
+		{
+			image: initImage,
+			alt: 'Terminal output of tripwire init asking for the AWS region, domain and alert email',
+			title: 'tripwire init',
+			caption: 'tripwire init checks the AWS account and asks for a region, domain and email.',
+		},
+		{
+			image: deployImage,
+			alt: 'Terminal output of tripwire deploy showing the cost estimate and grouped progress',
+			title: 'tripwire deploy',
+			caption: 'tripwire deploy shows the cost and time up front, then builds everything in grouped steps.',
+		},
+	]}
+/>
+
+Text after the carousel.

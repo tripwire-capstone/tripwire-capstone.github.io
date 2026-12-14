@@ -14,7 +14,8 @@
 	--sl-color-accent-high: #ffb38f;
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
 	--sl-color-white: #1d1b1f; /* main text: the logo's ink */
 	--sl-color-gray-1: #2e2a2c;
 	--sl-color-gray-2: #3f3a37; /* body text */
@@ -181,4 +182,140 @@
    so they read as quieter than the ## section headings. */
 .sl-markdown-content h3 {
 	font-weight: 500;
+}
+
+/* Image carousel (src/components/ImageCarousel.astro): one card in view, arrows at the sides,
+   dots below. The strip scrolls sideways and snaps to each card. */
+.image-carousel {
+	margin-block: 2rem;
+}
+
+.image-carousel-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.image-carousel-track {
+	display: flex;
+	flex-grow: 1;
+	min-width: 0;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+
+.image-carousel-card {
+	flex: 0 0 100%;
+	scroll-snap-align: start;
+	margin: 0;
+	padding: 1.25rem;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0.75rem;
+	background-color: var(--sl-color-gray-7);
+}
+
+.image-carousel-title {
+	margin: 0 0 1rem;
+	text-align: center;
+	font-size: var(--sl-text-h4);
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+/* Screenshots of different shapes share one frame height; the frame is terminal-dark so the
+   space around a wide or tall screenshot blends in. */
+.image-carousel-frame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 26rem;
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	background-color: #1c1c1e;
+}
+
+/* The zoom plugin wraps each image in its own element. That wrapper fills the frame, so the
+   image's 100% limits below measure against the frame and the image shrinks to fit inside it. */
+.image-carousel-frame > starlight-image-zoom-zoomable {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+}
+
+.image-carousel-frame img {
+	max-width: 100%;
+	max-height: 100%;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+
+.image-carousel-caption {
+	margin-top: 0.75rem;
+	text-align: center;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}
+
+.image-carousel-arrow {
+	flex-shrink: 0;
+	width: 2.5rem;
+	height: 2.5rem;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 50%;
+	background-color: var(--sl-color-black);
+	color: var(--sl-color-text-accent);
+	font-size: 1.5rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.image-carousel-arrow:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.image-carousel-dots {
+	display: flex;
+	justify-content: center;
+	gap: 0.6rem;
+	margin-top: 1rem;
+}
+
+.image-carousel-dot {
+	width: 0.6rem;
+	height: 0.6rem;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background-color: var(--sl-color-gray-5);
+	cursor: pointer;
+}
+
+.image-carousel-dot[aria-current='true'] {
+	background-color: var(--sl-color-accent);
+}
+
+/* Zoomed image view (starlight-image-zoom): the page stays faintly visible and blurred behind the
+   image, in place of the plugin's solid page-colour backdrop. Uses the page colour, so it works in
+   light and dark mode. Also set on ::backdrop, since some browsers don't pass page variables into
+   it (Starlight sets its own colours there for the same reason). */
+html:root {
+	/* html:root outranks the plugin's own :root setting, whichever stylesheet loads last.
+	   No zoom-in/out animation: it looked choppy. 1ms, not 0: the plugin waits for the
+	   animation's end event before closing, and a 0ms animation never sends one. */
+	--starlight-image-zoom-animation-duration: 1ms;
+}
+
+:root,
+::backdrop {
+	--starlight-image-zoom-backdrop-bg: color-mix(in srgb, var(--sl-color-black), transparent 30%);
+}
+
+.starlight-image-zoom-dialog::backdrop {
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
 }

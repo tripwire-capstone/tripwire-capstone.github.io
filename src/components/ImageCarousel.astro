@@ -1,0 +1,90 @@
+---
+// A row of image cards shown one at a time, with arrows and dots to move between them.
+// The cards sit in a horizontal scroll strip that snaps to each card (CSS scroll snap), so
+// it also works by swiping on a phone or with a trackpad. The arrows and dots just scroll it.
+// Styles are in src/index.css (.image-carousel).
+import { Image } from 'astro:assets';
+// Click-to-enlarge from starlight-image-zoom: it only finds images in the write-up itself,
+// so images rendered here are wrapped in its <Zoom> by hand.
+import { Zoom } from 'starlight-image-zoom/components';
+import type { CarouselSlide } from '../types/carousel';
+
+type ImageCarouselProps = {
+	slides: CarouselSlide[];
+	// Names the carousel for screen readers, e.g. "Setting up Tripwire with the CLI".
+	label: string;
+};
+
+const { slides, label }: ImageCarouselProps = Astro.props;
+---
+
+<section class="image-carousel not-content" aria-roledescription="carousel" aria-label={label} data-carousel>
+	<div class="image-carousel-row">
+		<button type="button" class="image-carousel-arrow" aria-label="Previous" data-carousel-previous>‹</button>
+		<div class="image-carousel-track" data-carousel-track>
+			{slides.map((slide, index) => (
+				<figure
+					class="image-carousel-card"
+					aria-roledescription="slide"
+					aria-label={`${index + 1} of ${slides.length}`}
+				>
+					<p class="image-carousel-title">{slide.title}</p>
+					<div class="image-carousel-frame">
+						<Zoom label={`Enlarge: ${slide.title}`}>
+							<Image src={slide.image} alt={slide.alt} widths={[800, 1400, 2200]} sizes="(min-width: 72rem) 52rem, 100vw" />
+						</Zoom>
+					</div>
+					{slide.caption && <figcaption class="image-carousel-caption">{slide.caption}</figcaption>}
+				</figure>
+			))}
+		</div>
+		<button type="button" class="image-carousel-arrow" aria-label="Next" data-carousel-next>›</button>
+	</div>
+	<div class="image-carousel-dots">
+		{slides.map((slide, index) => (
+			<button type="button" class="image-carousel-dot" aria-label={`Show ${slide.title}`} data-carousel-dot={index} />
+		))}
+	</div>
+</section>
+
+<script>
+	const setUpCarousel = (carousel: HTMLElement) => {
+		const track = carousel.querySelector<HTMLElement>('[data-carousel-track]');
+		if (!track) {
+			return;
+		}
+		const cards = [...track.children] as HTMLElement[];
+		const dots = [...carousel.querySelectorAll<HTMLButtonElement>('[data-carousel-dot]')];
+		const previousButton = carousel.querySelector<HTMLButtonElement>('[data-carousel-previous]');
+		const nextButton = carousel.querySelector<HTMLButtonElement>('[data-carousel-next]');
+
+		const currentIndex = () => Math.round(track.scrollLeft / track.clientWidth);
+
+		const showCard = (index: number) => {
+			const clampedIndex = Math.max(0, Math.min(index, cards.length - 1));
+			track.scrollTo({ left: clampedIndex * track.clientWidth, behavior: 'smooth' });
+		};
+
+		// Marks the dot for the card in view and disables an arrow at either end.
+		const updateControls = () => {
+			const index = currentIndex();
+			dots.forEach((dot, dotIndex) => {
+				dot.setAttribute('aria-current', dotIndex === index ? 'true' : 'false');
+			});
+			if (previousButton) {
+				previousButton.disabled = index === 0;
+			}
+			if (nextButton) {
+				nextButton.disabled = index === cards.length - 1;
+			}
+		};
+
+		previousButton?.addEventListener('click', () => showCard(currentIndex() - 1));
+		nextButton?.addEventListener('click', () => showCard(currentIndex() + 1));
+		dots.forEach((dot, dotIndex) => dot.addEventListener('click', () => showCard(dotIndex)));
+		track.addEventListener('scroll', updateControls, { passive: true });
+		updateControls();
+	};
+
+	document.querySelectorAll<HTMLElement>('[data-carousel]').forEach(setUpCarousel);
+</script>

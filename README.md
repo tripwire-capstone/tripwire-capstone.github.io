@@ -4,10 +4,10 @@ The Tripwire case study, built with [Astro Starlight](https://starlight.astro.bu
 
 ## Edit the write-up
 
-- The whole case study is one page, `src/content/docs/case-study.md`. Each section is a `## Heading`, and subsections are `### Heading`. Starlight lists them in the "On this page" panel on the right.
+- The whole case study is one page, `src/content/docs/case-study.mdx`. Each section is a `## Heading`, and subsections are `### Heading`. They're listed in the left sidebar. It's MDX so it can use components such as `ImageCarousel`; write `{`, `}` and `<` as `\{`, `\}` and `&lt;` in plain text.
 - The home page is `src/content/docs/index.mdx`, and the team page is `src/content/docs/team.md`.
 - Images go in `src/assets/` and are added to a page with `![Alt text](../../assets/diagram.png)`.
-- To add, remove or reorder sections, move the `##` headings in `case-study.md`.
+- To add, remove or reorder sections, move the `##` headings in `case-study.mdx`.
 
 ## Preview locally
 

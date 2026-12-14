@@ -1,5 +1,40 @@
 /* Site-wide styles, loaded through `customCss` in astro.config.mjs. */
 
+/* Theme: Tripwire's colours on Starlight's own colour variables (the Starlight way to restyle a site).
+   Taken from the Tripwire UI (signals/mock-ui/src/theme.css) and the logo: cream "warm paper",
+   near-black ink, and the logo's orange as the one accent. The logo orange (#f26a33) is too faint
+   for text on cream, so text uses a darker burnt orange (#b4471a, 4.9:1 contrast).
+   Starlight's names are inverted in light mode: --sl-color-white is the darkest text and
+   --sl-color-black is the page background. */
+
+/* Dark mode keeps Starlight's surfaces and only takes the orange accent. */
+:root {
+	--sl-color-accent-low: #4a2212;
+	--sl-color-accent: #f26a33;
+	--sl-color-accent-high: #ffb38f;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+	--sl-color-white: #1d1b1f; /* main text: the logo's ink */
+	--sl-color-gray-1: #2e2a2c;
+	--sl-color-gray-2: #3f3a37; /* body text */
+	--sl-color-gray-3: #6b6258; /* dimmed text */
+	--sl-color-gray-4: #948a7f;
+	--sl-color-gray-5: #c9bfb2;
+	--sl-color-gray-6: #e5dacb; /* lines, inline code background */
+	--sl-color-gray-7: #f2ebe1;
+	--sl-color-black: #f8f3ec; /* page background: cream */
+
+	--sl-color-accent-low: #f9dccb;
+	--sl-color-accent: #b4471a;
+	--sl-color-accent-high: #8a3612;
+
+	/* Header and sidebar on the same cream as the page, so it reads as one surface. */
+	--sl-color-bg-nav: var(--sl-color-black);
+	--sl-color-bg-sidebar: var(--sl-color-black);
+}
+
 /* Section list in the left sidebar (src/components/Sidebar.astro).
    Matches how Starlight styles its "On this page" list in the right column. */
 .section-list h2 {
@@ -22,20 +57,272 @@
 	color: var(--sl-color-white);
 }
 
-/* Page links below the section list on narrower screens. */
+/* Spacing and highlight copied from Starlight's own "On this page" list. */
+.section-list ul {
+	padding: 0;
+	list-style: none;
+}
+
+.section-list li a {
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.25rem;
+	line-height: 1.25;
+}
+
+.section-list a[aria-current='true'] {
+	color: var(--sl-color-text-accent);
+}
+
+/* Sections read as headings; subsections sit under them, smaller, lighter and indented
+   behind a thin line, the way Starlight's sidebar shows a nested group. */
+.section-list-sections > li > a,
+.section-list summary a {
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
+}
+
+.section-list .section-list-subsections {
+	margin-inline-start: 0.75rem;
+	border-inline-start: 1px solid var(--sl-color-hairline-light);
+}
+
+.section-list .section-list-subsections a {
+	padding-inline-start: 0.75rem;
+	font-size: var(--sl-text-xs);
+	color: var(--sl-color-gray-3);
+}
+
+/* Listed after the colours above so the current heading's highlight always shows. */
+.section-list .section-list-sections a[aria-current='true'] {
+	color: var(--sl-color-text-accent);
+}
+
+/* A section with subsections: the link fills the row and the arrow sits at the end,
+   styled like Starlight's collapsible sidebar groups. Clicking the name jumps to the
+   section; clicking anywhere else on the row, such as the arrow, opens or closes it. */
+.section-list summary {
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	list-style: none;
+}
+
+.section-list summary::-webkit-details-marker {
+	display: none;
+}
+
+.section-list summary a {
+	flex-grow: 1;
+}
+
+.section-list-caret {
+	flex-shrink: 0;
+	color: var(--sl-color-gray-3);
+	transition: transform 0.2s ease-in-out;
+}
+
+.section-list details[open] > summary .section-list-caret {
+	transform: rotateZ(90deg);
+}
+
+/* Slide the subsections open and closed. Browsers that don't support this yet
+   (Safari, Firefox at the time of writing) ignore these rules and open them instantly. */
+.section-list {
+	interpolate-size: allow-keywords;
+}
+
+.section-list details::details-content {
+	block-size: 0;
+	overflow: hidden;
+	transition: block-size 0.25s ease-in-out, content-visibility 0.25s allow-discrete;
+}
+
+.section-list details[open]::details-content {
+	block-size: auto;
+}
+
+/* Page links (Case Study, Our Team) below the section list. */
 .section-list-page-links {
 	margin-top: 1.5rem;
 	padding-top: 1rem;
 	border-top: 1px solid var(--sl-color-hairline-light);
 }
 
-/* Page links in the right column (src/components/PageSidebar.astro). */
-.page-links-panel {
-	padding: 1rem var(--sl-sidebar-pad-x);
+/* No right column. Starlight only makes room for it when a page has a heading list, and the
+   left sidebar needs that list, so on wide screens (72rem is Starlight's breakpoint) the column
+   is hidden here and the write-up is centred in the space it leaves, a little wider than
+   Starlight's default 45rem. Small screens keep the column for the "On this page" dropdown. */
+:root {
+	--sl-content-width: 52rem;
+}
+
+@media (min-width: 72rem) {
+	.right-sidebar-container {
+		display: none;
+	}
+
+	/* Centred, then nudged left: the space on the right is 6rem wider than on the left,
+	   which moves the text column 3rem left of centre. */
+	[data-has-sidebar][data-has-toc] .main-pane {
+		--sl-content-margin-inline: auto;
+		width: 100%;
+		padding-inline-end: 6rem;
+	}
+}
+
+/* Left sidebar contents sit 1rem further in from the screen edge than Starlight's default
+   (wide screens only, where the sidebar is always shown). */
+@media (min-width: 50rem) {
+	.sidebar-content {
+		padding-inline-start: calc(var(--sl-sidebar-pad-x) + 1rem);
+	}
 }
 
 /* Subsection headings (### in the write-up): lighter than Starlight's default 600,
    so they read as quieter than the ## section headings. */
 .sl-markdown-content h3 {
 	font-weight: 500;
+}
+
+/* Image carousel (src/components/ImageCarousel.astro): one card in view, arrows at the sides,
+   dots below. The strip scrolls sideways and snaps to each card. */
+.image-carousel {
+	margin-block: 2rem;
+}
+
+.image-carousel-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.image-carousel-track {
+	display: flex;
+	flex-grow: 1;
+	min-width: 0;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+
+.image-carousel-card {
+	flex: 0 0 100%;
+	scroll-snap-align: start;
+	margin: 0;
+	padding: 1.25rem;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0.75rem;
+	background-color: var(--sl-color-gray-7);
+}
+
+.image-carousel-title {
+	margin: 0 0 1rem;
+	text-align: center;
+	font-size: var(--sl-text-h4);
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+/* Screenshots of different shapes share one frame height; the frame is terminal-dark so the
+   space around a wide or tall screenshot blends in. */
+.image-carousel-frame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 26rem;
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	background-color: #1c1c1e;
+}
+
+/* Light frame (frame="light") for dashboard screenshots: the dashboard's own cream background,
+   with a hairline so the frame's edge still shows against the light card. */
+.image-carousel-frame-light {
+	border: 1px solid var(--sl-color-hairline-light);
+	background-color: #f7f3ed;
+}
+
+/* The zoom plugin wraps each image in its own element. That wrapper fills the frame, so the
+   image's 100% limits below measure against the frame and the image shrinks to fit inside it. */
+.image-carousel-frame > starlight-image-zoom-zoomable {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+}
+
+.image-carousel-frame img {
+	max-width: 100%;
+	max-height: 100%;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+
+.image-carousel-caption {
+	margin-top: 0.75rem;
+	text-align: center;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}
+
+.image-carousel-arrow {
+	flex-shrink: 0;
+	width: 2.5rem;
+	height: 2.5rem;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 50%;
+	background-color: var(--sl-color-black);
+	color: var(--sl-color-text-accent);
+	font-size: 1.5rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.image-carousel-arrow:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.image-carousel-dots {
+	display: flex;
+	justify-content: center;
+	gap: 0.6rem;
+	margin-top: 1rem;
+}
+
+.image-carousel-dot {
+	width: 0.6rem;
+	height: 0.6rem;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background-color: var(--sl-color-gray-5);
+	cursor: pointer;
+}
+
+.image-carousel-dot[aria-current='true'] {
+	background-color: var(--sl-color-accent);
+}
+
+/* Zoomed image view (starlight-image-zoom): the page stays faintly visible and blurred behind the
+   image, in place of the plugin's solid page-colour backdrop. Uses the page colour, so it works in
+   light and dark mode. Also set on ::backdrop, since some browsers don't pass page variables into
+   it (Starlight sets its own colours there for the same reason). */
+html:root {
+	/* html:root outranks the plugin's own :root setting, whichever stylesheet loads last.
+	   No zoom-in/out animation: it looked choppy. 1ms, not 0: the plugin waits for the
+	   animation's end event before closing, and a 0ms animation never sends one. */
+	--starlight-image-zoom-animation-duration: 1ms;
+}
+
+:root,
+::backdrop {
+	--starlight-image-zoom-backdrop-bg: color-mix(in srgb, var(--sl-color-black), transparent 30%);
+}
+
+.starlight-image-zoom-dialog::backdrop {
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
 }

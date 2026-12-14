@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightImageZoom from 'starlight-image-zoom';
 
 // https://astro.build/config
 export default defineConfig({
@@ -9,6 +10,17 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Tripwire',
+			// Click an image in the write-up to see it larger (diagrams, figures, screenshots).
+			// Images inside custom components use its <Zoom> wrapper (see ImageCarousel.astro).
+			plugins: [starlightImageZoom()],
+			// The shoe logo from Tripwire's UI (signals/mock-ui/public) in place of the plain title text.
+			// The browser tab uses the shoe in public/favicon.svg.
+			logo: {
+				light: './src/assets/tripwire-logo-color.png',
+				dark: './src/assets/tripwire-logo-white.png',
+				alt: 'Tripwire',
+				replacesTitle: true,
+			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tripwire-capstone/tripwire' }],
 			// The whole write-up is one page. Its sections are listed in the left sidebar
 			// and these page links sit on the right (see src/components/).
@@ -17,6 +29,8 @@ export default defineConfig({
 				PageSidebar: './src/components/PageSidebar.astro',
 			},
 			customCss: ['./src/index.css'],
+			// No site search: the site is one write-up page, so the search bar and its index are turned off.
+			pagefind: false,
 			sidebar: [
 				{ label: 'Case Study', slug: 'case-study' },
 				{ label: 'Our Team', slug: 'team' },

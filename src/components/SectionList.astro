@@ -1,0 +1,67 @@
+---
+// Section list in the left sidebar of the case study (used by Sidebar.astro).
+// Each ## section is a link; a section with ### subsections also gets an arrow that opens
+// and closes them, built the same way as Starlight's own collapsible sidebar groups
+// (<details>/<summary> with Starlight's right-caret icon). The section being read is
+// highlighted, and opens if it has subsections.
+import { Icon } from '@astrojs/starlight/components';
+
+const { toc } = Astro.locals.starlightRoute;
+---
+
+{toc && (
+	<section-list-toc class="section-list" data-min-h={toc.minHeadingLevel} data-max-h={toc.maxHeadingLevel}>
+		<nav aria-labelledby="starlight__on-this-page">
+			<h2 id="starlight__on-this-page">{Astro.locals.t('tableOfContents.onThisPage')}</h2>
+			<ul class="section-list-sections">
+				{toc.items.map((section) => (
+					<li>
+						{section.children.length === 0 ? (
+							<a href={`#${section.slug}`}>{section.text}</a>
+						) : (
+							<details>
+								<summary>
+									<a href={`#${section.slug}`}>{section.text}</a>
+									<Icon name="right-caret" class="section-list-caret" size="1.25rem" />
+								</summary>
+								<ul class="section-list-subsections">
+									{section.children.map((subsection) => (
+										<li>
+											<a href={`#${subsection.slug}`}>{subsection.text}</a>
+										</li>
+									))}
+								</ul>
+							</details>
+						)}
+					</li>
+				))}
+			</ul>
+		</nav>
+	</section-list-toc>
+)}
+
+<script>
+	// Starlight's "On this page" element works out which heading is being read and marks its
+	// link with aria-current="true". It is not part of Starlight's public exports, so it is
+	// imported by its file path; package-lock.json pins the Starlight version it comes from.
+	// If an upgrade moves it, the build fails here, and only the highlighting needs replacing.
+	import { StarlightTOC } from '../../node_modules/@astrojs/starlight/dist/components-internals/TableOfContents/starlight-toc.js';
+
+	// A class, not an arrow function: custom elements must be classes.
+	class SectionListTOC extends StarlightTOC {
+		// Also open the section that holds the current link.
+		set current(link: HTMLAnchorElement) {
+			super.current = link;
+			link.closest('details')?.setAttribute('open', '');
+		}
+
+		// Starlight's version adds the height of the first <summary> it finds, which is meant
+		// for its phone dropdown; here a <summary> is a section row, so leave it out.
+		getRootMargin() {
+			const top = (document.querySelector('header')?.getBoundingClientRect().height || 0) + 32;
+			return `-${top}px 0% ${top + 53 - document.documentElement.clientHeight}px`;
+		}
+	}
+
+	customElements.define('section-list-toc', SectionListTOC);
+</script>

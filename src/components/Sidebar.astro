@@ -1,7 +1,6 @@
 ---
 // Left sidebar. On a page with sections (the case study), it lists them, highlighting the one
-// being read. On wider screens the page links sit in the right column instead (see PageSidebar.astro);
-// on narrower screens, where that column is hidden, they also appear here below the sections.
+// being read, with the page links (Case Study, Our Team) below them.
 // On a page with no sections, it shows Starlight's usual page links.
 import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
 import SectionList from './SectionList.astro';
@@ -14,7 +13,7 @@ const hasSections = (toc?.items.length ?? 0) > 1;
 {hasSections ? (
 	<>
 		<SectionList />
-		<div class="lg:sl-hidden section-list-page-links"><DefaultSidebar /></div>
+		<div class="section-list-page-links"><DefaultSidebar /></div>
 	</>
 ) : (
 	<DefaultSidebar />

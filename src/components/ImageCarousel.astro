@@ -13,9 +13,11 @@ type ImageCarouselProps = {
 	slides: CarouselSlide[];
 	// Names the carousel for screen readers, e.g. "Setting up Tripwire with the CLI".
 	label: string;
+	// Background around each screenshot: 'dark' for terminal shots, 'light' for the dashboard.
+	frame?: 'dark' | 'light';
 };
 
-const { slides, label }: ImageCarouselProps = Astro.props;
+const { slides, label, frame = 'dark' }: ImageCarouselProps = Astro.props;
 ---
 
 <section class="image-carousel not-content" aria-roledescription="carousel" aria-label={label} data-carousel>
@@ -29,9 +31,11 @@ const { slides, label }: ImageCarouselProps = Astro.props;
 					aria-label={`${index + 1} of ${slides.length}`}
 				>
 					<p class="image-carousel-title">{slide.title}</p>
-					<div class="image-carousel-frame">
+					<div class:list={['image-carousel-frame', { 'image-carousel-frame-light': frame === 'light' }]}>
 						<Zoom label={`Enlarge: ${slide.title}`}>
-							<Image src={slide.image} alt={slide.alt} widths={[800, 1400, 2200]} sizes="(min-width: 72rem) 52rem, 100vw" />
+							{/* sizes also sets the zoomed size: the zoom plugin won't enlarge an image past the width
+							    sizes gives it, so 75vw makes the zoomed view about three quarters of the screen wide. */}
+							<Image src={slide.image} alt={slide.alt} widths={[800, 1400, 2200]} sizes="75vw" />
 						</Zoom>
 					</div>
 					{slide.caption && <figcaption class="image-carousel-caption">{slide.caption}</figcaption>}

@@ -235,6 +235,13 @@
 	background-color: #1c1c1e;
 }
 
+/* Light frame (frame="light") for dashboard screenshots: the dashboard's own cream background,
+   with a hairline so the frame's edge still shows against the light card. */
+.image-carousel-frame-light {
+	border: 1px solid var(--sl-color-hairline-light);
+	background-color: #f7f3ed;
+}
+
 /* The zoom plugin wraps each image in its own element. That wrapper fills the frame, so the
    image's 100% limits below measure against the frame and the image shrinks to fit inside it. */
 .image-carousel-frame > starlight-image-zoom-zoomable {

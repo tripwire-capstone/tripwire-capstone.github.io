@@ -3,6 +3,11 @@ title: Case Study
 description: How we built Tripwire, from the problem it solves to the decisions behind it.
 ---
 
+import ImageCarousel from '../../components/ImageCarousel.astro';
+import installImage from '../../assets/cli-preview/installing_commands.png';
+import initImage from '../../assets/cli-preview/tripwire_init.png';
+import deployImage from '../../assets/cli-preview/tripwire_deploy.png';
+
 ## Introduction
 
 **Tripwire is an open-source, self-hosted service that detects silent failures in chat-based LLM applications.**
@@ -180,6 +185,30 @@ The API is our fifth service. It serves the dashboard and also hosts the MCP ser
 ## Infrastructure
 
 Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform. `tripwire init` asks for a region, a domain, and email addresses for alerts and to log in with. `tripwire deploy` builds the deployment on AWS from those answers.
+
+<ImageCarousel
+	label="Setting up Tripwire with the CLI"
+	slides={[
+		{
+			image: installImage,
+			alt: 'Terminal installing the Tripwire CLI',
+			title: 'Install the CLI',
+			caption: 'Installing the Tripwire CLI.',
+		},
+		{
+			image: initImage,
+			alt: 'Terminal output of tripwire init asking for the AWS region, domain and alert email',
+			title: 'tripwire init',
+			caption: 'tripwire init checks the AWS account and asks for a region, domain and email.',
+		},
+		{
+			image: deployImage,
+			alt: 'Terminal output of tripwire deploy showing the cost estimate and grouped progress',
+			title: 'tripwire deploy',
+			caption: 'tripwire deploy shows the cost and time up front, then builds everything in grouped steps.',
+		},
+	]}
+/>
 
 ### ECS on Fargate
 

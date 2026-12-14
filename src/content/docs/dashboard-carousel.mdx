@@ -1,0 +1,52 @@
+---
+title: Dashboard carousel preview
+description: Work-in-progress page for the dashboard carousel. Draft pages show in the dev server only.
+draft: true
+---
+
+import ImageCarousel from '../../components/ImageCarousel.astro';
+import homeImage from '../../assets/dashboard-preview/tripwire_homepage.png';
+import signalsImage from '../../assets/dashboard-preview/tripwire_all_signals.png';
+import signalImage from '../../assets/dashboard-preview/tripwire_clusters.png';
+import tracesImage from '../../assets/dashboard-preview/tripwire_trace_viewer.png';
+import membersImage from '../../assets/dashboard-preview/tripwire_members.png';
+
+Text before the carousel, to see how it sits in a section.
+
+<ImageCarousel
+	label="Following a failure through the Tripwire dashboard"
+	frame="light"
+	slides={[
+		{
+			image: homeImage,
+			alt: 'Tripwire home page with problem events by signal, top problem clusters, cost by signal and charts over time',
+			title: 'Homepage',
+		},
+		{
+			image: signalsImage,
+			alt: 'Signals page listing the User Frustration signal with its events, clusters and runs',
+			title: 'Signals',
+			caption: 'Every signal with its events, clusters and runs.',
+		},
+		{
+			image: signalImage,
+			alt: 'User Frustration signal page with cluster chips above an events chart and a table of events',
+			title: 'User Frustration',
+			caption: "The signal's clusters sit above its events, each with a description, severity and trace.",
+		},
+		{
+			image: tracesImage,
+			alt: 'Traces page listing user messages, agent replies and event markers',
+			title: 'Traces',
+			caption: "Each trace shows the user's message, the agent's reply and any events found in it.",
+		},
+		{
+			image: membersImage,
+			alt: 'Members page listing the workspace owner',
+			title: 'Members',
+			caption: 'People in the workspace and their roles.',
+		},
+	]}
+/>
+
+Text after the carousel.

@@ -311,6 +311,58 @@ const FIGS = (() => {
     return D.svg();
   }
 
+  // Introduction: 200 flagged traces, mixed together, become 4 Clusters with counts.
+  const INTRO_CLUSTERS = [['Wrong booking date', 82], ['Wrong park booked', 61], ['Lookup timeouts', 39], ['Wrong party size', 18]];
+  function introClusters(k, m) {
+    const D = surface(k, m, 640, 214, 'On the left, 200 flagged traces in four colors, mixed together. An arrow leads to four Clusters on the right, each with a name and a count: Wrong booking date, 82; Wrong park booked, 61; Lookup timeouts, 39; Wrong party size, 18.');
+    const { c, st } = D;
+    const head = (x, y, s) => D.t(x, y, s, { anchor: 'start', size: 12.5, weight: 600, fill: c.dim });
+    // The 200 squares, colored by which problem they belong to, in a fixed shuffle.
+    const kinds = INTRO_CLUSTERS.flatMap(([, n], i) => Array(n).fill(i));
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+    head(20, 24, '200 flagged traces');
+    kinds.forEach((kd, i) => D.rect(20 + (i % 20) * 13, 40 + Math.floor(i / 20) * 13, 10, 10, { fill: c.dots[kd], r: 2 }));
+    D.edge([[296, 105], [352, 105]], {});
+    D.label(324, 92, 'grouped', { small: true });
+    head(368, 24, '4 Clusters');
+    INTRO_CLUSTERS.forEach(([name, n], i) => {
+      const y = 40 + i * 34;
+      D.rect(368, y, 252, 28, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.2, r: 7 });
+      D.rect(380, y + 9, 10, 10, { fill: c.dots[i], r: 2 });
+      D.t(400, y + 19, name, { anchor: 'start', size: 12.5, weight: 600 });
+      D.t(606, y + 19, String(n), { anchor: 'end', size: 12.5, weight: 700, fill: c.dim });
+    });
+    D.t(20, 200, 'Same failures, flagged one by one.', { anchor: 'start', size: 12, fill: c.dim });
+    D.t(368, 200, 'A short list of problems, with counts.', { anchor: 'start', size: 12, fill: c.dim });
+    return D.svg();
+  }
+
+  // Background: what one trace holds, and how many more pile up behind it.
+  function traceVolume(k, m) {
+    const D = surface(k, m, 640, 300, 'One trace drawn as a row of four steps: the user message asking to book Yellowstone for July 16, an LLM call that plans the booking, a book_campsite tool call, and the reply saying it is booked for July 16. More traces are stacked behind it, and below, rows of small traces fade out to show thousands more each day.');
+    const { c, st } = D;
+    const head = (x, y, s) => D.t(x, y, s, { anchor: 'start', size: 12.5, weight: 600, fill: c.dim });
+    head(20, 24, 'One trace');
+    D.stack(20, 52, 590, 112, null, 10);
+    D.rect(20, 52, 590, 112, { fill: c.bg, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
+    const steps = [['User message', '“Book Yellowstone, July 16”'], ['LLM call', 'plans the booking'], ['Tool call', 'book_campsite(…)'], ['Reply', '“Booked for July 16”']];
+    steps.forEach(([label, sub], i) => {
+      const x = 36 + i * 143;
+      D.box(x, 76, 122, 64, 'out', label, null, { size: 13.5 });
+      D.t(x + 61, 158, sub, { size: 11, fill: c.dim, mono: i === 2 });
+      if (i < 3) D.edge([[x + 122, 108], [x + 143, 108]], { lw: 1.8 });
+    });
+    // The other traces of the day, fading out.
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 10; col++) {
+      const x = 20 + col * 60, y = 196 + row * 20, op = (1 - col / 11) * (1 - row * 0.22);
+      for (let s = 0; s < 4; s++) D.raw(`<rect x="${x + s * 12}" y="${y}" width="10" height="10" rx="2" fill="${c.line}" opacity="${op.toFixed(2)}"/>`);
+    }
+    D.t(20, 288, '…and thousands more each day, more than a team can read.', { anchor: 'start', size: 12, fill: c.dim });
+    return D.svg();
+  }
+
   function poller(k, m) {
     const D = surface(k, m, 640, 350, 'Every 10 seconds the poller reads traces that finished at least 15 seconds ago from trace ingestion and saves every trace to the database. For each Signal whose filters a trace passes, it also saves a pending run; a trace that passes no filters is not judged. The runner picks the runs up later.');
     const dbTop = (x) => Math.round(264 - 14 * Math.sqrt(1 - ((x - 300) / 150) ** 2));
@@ -840,7 +892,7 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, terms, poller, runner, prepare, group, notifier, aws, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, terms, introClusters, traceVolume, poller, runner, prepare, group, notifier, aws, bench, purity, bugChart, scoresChart, table1, loop };
 })();
 
 FIGS.startLoops();

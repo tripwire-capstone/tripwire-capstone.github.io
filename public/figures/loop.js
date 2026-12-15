@@ -210,6 +210,7 @@ const FIGS = (() => {
     D.edge([[319, 370], [319, 396]], { both: true });
     D.edge([[319, 434], [319, 460], [235, 460], [235, 486]]);
     D.edge([[319, 460], [405, 460], [405, 486]]);
+    D.label(413, 478, 'MCP', { anchor: 'start', small: true });
     D.box(26, 16, 130, 38, 'out', 'Your LLM app', null, { size: 14 });
     D.box(26, 92, 150, 38, 'out', 'Trace ingestion', null, { size: 14 });
     D.box(300, 92, 90, 38, 'out', 'LLM', null, { size: 14 });
@@ -306,17 +307,24 @@ const FIGS = (() => {
   }
 
   function poller(k, m) {
-    const D = surface(k, m, 640, 344, 'Every 10 seconds the poller reads finished traces from trace ingestion, checks which Signals’ filters each trace passes, and saves the trace and one pending run per matching Signal to the database. The runner picks the runs up later.');
-    D.edge([[320, 54], [320, 112]], { flow: 'traces' });
-    D.label(330, 88, 'finished traces', { anchor: 'start', flow: 'traces' });
-    D.edge([[320, 182], [320, 240]], { flow: 'traces' });
-    D.label(330, 216, 'traces + runs', { anchor: 'start', flow: 'traces' });
-    D.edge([[385, 285], [460, 285]], { dash: '5 5' });
-    D.label(422, 275, 'later', { small: true });
-    D.box(250, 16, 140, 38, 'out', 'Trace ingestion', null, { size: 14 });
-    D.box(230, 112, 180, 70, 'tw', 'Poller', 'every 10 s, checks filters', { size: 17.5, ssize: 12, hue: 'traces' });
-    D.cyl(255, 240, 130, 90, 'Database', null, 'core', 15);
-    D.box(460, 266, 110, 38, 'ghost', 'Runner', null, { size: 14 });
+    const D = surface(k, m, 640, 350, 'Every 10 seconds the poller reads traces that finished at least 15 seconds ago from trace ingestion and saves every trace to the database. For each Signal whose filters a trace passes, it also saves a pending run; a trace that passes no filters is not judged. The runner picks the runs up later.');
+    const dbTop = (x) => Math.round(264 - 14 * Math.sqrt(1 - ((x - 300) / 150) ** 2));
+    D.edge([[230, 54], [230, 112]], { flow: 'traces' });
+    D.label(238, 88, 'finished 15+ s ago', { anchor: 'start', flow: 'traces' });
+    D.edge([[230, 170], [230, dbTop(230)]], { flow: 'traces' });
+    D.label(222, 216, 'every trace', { anchor: 'end', flow: 'traces' });
+    D.edge([[310, 141], [350, 141]], { flow: 'traces' });
+    D.edge([[430, 183], [430, dbTop(430)]], { flow: 'traces' });
+    D.label(438, 216, 'yes: a pending run', { anchor: 'start', flow: 'traces' });
+    D.edge([[510, 141], [545, 141]]);
+    D.t(551, 145, 'no: not judged', { anchor: 'start', size: 11.5, fill: D.c.dim });
+    D.edge([[450, 295], [490, 295]], { dash: '5 5' });
+    D.label(470, 285, 'later', { small: true });
+    D.box(160, 16, 140, 38, 'out', 'Trace ingestion', null, { size: 14 });
+    D.box(150, 112, 160, 58, 'tw', 'Poller', 'every 10 s', { size: 17.5, ssize: 12, hue: 'traces' });
+    D.diamond(430, 141, 160, 84, ['Passes a Signal’s', 'filters?'], { size: 12.5, lh: 17 });
+    D.cyl(150, 250, 300, 84, 'Database', null, 'core', 15);
+    D.box(490, 276, 110, 38, 'ghost', 'Runner', null, { size: 14 });
     return D.svg();
   }
 
@@ -381,25 +389,31 @@ const FIGS = (() => {
   }
 
   function group(k, m) {
-    const D = surface(k, m, 640, 480, 'A new event’s vector joins the nearest Cluster if it is within 0.24 of the Cluster’s center; the Cluster is renamed by a stronger LLM if it has doubled. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations are waiting, they form a new Cluster, named by the stronger LLM.');
-    const { c } = D;
+    const D = surface(k, m, 640, 556, 'A new event’s vector joins the nearest Cluster if it is close to the Cluster’s center (a distance under 0.24); the Cluster’s center moves to the average of its members, and once the Cluster is twice its size when last named, a stronger LLM renames it. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations, all in the last 14 days, are waiting, they form a new Cluster, named by the stronger LLM.');
+    const { c, st } = D;
     const box = { ssize: 12, size: 14.5, hue: 'clusters' }, dia = { size: 12.5, lh: 17 };
+    const on = st.solid || st.grad ? c.twText : c.text;
     D.edge([[170, 68], [170, 100]], { flow: 'events' });
     D.edge([[280, 148], [350, 148]], { flow: 'events', label: 'yes', lx: 315, ly: 138, small: true });
-    D.edge([[460, 177], [460, 217]], { flow: 'clusters' });
+    D.edge([[460, 189], [460, 211]], { flow: 'clusters' });
+    D.edge([[460, 295], [460, 321]], { flow: 'clusters', label: 'yes', lx: 468, ly: 312, small: true, la: 'start' });
     D.edge([[170, 196], [170, 236]], { flow: 'events', label: 'no', lx: 180, ly: 220, small: true, la: 'start' });
-    D.edge([[170, 282], [170, 318]], { flow: 'events' });
-    D.edge([[285, 366], [350, 366]], { flow: 'clusters', label: 'yes', lx: 317, ly: 356, small: true });
-    D.edge([[170, 414], [170, 448], [30, 448], [30, 259], [85, 259]], { dash: '5 5', label: 'no: wait for the next pass', lx: 104, ly: 468, small: true });
+    D.edge([[170, 282], [170, 381]], { flow: 'events' });
+    D.edge([[295, 436], [350, 436]], { flow: 'clusters', label: 'yes', lx: 322, ly: 426, small: true });
+    D.edge([[170, 491], [170, 520], [30, 520], [30, 259], [85, 259]], { dash: '5 5', label: 'no: wait for the next pass', lx: 104, ly: 540, small: true });
     D.box(80, 16, 180, 52, 'tw', 'Vector', 'of a new event', { ...box, size: 15 });
-    D.diamond(170, 148, 220, 96, ['Within 0.24 of a', 'Cluster’s center?'], dia);
-    D.box(350, 119, 220, 58, 'tw', 'Joins the nearest Cluster', 'its center moves to the average', box);
-    D.box(350, 217, 220, 58, 'tw', 'Renamed', 'by a stronger LLM, if it doubled', box);
+    D.diamond(170, 148, 220, 96, ['Close to a Cluster?', '(distance under 0.24)'], dia);
+    D.box(350, 119, 220, 70, 'tw', '', null, box);
+    D.t(460, 143, 'Joins the nearest Cluster', { size: 14.5, weight: st.weight, fill: on });
+    D.t(460, 162, 'the Cluster’s center moves', { size: 12, fill: on });
+    D.t(460, 178, 'to the average of its members', { size: 12, fill: on });
+    D.diamond(460, 253, 220, 84, ['Twice its size', 'when last named?'], dia);
+    D.box(350, 321, 220, 52, 'tw', 'Renamed', 'by a stronger LLM', box);
     D.box(85, 236, 170, 46, 'tw', 'Waits in the pool', null, box);
-    D.diamond(170, 366, 230, 96, ['3+ similar events from', '2+ conversations?'], dia);
-    D.box(350, 337, 220, 58, 'tw', 'New Cluster', 'named by a stronger LLM', box);
-    D.t(460, 418, 'e.g. “Requested Dates Reported', { size: 11.5, fill: c.dim });
-    D.t(460, 434, 'Instead of Confirmed Bookings”', { size: 11.5, fill: c.dim });
+    D.diamond(170, 436, 250, 110, ['3+ similar events from', '2+ conversations', 'in the last 14 days?'], { size: 12.5, lh: 16.5 });
+    D.box(350, 407, 220, 58, 'tw', 'New Cluster', 'named by a stronger LLM', box);
+    D.t(460, 488, 'e.g. “Requested Dates Reported', { size: 11.5, fill: c.dim });
+    D.t(460, 504, 'Instead of Confirmed Bookings”', { size: 11.5, fill: c.dim });
     return D.svg();
   }
 
@@ -562,28 +576,32 @@ const FIGS = (() => {
   }
 
   // ======================= 5. Results charts =======================
+  // Colors say what happened to a bug turn, in the page's colors for events (violet) and Clusters (cyan);
+  // the rows already say which product, so both rows share the same three colors.
   function bugChart(k, m) {
     const D = surface(k, m, 640, 190, 'Of every turn where a planted bug fired, across 8 park-traffic runs, for the Issues Signal: Tripwire flagged and grouped 71%, flagged but did not group 6%, did not flag 23%. Laminar: 42%, 38% and 20%.');
     const { c, st } = D;
+    const dark = m === 'dark';
+    const cols = [c.flow.clusters, c.flow.events, dark ? '#2b3242' : '#dfe3ea'];
+    const ink = cols.map((col) => (lum(col) > 0.35 ? '#0b1020' : '#ffffff'));
     const x0 = 90, bw = 530;
-    [['Tripwire', 'tw', [71, 6, 23]], ['Laminar', 'lam', [42, 38, 20]]].forEach(([label, key, vals], r) => {
+    [['Tripwire', [71, 6, 23]], ['Laminar', [42, 38, 20]]].forEach(([label, vals], r) => {
       const y = 28 + r * 60, h = 44;
       D.t(x0 - 12, y + h / 2 + 5, label, { anchor: 'end', size: 14.5, weight: st.weight });
       let x = x0;
       vals.forEach((v, i) => {
-        const w = bw * v / 100, col = c.bars[key][i];
-        D.rect(x, y, w - 3, h, { fill: col, r: st.radius > 8 ? 6 : 3, shadow: i === 0 });
-        if (v >= 12) D.t(x + 10, y + h / 2 + 4.5, v + '%', { anchor: 'start', size: 12.5, weight: 600, fill: col.startsWith('url') || lum(col) < 0.32 ? '#ffffff' : '#16171a' });
+        const w = bw * v / 100;
+        D.rect(x, y, w - 3, h, { fill: cols[i], r: st.radius > 8 ? 6 : 3 });
+        if (v >= 12) D.t(x + 10, y + h / 2 + 4.5, v + '%', { anchor: 'start', size: 12.5, weight: 600, fill: ink[i] });
         else D.t(x + w / 2, y - 6, v + '%', { size: 12, weight: 600 });
         x += w;
       });
     });
-    let lx = 20;
+    let lx = 90;
     ['Flagged and grouped', 'Flagged, not grouped', 'Not flagged'].forEach((cat, i) => {
-      D.rect(lx, 160, 13, 13, { fill: c.bars.tw[i], r: 3 });
-      D.rect(lx + 17, 160, 13, 13, { fill: c.bars.lam[i], r: 3 });
-      D.t(lx + 37, 171, cat, { anchor: 'start', size: 12, fill: c.dim });
-      lx += [180, 186, 0][i];
+      D.rect(lx, 160, 13, 13, { fill: cols[i], r: 3 });
+      D.t(lx + 20, 171, cat, { anchor: 'start', size: 12, fill: c.dim });
+      lx += [170, 176, 0][i];
     });
     return D.svg();
   }
@@ -593,7 +611,7 @@ const FIGS = (() => {
     const { c, st } = D;
     D.rect(20, 8, 13, 13, { fill: c.bars.tw[0], r: 3 }); D.t(40, 19, 'Tripwire', { anchor: 'start', size: 12, fill: c.dim });
     D.rect(120, 8, 13, 13, { fill: c.bars.lam[0], r: 3 }); D.t(140, 19, 'Laminar', { anchor: 'start', size: 12, fill: c.dim });
-    [['Issues', 38, [[0.91, 0.87], [0.74, 0.32]]], ['User friction', 188, [[0.90, 0.91], [0.42, 0.11]]]].forEach(([title, py, rows]) => {
+    [['Issues', 38, [[0.91, 0.87], [0.74, 0.32]]], ['User Friction', 188, [[0.90, 0.91], [0.42, 0.11]]]].forEach(([title, py, rows]) => {
       D.t(20, py + 16, title, { anchor: 'start', size: 14.5, weight: st.weight });
       ['Purity', 'Completeness'].forEach((metric, r) => {
         const y = py + 30 + r * 56, sx = 130, sw = 420;
@@ -612,7 +630,7 @@ const FIGS = (() => {
   // ======================= 6. Closed loop =======================
   // Loop geometry, shared by the static figure and its animation: six cards in two columns,
   // going clockwise (top row left to right, down the right column, back along the bottom, up the left).
-  const LOOP = { cw: 220, ch: 54, xs: [150, 490], ys: [40, 140, 240] };
+  const LOOP = { cw: 250, ch: 54, xs: [145, 495], ys: [40, 140, 240] };
   const LOOP_POS = [[0, 0], [1, 0], [1, 1], [1, 2], [0, 2], [0, 1]].map(([i, j]) => [LOOP.xs[i], LOOP.ys[j]]);
   const segEnds = (i) => { // from card i's edge to card i+1's edge
     const a = LOOP_POS[i], b = LOOP_POS[(i + 1) % 6], hw = LOOP.cw / 2, hh = LOOP.ch / 2;
@@ -621,7 +639,7 @@ const FIGS = (() => {
   };
   const segAt = (i, e) => { const [p, q] = segEnds(i); return [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e]; };
   const LOOP_NODES = [
-    ['Traces arrive', 'from your LLM app', 'traces'], ['Signals judge each trace', 'and record events', 'events'], ['Similar events cluster', 'named, with counts', 'clusters'],
+    ['Traces arrive', 'from your LLM app', 'traces'], ['Signals judge each trace', 'and record events', 'events'], ['Similar events form a Cluster', 'named, with counts', 'clusters'],
     ['Slack alerts the team', 'new Cluster or critical event', 'alerts'], ['An agent investigates', 'over MCP, proposes a fix', null], ['The fix ships', 'is the Cluster still growing?', null],
   ];
 

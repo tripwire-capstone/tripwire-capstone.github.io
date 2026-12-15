@@ -11,15 +11,15 @@ const FIGS = (() => {
     plain: {
       name: 'Plain', blurb: 'Today’s figures, cleaned up: white, IBM Plex Sans, blue for Tripwire, gray for everything else, thin lines.',
       font: '"IBM Plex Sans", system-ui, sans-serif', mono: '"IBM Plex Mono", ui-monospace, monospace', radius: 10, weight: 600, lw: 2, accentLabel: true, boundary: 'dash',
-      light: { bg: '#ffffff', text: '#1b2330', dim: '#5d6878', line: '#6b7686', tw: '#2557d6', twFill: '#eef3fd', twText: '#2557d6', out: '#e6e8ec', outLine: '#c9cfd8', group: '#2557d6', groupFill: 'none', bad: '#c2410c', badFill: '#fdeee7', bubble: '#3b4656', bubbleText: '#ffffff', dots: DOTS_L,
+      light: { bg: '#ffffff', text: '#1b2330', dim: '#5d6878', line: '#6b7686', tw: '#2557d6', twFill: '#eef3fd', twText: '#2557d6', out: '#e6e8ec', outLine: '#c9cfd8', group: '#2557d6', groupFill: 'none', bad: '#f26833', badFill: '#fdeee7', bubble: '#3b4656', bubbleText: '#ffffff', dots: DOTS_L,
         bars: { tw: ['#2557d6', '#b9cbf3', '#e6e8ec'], lam: ['#6b7686', '#cdd2da', '#e6e8ec'] } },
-      dark: { bg: '#151c28', text: '#e6eaf2', dim: '#98a3b5', line: '#7d8899', tw: '#6b97ff', twFill: '#1a2740', twText: '#8fb0ff', out: '#222a36', outLine: '#343e4e', group: '#6b97ff', groupFill: 'none', bad: '#f08a5d', badFill: '#3a2620', bubble: '#3b4a62', bubbleText: '#ffffff', dots: DOTS_D,
+      dark: { bg: '#151c28', text: '#e6eaf2', dim: '#98a3b5', line: '#7d8899', tw: '#6b97ff', twFill: '#1a2740', twText: '#8fb0ff', out: '#222a36', outLine: '#343e4e', group: '#6b97ff', groupFill: 'none', bad: '#f26833', badFill: '#3a2620', bubble: '#3b4a62', bubbleText: '#ffffff', dots: DOTS_D,
         bars: { tw: ['#5b8cff', '#2d4573', '#263042'], lam: ['#8b96a8', '#3b4352', '#263042'] } },
     },
     app: {
       name: 'Match the app', blurb: 'The Tripwire UI’s own look: Inter, Warm paper in light mode and Refined dark in dark mode, the app’s data blue for Tripwire, quiet neutrals for the rest, red only for what went wrong.',
       font: 'Inter, system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', radius: 9, weight: 600, lw: 2, boundary: 'dash',
-      light: { bg: '#fffdf9', text: '#1d1b1f', dim: '#6b6258', line: '#8a8076', tw: '#2563eb', twFill: '#e9eef8', twText: '#1d1b1f', out: '#f5eee4', outLine: '#d8ccbb', group: '#2563eb', groupFill: 'none', bad: '#c42b1c', badFill: '#fbe9e6', bubble: '#1d1b1f', bubbleText: '#fffdf9', dots: DOTS_L,
+      light: { bg: '#fffdf9', text: '#202124', dim: '#6b6258', line: '#8a8076', tw: '#2563eb', twFill: '#e9eef8', twText: '#202124', out: '#f5eee4', outLine: '#d8ccbb', group: '#2563eb', groupFill: 'none', bad: '#c42b1c', badFill: '#fbe9e6', bubble: '#202124', bubbleText: '#fffdf9', dots: DOTS_L,
         bars: { tw: ['#2563eb', '#b3c7f4', '#e8dfd2'], lam: ['#64748b', '#c9cdd2', '#e8dfd2'] } },
       dark: { bg: '#1d1e22', text: '#e7e7ea', dim: '#a0a2a9', line: '#6c707a', tw: '#3b82f6', twFill: '#222e44', twText: '#e7e7ea', out: '#26282d', outLine: '#3a3d44', group: '#3b82f6', groupFill: 'none', bad: '#ef6b5e', badFill: '#3a2423', bubble: '#3a3d44', bubbleText: '#e7e7ea', dots: DOTS_D,
         bars: { tw: ['#3b82f6', '#294677', '#2e3036'], lam: ['#94a3b8', '#4d535e', '#2e3036'] } },
@@ -35,7 +35,7 @@ const FIGS = (() => {
     vivid: {
       name: 'Vivid', blurb: 'The most energetic: gradient Tripwire boxes with soft shadows, a tinted Tripwire area, and each kind of data in its own color (traces, events, clusters, alerts, from the app’s cluster palette), flowing along the arrows.',
       font: 'Manrope, Inter, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', radius: 14, weight: 700, lw: 2.6, grad: true, shadow: true, animate: true, boundary: 'tint',
-      light: { bg: '#f5f7ff', text: '#0f172a', dim: '#475569', line: '#94a3b8', tw: '#2563eb', g1: '#2563eb', g2: '#0891b2', twText: '#ffffff', out: '#ffffff', outLine: '#e2e8f0', group: '#2563eb', groupFill: 'rgba(37,99,235,.06)', bad: '#e11d48', badFill: '#ffe4e6', shadow: 'rgba(30,41,90,.16)', bubble: '#0f172a', bubbleText: '#ffffff', dots: DOTS_L,
+      light: { bg: '#f5f7ff', text: '#202124', dim: '#475569', line: '#94a3b8', tw: '#2563eb', g1: '#2563eb', g2: '#0891b2', twText: '#ffffff', out: '#ffffff', outLine: '#e2e8f0', group: '#2563eb', groupFill: 'rgba(37,99,235,.06)', bad: '#e11d48', badFill: '#ffe4e6', shadow: 'rgba(30,41,90,.16)', bubble: '#202124', bubbleText: '#ffffff', dots: DOTS_L,
         flow: { traces: '#2563eb', events: '#7c3aed', clusters: '#0891b2', alerts: '#db2777' },
         bars: { tw: ['url(#G)', '#a5c4f7', '#e2e8f0'], lam: ['#64748b', '#cbd5e1', '#e2e8f0'] } },
       dark: { bg: '#0b1020', text: '#e2e8f0', dim: '#94a3b8', line: '#55617d', tw: '#3b82f6', g1: '#3b82f6', g2: '#0e7490', twText: '#ffffff', out: '#141b2e', outLine: '#26304a', group: '#60a5fa', groupFill: 'rgba(96,165,250,.07)', bad: '#fb7185', badFill: '#3b1424', shadow: 'rgba(59,130,246,.35)', bubble: '#e2e8f0', bubbleText: '#0b1020', dots: DOTS_D,

@@ -4,6 +4,7 @@ description: How we built Tripwire, from the problem it solves to the decisions 
 ---
 
 import ImageCarousel from '../../components/ImageCarousel.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 import installImage from '../../assets/cli-preview/installing_commands.png';
 import initImage from '../../assets/cli-preview/tripwire_init.png';
 import deployImage from '../../assets/cli-preview/tripwire_deploy.png';
@@ -12,6 +13,9 @@ import signalsImage from '../../assets/dashboard-preview/tripwire_all_signals.pn
 import signalImage from '../../assets/dashboard-preview/tripwire_clusters.png';
 import tracesImage from '../../assets/dashboard-preview/tripwire_trace_viewer.png';
 import membersImage from '../../assets/dashboard-preview/tripwire_members.png';
+import mcpStartImage from '../../assets/mcp-preview/01_mcp.png';
+import mcpClustersImage from '../../assets/mcp-preview/02_mcp.png';
+import mcpClusterImage from '../../assets/mcp-preview/03_mcp.png';
 
 ## Introduction
 
@@ -165,6 +169,57 @@ Building on Laminar also gave us a point of comparison. Because Tripwire takes i
 **We give up:** Tripwire relies on Laminar's internal routes and storage tables, so each deployment pins a Laminar version, each new release needs testing, and every deployment runs Laminar.
 :::
 ::::
+
+### Tripwire's SDK
+
+Tripwire's SDK is how traces get out of an LLM application and into Tripwire. It wraps Laminar's TypeScript and Python SDKs, pinned to the versions we've tested Tripwire against, so the application's code only ever calls `tripwire`, and a new Laminar release can't reach it until we've checked it.
+
+How it's set up matters: without structure, each LLM call arrives as its own trace, so the judge can't see how a request moved from routing to tool calls to the final reply, or follow a conversation across messages. Wrapping each user message as one trace, with a session ID for the conversation and the user and metadata attached, gives Tripwire one complete tree of steps per request to judge, and makes related traces easy to find and group.
+
+<Tabs syncKey="sdk-language">
+<TabItem label="TypeScript">
+
+```ts
+import { tripwire } from "tripwire-sdk";
+import { OpenAI } from "openai";
+
+tripwire.init({ instrument: { openai: OpenAI } });
+
+async function handleMessage(message: string, conversationId: string, userId: string) {
+  return tripwire.trace(
+    {
+      input: message,
+      session: conversationId,
+      user: userId,
+      metadata: { environment: process.env.ENVIRONMENT },
+    },
+    async () => {
+      // ... your LLM calls / tools / business logic ...
+    },
+  );
+}
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import os
+import tripwire
+
+tripwire.init()
+
+@tripwire.trace(input="message")
+def handle_message(message: str, conversation_id: str, user_id: str):
+    tripwire.set_session(conversation_id)
+    tripwire.set_user(user_id)
+    tripwire.set_metadata({"environment": os.getenv("ENVIRONMENT")})
+
+    # ... your LLM calls / tools / business logic ...
+```
+
+</TabItem>
+</Tabs>
 
 ### Tripwire's Backend: Workers and a Shared Database
 
@@ -359,7 +414,45 @@ The notifier might also crash while sending an alert. If so, it can't tell wheth
 
 ### API and MCP
 
-The API is our fifth service. It serves the dashboard and also hosts the MCP server. 
+The API is the fifth service, and the only one that isn't a background worker. It serves the dashboard's pages and everything they show, reading what the four workers saved to the database. It also hosts Tripwire's MCP server.
+
+As we studied similar products we realized that the majority of them have added Model Context Protocol (MCP) accessibilities to them. This lead us to the conclusion that while having a user-friendly UI is important, many developers alike are now turning more than ever to their coding-agents for insights, and possible solutions to their codebase. Tripwire works with any agent that supports the protocol, and offers a few tools built around what the user wants to know. Its answers are short enough for the agent to read without filling up its context.
+
+Tripwire's MCP server is a thin, standard layer on top of the infrastructure that was already there. it runs inside Tripwire's API, and its tools call the same routes the dashboard uses. It never queries the database itself. As a result, the agent sees exactly what the user would see in the dashboard, with the same checks on which user can see what. Keeping it inside the API also meant not running a sixth service, which would have needed extra setup on AWS to reach the API. In exchange, the MCP server can't be scaled or restarted on its own.
+
+The first time an agent connects, it uses the standard OAuth flow built into MCP clients to open Cognito in the user's browser. After the user signs in with their dashboard email and password, Cognito generates an OAuth token scoped only to the MCP server and passes it to the agent. From there, the server validates the token directly on every call and checks that it was issued only for MCP usage.
+
+Tripwire equips the agent with the following three tools:
+- **list_projects** which lists the projects the user can see, so the agent can match a project name to its ID. If there's only one project, the agent can skip this step.
+- **list_problem_clusters** answers "what's going wrong?" It supplies the agent with the clusters with the most warning and critical events across every signal, biggest first. By default it looks back 7 days and returns the top 10. Each line gives the cluster's name, its signal, its number of problem events, and its ID.
+
+- **get_cluster** answers "why?" for one cluster. It shows how many events and conversations the cluster covers and when it was first and last seen. Each event gets a one-line summary and likely cause, with the most typical first. It also includes a few example events with the judge's analysis, taken from different conversations where possible. This is usually enough for the agent to start looking for the root cause in the developer's LLM Application's code.
+
+All three tools are read-only. They give the agent and developer the context they need to find where in the codebase to make a fix. Once a change is deployed, a cluster that stops growing is a good sign the fix worked.
+
+<ImageCarousel
+	label="Investigating Tripwire's clusters from a coding agent"
+	slides={[
+		{
+			image: mcpStartImage,
+			alt: 'Claude Code in a terminal with the /tripwire-investigate skill typed in and its description shown',
+			title: 'Start an investigation',
+			caption: 'The developer runs the tripwire-investigate skill from their coding agent.',
+		},
+		{
+			image: mcpClustersImage,
+			alt: "Claude Code listing a park assistant's biggest problem clusters from Tripwire, then tracing the party-size cluster to two different limits in tools.py and proposing a fix",
+			title: "What's going wrong?",
+			caption: "The agent uses the described tools to ask Tripwire for cluster information.",
+		},
+		{
+			image: mcpClusterImage,
+			alt: 'Claude Code explaining a cluster where the bot books campsites without asking the user to confirm, with the cause in the system prompt and a proposed prompt change',
+			title: 'Why is it happening?',
+			caption: 'The user inquires about cluster 7. The agent informs, and proposes a fix.',
+		},
+	]}
+/>
 
 ## Infrastructure
 

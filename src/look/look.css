@@ -1,0 +1,274 @@
+/* Look switcher (exploration only): every style the switcher can turn on, each scoped to an attribute that
+   public/look/look.js sets on <html>, such as data-look-bg="glow". With no attributes set the page looks
+   exactly as it does without this file. To remove the switcher: delete src/look/ and public/look/ and the two
+   lines marked "look switcher" in astro.config.mjs. */
+
+@font-face { font-family: 'Inter Variable'; src: url('/look/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono Variable'; src: url('/look/fonts/jetbrains-mono.woff2') format('woff2'); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: 'Space Grotesk Variable'; src: url('/look/fonts/space-grotesk.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('/look/fonts/ibm-plex-sans-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('/look/fonts/ibm-plex-sans-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('/look/fonts/ibm-plex-sans-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('/look/fonts/ibm-plex-sans-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+	--tw-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+	/* The UI's data colours (Vibrant 8), the same ones the figures use, and its card colour. */
+	--tw-blue: #3b82f6; --tw-violet: #8b5cf6; --tw-cyan: #06a8c6; --tw-pink: #ec4899; --tw-orange: #f26a33;
+	--tw-card: #1d1e22;
+	/* Behind figure labels (look.js points the figures' page-coloured parts at this). */
+	--tw-fig-bg: var(--sl-color-black);
+}
+:root[data-theme='light'] {
+	--tw-blue: #2563eb; --tw-violet: #7c3aed; --tw-cyan: #0891b2; --tw-pink: #db2777; --tw-orange: #e0571f;
+	--tw-card: #fffdf9;
+}
+
+/* ---------- Fonts ---------- */
+html[data-look-body='inter'] { --sl-font: 'Inter Variable', system-ui, sans-serif; }
+html[data-look-body='plex'] { --sl-font: 'IBM Plex Sans', system-ui, sans-serif; }
+html[data-look-body]:not([data-look-body='system']) { --sl-font-mono: var(--tw-mono); }
+html[data-look-head='grotesk'] :is(h1#_top, .sl-markdown-content h2, .tw-cover__title, .tw-lede) {
+	font-family: 'Space Grotesk Variable', var(--sl-font), sans-serif; font-weight: 650; letter-spacing: -0.015em; }
+html[data-look-head='heavy'] :is(h1#_top, .sl-markdown-content h2, .tw-cover__title) { font-weight: 750; letter-spacing: -0.02em; }
+
+/* ---------- Dark colours: the UI's "Refined dark" graphite instead of Starlight's blue-grey ---------- */
+html[data-look-dark='graphite'][data-theme='dark'] {
+	--sl-color-white: #f1f1f3; --sl-color-gray-1: #e7e7ea; --sl-color-gray-2: #c9cace; --sl-color-gray-3: #a0a2a9;
+	--sl-color-gray-4: #6b6e76; --sl-color-gray-5: #3a3c42; --sl-color-gray-6: #26282d; --sl-color-gray-7: #1d1e22;
+	--sl-color-black: #141518; --sl-color-bg-nav: #17181b; --sl-color-bg-sidebar: #141518;
+	--sl-color-hairline-light: #2e3036; --sl-color-hairline: #26282d;
+}
+
+/* ---------- Backgrounds ---------- */
+html[data-look-bg]:not([data-look-bg='none']) body { background: var(--sl-color-black); }
+html[data-look-bg]:not([data-look-bg='none']) .page { position: relative; z-index: 1; }
+html[data-look-bg]:not([data-look-bg='none']) {
+	--sl-color-bg-sidebar: transparent;
+	--sl-color-bg-nav: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+}
+html[data-look-bg]:not([data-look-bg='none']) header.header { backdrop-filter: blur(12px); }
+html[data-look-bg]:not([data-look-bg='none']) .sidebar-pane { background: transparent; border-inline-end-color: transparent; }
+html[data-look-bg]:not([data-look-bg='none']) .content-panel + .content-panel { border-top-color: transparent; }
+.tw-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; display: none; }
+
+/* Glow: blooms of the data colours at the top, fading out within the first screen. */
+html[data-look-bg='glow'] { --glow: 0.45; --grid-dot: rgb(255 255 255 / 0.05); }
+html[data-look-bg='glow'][data-theme='light'] { --glow: 0.3; --grid-dot: rgb(29 27 31 / 0.06); }
+html[data-look-bg='glow'] .tw-bg--glow { display: block; height: 120vh;
+	background:
+		radial-gradient(70rem 42rem at 4% -18%, color-mix(in srgb, var(--tw-blue) calc(var(--glow) * 100%), transparent), transparent 70%),
+		radial-gradient(70rem 44rem at 46% -26%, color-mix(in srgb, var(--tw-violet) calc(var(--glow) * 100%), transparent), transparent 70%),
+		radial-gradient(64rem 40rem at 92% -20%, color-mix(in srgb, var(--tw-pink) calc(var(--glow) * 85%), transparent), transparent 70%),
+		radial-gradient(34rem 22rem at 100% -4%, color-mix(in srgb, #f26a33 calc(var(--glow) * 70%), transparent), transparent 70%); }
+html[data-look-bg='glow'] .tw-bg--dots { display: block;
+	background-image: radial-gradient(circle, var(--grid-dot) 1.1px, transparent 1.4px); background-size: 28px 28px;
+	mask-image: linear-gradient(to bottom, black, transparent 90vh); }
+
+/* Dot grid. */
+html[data-look-bg='dots'] .tw-bg--dots { display: block;
+	background-image: radial-gradient(circle, rgb(255 255 255 / 0.07) 1px, transparent 1.3px); background-size: 22px 22px; }
+html[data-look-bg='dots'][data-theme='light'] .tw-bg--dots { background-image: radial-gradient(circle, rgb(29 27 31 / 0.09) 1px, transparent 1.3px); }
+
+/* Hills, with a sky of faint points and three small coloured groups. */
+html[data-look-bg='hills'] { --hill-sky: #0e0f12; --hill-1: #1a1d27; --hill-2: #212637; --hill-3: #2a3147; --hill-dot: #c9cace; }
+html[data-look-bg='hills'][data-theme='light'] { --hill-sky: #ebe3d5; --hill-1: #ddd0ba; --hill-2: #d0bfa3; --hill-3: #c2ad8c; --hill-dot: #6b6258; }
+html[data-look-bg='hills'] body { background: var(--hill-sky); }
+html[data-look-bg='hills'] .tw-bg--hills { display: block; }
+.tw-bg--hills svg { position: absolute; width: 100%; }
+.tw-bg--hills .tw-hills { bottom: 0; height: 62vh; }
+.tw-bg--hills .tw-sky { top: 0; height: 75vh; }
+
+/* Cluster field: a canvas drawn by look.js. */
+html[data-look-bg='field'] .tw-bg--field { display: block; }
+
+/* Spec grid: engineering paper. */
+html[data-look-bg='grid'] { --grid-minor: rgb(6 168 198 / 0.05); --grid-major: rgb(6 168 198 / 0.11); }
+html[data-look-bg='grid'][data-theme='light'] { --grid-minor: rgb(29 27 31 / 0.04); --grid-major: rgb(29 27 31 / 0.085); }
+html[data-look-bg='grid'] .tw-bg--grid { display: block;
+	background-image:
+		linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+		linear-gradient(var(--grid-minor) 1px, transparent 1px), linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+	background-size: 96px 96px, 96px 96px, 16px 16px, 16px 16px; }
+/* Figures get crop marks at their corners. */
+html[data-look-bg='grid'] .tw-fig { position: relative; padding: 0.9rem; }
+html[data-look-bg='grid'] .tw-fig::before { content: ''; position: absolute; inset: 0; pointer-events: none; --m: var(--sl-color-gray-4);
+	background:
+		linear-gradient(var(--m), var(--m)) top left / 14px 1.5px, linear-gradient(var(--m), var(--m)) top left / 1.5px 14px,
+		linear-gradient(var(--m), var(--m)) top right / 14px 1.5px, linear-gradient(var(--m), var(--m)) top right / 1.5px 14px,
+		linear-gradient(var(--m), var(--m)) bottom left / 14px 1.5px, linear-gradient(var(--m), var(--m)) bottom left / 1.5px 14px,
+		linear-gradient(var(--m), var(--m)) bottom right / 14px 1.5px, linear-gradient(var(--m), var(--m)) bottom right / 1.5px 14px;
+	background-repeat: no-repeat; }
+html[data-look-bg='grid'] .tw-caption { font-family: var(--tw-mono); font-size: 0.8rem; }
+
+/* ---------- Page frame: the write-up on one raised card ---------- */
+html[data-look-frame='card'] .main-pane main {
+	max-width: calc(var(--sl-content-width) + 8rem); margin: 1.75rem auto 4rem;
+	background: var(--tw-card); border: 1px solid var(--sl-color-hairline-light); border-radius: 22px;
+	box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.08); overflow: clip;
+	--tw-fig-bg: var(--tw-card);
+}
+html[data-look-frame='card'][data-theme='light'] .main-pane main { box-shadow: 0 30px 70px -35px rgb(80 55 20 / 0.35), 0 1px 3px rgb(80 55 20 / 0.08); }
+html[data-look-frame='card'] .main-pane main .sl-container { margin-inline: auto; }
+html[data-look-frame='card'] .content-panel + .content-panel { border-top-color: var(--sl-color-hairline-light); }
+
+/* ---------- Title area ---------- */
+/* look.js puts the eyebrow and crumb before the title; without this, Starlight would give the title
+   extra space above it even while they are hidden. 1rem is Starlight's own value. */
+h1#_top { margin-top: 1rem; }
+.tw-eyebrow, .tw-sub, .tw-crumb, .tw-spans, .tw-cover, .tw-block { display: none; }
+.tw-eyebrow { font: 600 0.78rem/1 var(--tw-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--sl-color-text-accent); margin-bottom: 0.9rem; }
+.tw-sub { margin-top: 0.9rem; font-size: 1.2rem; color: var(--sl-color-gray-3); }
+html[data-look-title='eyebrow'] :is(.tw-eyebrow, .tw-sub) { display: block; }
+html[data-look-title='eyebrow'] h1#_top { font-size: 3.6rem; }
+
+.tw-crumb { font: 500 0.8rem/1 var(--tw-mono); letter-spacing: 0.08em; color: var(--sl-color-gray-3); margin-bottom: 0.8rem; }
+.tw-crumb b { color: var(--tw-orange); font-weight: 600; }
+.tw-spans { gap: 5px; margin-top: 1.4rem; max-width: 30rem; }
+.tw-spans i { display: block; height: 7px; border-radius: 4px; }
+html[data-look-title='trace'] .tw-crumb { display: block; }
+html[data-look-title='trace'] .tw-spans { display: grid; }
+html[data-look-title='trace'] h1#_top { font-size: 3.2rem; }
+
+/* Cover card: words on the left, flagged events flowing into Clusters on the right. */
+html[data-look-title^='cover'] h1#_top { display: none; }
+html[data-look-title^='cover'] .tw-cover { display: grid; }
+html[data-look-title^='cover'] .content-panel:first-of-type { padding-bottom: 0.5rem; }
+.tw-cover { position: relative; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; align-items: center;
+	padding: 2.75rem 2.5rem; border-radius: 20px; overflow: hidden;
+	background: var(--tw-card); border: 1px solid var(--sl-color-hairline-light); }
+.tw-cover::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+	background: radial-gradient(28rem 18rem at 85% 30%, color-mix(in srgb, var(--tw-violet) 16%, transparent), transparent 70%),
+		radial-gradient(22rem 16rem at 70% 100%, color-mix(in srgb, var(--tw-cyan) 12%, transparent), transparent 70%); }
+.tw-cover > * { position: relative; }
+.tw-cover__kicker { font: 600 0.78rem/1 var(--tw-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--sl-color-text-accent); }
+.tw-cover__title { margin: 0.9rem 0 0; font-size: 2.6rem; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; color: var(--sl-color-white);
+	text-decoration: underline dashed var(--sl-color-gray-4) 1.5px; text-underline-offset: 0.18em; }
+.tw-cover__sub { margin: 1rem 0 0; font-size: 1.05rem; color: var(--sl-color-gray-3); }
+.tw-placeholder { display: inline-block; margin-top: 0.9rem; padding: 0.2rem 0.55rem; border: 1px dashed var(--sl-color-gray-4); border-radius: 6px;
+	font: 500 0.75rem/1.3 var(--tw-mono); color: var(--sl-color-gray-3); }
+.tw-cover svg { width: 100%; height: auto; }
+@media (max-width: 50rem) { .tw-cover { grid-template-columns: 1fr; padding: 2rem 1.5rem; } .tw-cover__title { font-size: 2rem; } }
+
+/* Title block, as on an engineering drawing. */
+html[data-look-title='coverblock'] .tw-block { display: grid; }
+.tw-block { grid-template-columns: repeat(4, 1fr); margin-top: 0.9rem; border: 1px solid var(--sl-color-gray-4); border-radius: 4px; }
+.tw-block div { padding: 0.55rem 0.8rem; border-inline-start: 1px solid var(--sl-color-gray-4); }
+.tw-block div:first-child { border-inline-start: none; }
+.tw-block span { display: block; font: 500 0.68rem/1.2 var(--tw-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sl-color-gray-3); }
+.tw-block b { display: block; margin-top: 0.2rem; font: 600 0.92rem/1.3 var(--tw-mono); color: var(--sl-color-white); }
+.sl-markdown-content .tw-block > * + * { margin-top: 0; }
+
+/* ---------- Opening sentence ---------- */
+html[data-look-lede='hero'] .tw-lede, html[data-look-lede='gradient'] .tw-lede {
+	font-size: 1.85rem; line-height: 1.3; font-weight: 600; color: var(--sl-color-white); letter-spacing: -0.01em; }
+html[data-look-lede='gradient'] .tw-grad {
+	background: linear-gradient(90deg, var(--tw-blue), var(--tw-violet) 55%, var(--tw-pink));
+	-webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-look-lede='quote'] .tw-lede { font-size: 1.5rem; line-height: 1.35; font-weight: 600; color: var(--sl-color-white);
+	padding-inline-start: 1.25rem; border-inline-start: 3px solid var(--sl-color-accent); }
+html[data-look-lede]:not([data-look-lede='bold']) .tw-lede strong { font-weight: inherit; }
+
+/* ---------- Section headings ---------- */
+.sl-markdown-content { counter-reset: tw-sec; }
+.sl-markdown-content .level-h2 { counter-increment: tw-sec; }
+
+/* Numbered: "01 /" in mono above the heading. */
+html[data-look-heads='numbered'] .sl-markdown-content .level-h2 h2::before {
+	content: counter(tw-sec, decimal-leading-zero) ' /'; display: block; margin-bottom: 0.4rem;
+	font: 500 0.85rem/1 var(--tw-mono); letter-spacing: 0.08em; color: var(--tw-orange); }
+
+/* Hairline: the heading trails off into a line. */
+html[data-look-heads='hairline'] .sl-markdown-content .level-h2 { display: flex; align-items: center; gap: 0.5rem; }
+html[data-look-heads='hairline'] .sl-markdown-content .level-h2::after {
+	content: ''; flex: 1; height: 1px; margin-inline-start: 1rem;
+	background: linear-gradient(90deg, var(--sl-color-hairline-light), transparent); }
+
+/* Chapters: a coloured rule and tinted band (look.js gives each section its colour). */
+html[data-look-heads='chapters'] .sl-markdown-content .level-h2 { margin-top: 5rem;
+	padding: 1.6rem 1.5rem 1.4rem; border-radius: 0 0 14px 14px; border-top: 3px solid var(--tw-ch, var(--tw-blue));
+	background: linear-gradient(color-mix(in srgb, var(--tw-ch, var(--tw-blue)) 10%, transparent), transparent); }
+html[data-look-heads='chapters'] .sl-markdown-content .level-h2 h2 { font-size: 2.6rem; }
+html[data-look-heads='chapters'] .sl-markdown-content .level-h2 h2::before { content: 'Chapter ' counter(tw-sec, decimal-leading-zero);
+	display: block; margin-bottom: 0.6rem; font: 600 0.8rem/1 var(--tw-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tw-ch, var(--tw-blue)); }
+
+/* Spec: "SEC 01" label on a full-width rule with a tick at the start. */
+html[data-look-heads='spec'] .sl-markdown-content .level-h2 { margin-top: 4.5rem; padding-top: 0.9rem; border-top: 1px solid var(--sl-color-gray-4); position: relative; }
+html[data-look-heads='spec'] .sl-markdown-content .level-h2::before { content: ''; position: absolute; top: -6px; left: 0; width: 1.5px; height: 11px; background: var(--sl-color-gray-3); }
+html[data-look-heads='spec'] .sl-markdown-content .level-h2 h2::before { content: 'SEC ' counter(tw-sec, decimal-leading-zero);
+	display: block; margin-bottom: 0.5rem; font: 500 0.78rem/1 var(--tw-mono); letter-spacing: 0.14em; color: var(--tw-cyan); }
+
+/* ---------- Subsection marker ---------- */
+html[data-look-sub='square'] .sl-markdown-content h3::before {
+	content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-inline-end: 0.6em; vertical-align: 0.12em;
+	border-radius: 2px; background: linear-gradient(135deg, var(--tw-blue), var(--tw-violet)); }
+
+/* ---------- Reading progress: the wire ---------- */
+.tw-spark { display: none; }
+html[data-look-progress='wire'] .sl-markdown-content { position: relative; }
+html[data-look-progress='wire'] .sl-markdown-content::before,
+html[data-look-progress='wire'] .sl-markdown-content::after {
+	content: ''; position: absolute; left: -2.75rem; top: 0.6rem; width: 2px; border-radius: 2px; }
+html[data-look-progress='wire'] .sl-markdown-content::before { bottom: 0; background: var(--sl-color-hairline-light); }
+html[data-look-progress='wire'] .sl-markdown-content::after { height: var(--tw-wire, 0px); background: #f26a33; box-shadow: 0 0 10px rgb(242 106 51 / 0.55); }
+html[data-look-progress='wire'] .tw-spark { display: block; position: absolute; left: calc(-2.75rem - 4px); width: 10px; height: 10px; border-radius: 50%;
+	background: #ffb38f; box-shadow: 0 0 0 3px rgb(242 106 51 / 0.35), 0 0 16px 4px rgb(242 106 51 / 0.6); z-index: 2; margin: 0; }
+html[data-look-progress='wire'] .sl-markdown-content .level-h2 { position: relative; }
+html[data-look-progress='wire'] .sl-markdown-content .level-h2 > .tw-node { display: block; }
+.tw-node { display: none; position: absolute; left: calc(-2.75rem - 4px); top: 50%; translate: 0 -50%; width: 10px; height: 10px; border-radius: 50%;
+	background: var(--sl-color-black); border: 2px solid var(--sl-color-gray-4); z-index: 1; margin: 0 !important; }
+.tw-node.is-passed { border-color: #f26a33; background: #f26a33; }
+@media (max-width: 50rem) { html[data-look-progress='wire'] .sl-markdown-content::before, html[data-look-progress='wire'] .sl-markdown-content::after,
+	html[data-look-progress='wire'] .tw-spark, .tw-node { display: none !important; } }
+
+/* ---------- Sidebar ---------- */
+html[data-look-sidebar='mono'] .section-list a,
+html[data-look-sidebar='numbered'] .section-list a { font-family: var(--tw-mono); letter-spacing: -0.01em; }
+html:is([data-look-sidebar='mono'], [data-look-sidebar='numbered']) .section-list-sections > li > a,
+html:is([data-look-sidebar='mono'], [data-look-sidebar='numbered']) .section-list-sections > li > details > summary > a { font-size: 0.875rem; }
+html[data-look-sidebar='mono'] .section-list .section-list-subsections a,
+html[data-look-sidebar='numbered'] .section-list .section-list-subsections a { font-size: 0.8rem; }
+html:is([data-look-sidebar='mono'], [data-look-sidebar='numbered']) .section-list h2 {
+	font: 500 0.75rem var(--tw-mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sl-color-gray-3); }
+html[data-look-sidebar='numbered'] .section-list-sections { counter-reset: tw-nav; }
+html[data-look-sidebar='numbered'] .section-list-sections > li:not(:first-child) { counter-increment: tw-nav; }
+html[data-look-sidebar='numbered'] .section-list-sections > li > a::before,
+html[data-look-sidebar='numbered'] .section-list-sections > li > details > summary > a::before {
+	content: counter(tw-nav, decimal-leading-zero); font: 500 0.75rem var(--tw-mono); color: var(--sl-color-gray-4); margin-inline-end: 0.7rem; }
+html[data-look-sidebar='numbered'] .section-list-sections > li:first-child > a::before { content: '00'; }
+@media (min-width: 50rem) {
+	html[data-look-sidebar='card'] .sidebar-pane { background: transparent; border-inline-end-color: transparent; }
+	html[data-look-sidebar='card'] .sidebar-content { margin: 1.75rem 0.75rem 1.75rem 1rem; padding: 1.25rem 1rem; height: auto;
+		background: color-mix(in srgb, var(--tw-card) 80%, transparent); backdrop-filter: blur(10px);
+		border: 1px solid var(--sl-color-hairline-light); border-radius: 16px; }
+}
+html[data-look-sidebar='card'] .section-list a[aria-current='true'] { background: color-mix(in srgb, var(--sl-color-accent) 14%, transparent); }
+
+/* Cards on a background: let it show through a little. */
+html:is([data-look-bg='glow'], [data-look-bg='field']) .tw-card { background: color-mix(in srgb, var(--tw-card) 75%, transparent); backdrop-filter: blur(6px); }
+
+/* ---------- The switcher panel ---------- */
+.tw-look { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; font: 400 13px/1.35 'Inter Variable', system-ui, sans-serif;
+	color: var(--sl-color-gray-2); }
+.tw-look[data-state='hidden'] { display: none; }
+.tw-look__pill { display: none; }
+.tw-look[data-state='pill'] .tw-look__panel { display: none; }
+.tw-look[data-state='pill'] .tw-look__pill { display: inline-flex; }
+.tw-look button, .tw-look select { font: inherit; color: var(--sl-color-white); background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-5);
+	border-radius: 6px; cursor: pointer; }
+.tw-look button { padding: 0.3rem 0.6rem; white-space: nowrap; }
+.tw-look button:hover { border-color: var(--sl-color-gray-3); }
+.tw-look button[aria-pressed='true'] { background: var(--sl-color-white); color: var(--sl-color-black); border-color: var(--sl-color-white); }
+.tw-look__pill { align-items: center; gap: 0.4rem; padding: 0.45rem 0.85rem !important; border-radius: 999px !important;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.tw-look__panel { width: 21rem; max-height: calc(100vh - 6rem); overflow-y: auto; padding: 0.85rem; border-radius: 12px;
+	background: var(--sl-color-gray-7); border: 1px solid var(--sl-color-gray-5); box-shadow: 0 16px 48px rgb(0 0 0 / 0.35); }
+.tw-look__top { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.6rem; }
+.tw-look__top strong { flex: 1; color: var(--sl-color-white); font-size: 14px; }
+.tw-look__presets { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.7rem; }
+.tw-look__row { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
+.tw-look__row label { color: var(--sl-color-gray-3); }
+.tw-look select { width: 100%; padding: 0.25rem 0.35rem; }
+.tw-look__hint { margin-top: 0.7rem; color: var(--sl-color-gray-3); font-size: 12px; }
+.tw-look__hint kbd { font-family: var(--tw-mono); padding: 0 0.3rem; border: 1px solid var(--sl-color-gray-5); border-radius: 4px; }
+@media print { .tw-look { display: none; } }

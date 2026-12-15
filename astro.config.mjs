@@ -32,7 +32,9 @@ export default defineConfig({
 				Sidebar: './src/components/Sidebar.astro',
 				PageSidebar: './src/components/PageSidebar.astro',
 			},
-			customCss: ['./src/index.css', './src/styles/figures.css'],
+			customCss: ['./src/index.css', './src/styles/figures.css', './src/look/look.css'], // look switcher: look.css
+			// look switcher: loaded in <head> so the chosen look applies before the page paints (public/look/look.js).
+			head: [{ tag: 'script', attrs: { src: '/look/look.js' } }],
 			// No site search: the site is one write-up page, so the search bar and its index are turned off.
 			pagefind: false,
 			sidebar: [

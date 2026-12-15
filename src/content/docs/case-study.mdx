@@ -366,7 +366,7 @@ All three tools are read-only. They give the agent and developer the context the
 
 ## Infrastructure
 
-Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform. `tripwire init` asks for a region, a domain, and email addresses for alerts and to log in with. `tripwire deploy` builds the deployment on AWS from those answers.
+Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform. 
 
 <ImageCarousel
 	label="Setting up Tripwire with the CLI"
@@ -398,31 +398,41 @@ Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL
 	]}
 />
 
-::figure{name="aws"}
-
-**Figure 12:** Tripwire deployed in a team's own AWS account.
-
 ### ECS on Fargate
 
-Because Tripwire's backend is one codebase made of five programs, we made the decision to package it as one image and run each program as its own service on ECS on Fargate. Each service starts from the same image with a different start command. Running them separately allowed us to size and scale each on its own without changing the others. ECS on Fargate, AWS’s container orchestration service, also allows these services to run without servers for teams to manage. 
+Tripwire's backend is one codebase made of five programs. We package it as one image and run each program as its own service on ECS on Fargate. Each service starts from the same image with a different start command. Running them separately allows us to size and scale each on its own without changing the others. Each service, being composed from the same image, also carries the rest of the codebase with it. We accepted this in return for only having one image to version and deploy. ECS on Fargate, AWS’s container orchestration service, allows these services to run without servers for teams to manage. 
 
-Packaging the codebase as one image instead of multiple and choosing ECS on Fargate came with tradeoffs. Every service carries the whole codebase and all its dependencies, even the ones an individual service never uses. Since all the services run from the same image, every deploy also restarts all five of them. This includes when only one changed. Fargate also changes a task's IP every time it restarts, meaning we also made the decision to include a load balancer for a fixed address. We accepted these in exchange for services that run and fail independently, always stay on the same version, and need no servers to manage.
+::figure{name="aws-ecs"}
+
+**Figure 12:** One Tripwire image, run as five services on ECS on Fargate.
 
 ### Inheriting Laminar
 
 Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes Laminar and its components. Laminar itself consists of its own codebase backed by four third-party services. Laminar ships its codebase as two separate images, one for its app-server and one for its frontend. Since Tripwire already runs on ECS on Fargate, we run Laminar's two images as two more ECS services.
 
-The third-party services are PostgreSQL, ClickHouse, Quickwit and Valkey. We run ClickHouse, Quickwit and Valkey from their official images on a single EC2 instance. The instance only runs the programs and doesn't hold their data, which matters most for ClickHouse as it serves as the trace database. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
+Three of those third-party services are ClickHouse, Quickwit, and Valkey. These run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
+
+::figure{name="aws-laminar"}
+
+**Figure 13:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
 
 ### Shared PostgreSQL on RDS
 
-Tripwire and Laminar both use PostgreSQL. For this reason, we use one RDS instance to run both our databases. Sharing one instance keeps the deployment smaller, but it ties the two systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
+Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both our databases. Sharing one instance keeps the deployment smaller in exchange for tying both systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
+
+::figure{name="aws-postgres"}
+
+**Figure 14:** Tripwire and Laminar share one RDS instance, each with its own database.
 
 ### Supporting Services
 
-The load balancer is the single entry point. It serves Tripwire's UI and API over HTTPS, and routes traces over gRPC to Laminar.
+The load balancer serves Tripwire's UI and API over HTTPS, and routes traces over gRPC to Laminar.
 
 Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store for secrets, CloudWatch for logs and alarms, SNS to email those alarms to the team, and Cognito for login to both the UI and the MCP server.
+
+::figure{name="aws-entry"}
+
+**Figure 15:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
 
 ## Challenges
 
@@ -434,20 +444,20 @@ We didn't have access to a live chat-based LLM application in production with re
 
 ::figure{name="benchmark"}
 
-**Figure 13:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
+**Figure 16:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
 
 The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's Clusters matched the planted bugs. Matching can go wrong in two ways: (1) a Cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my Cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my Cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all Cluster, completeness is always perfect. With a few small Clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
 ::figure{name="purity-completeness"}
 
-**Figure 14:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
+**Figure 17:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
 
-Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 15 and 16).
+Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 18 and 19).
 
 :::keynumbers
 - **About equal** share of planted-bug turns flagged by each system
 - **71% vs 42%** of planted-bug turns flagged and grouped as Issues, Tripwire vs Laminar
-- **3 in 4 vs 1 in 3** of a bug's turns kept together in one Cluster, Tripwire vs Laminar (completeness 0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32)
+- **3 in 4** of a bug's turns kept together in one Cluster by Tripwire, vs 1 in 3 by Laminar (completeness 0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32)
 - **9 in 10** turns in a Cluster share the same bug, for both systems (purity about 0.9)
 :::
 
@@ -462,11 +472,11 @@ Across 8 runs of 100 conversations each, both systems flagged planted bugs at si
 
 ::figure{name="scores-chart"}
 
-**Figure 15:** Purity and completeness, averaged over 8 park-traffic runs.
+**Figure 18:** Purity and completeness, averaged over 8 park-traffic runs.
 
 ::figure{name="bug-turns"}
 
-**Figure 16:** Where the bug turns go, for the Issues Signal.
+**Figure 19:** Where the bug turns go, for the Issues Signal.
 
 We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, which neither system was tuned on. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 

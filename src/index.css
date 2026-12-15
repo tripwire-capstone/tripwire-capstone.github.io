@@ -47,7 +47,7 @@
 
 .section-list a {
 	display: block;
-	font-size: var(--sl-text-sm);
+	font-size: var(--sl-text-base);
 	text-decoration: none;
 	color: var(--sl-color-gray-3);
 	overflow-wrap: anywhere;
@@ -88,7 +88,7 @@
 
 .section-list .section-list-subsections a {
 	padding-inline-start: 0.75rem;
-	font-size: var(--sl-text-xs);
+	font-size: var(--sl-text-sm);
 	color: var(--sl-color-gray-3);
 }
 
@@ -154,6 +154,14 @@
    Starlight's default 45rem. Small screens keep the column for the "On this page" dropdown. */
 :root {
 	--sl-content-width: 52rem;
+}
+
+/* A wider left sidebar (Starlight's default is 18.75rem), so the larger section names wrap less.
+   Only on wide screens: below 50rem the sidebar is a full-screen menu. */
+@media (min-width: 50rem) {
+	:root {
+		--sl-sidebar-width: 22rem;
+	}
 }
 
 @media (min-width: 72rem) {

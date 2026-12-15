@@ -359,34 +359,15 @@ html:root {
 	-webkit-backdrop-filter: blur(8px);
 }
 
-/* Home page background: layered ridgelines at dusk with an orange tripwire stretched across the
-   valley (public/backgrounds/, drawn for this site). It fills the window behind the hero and the
-   ridges sit at the bottom, under the buttons. Only the splash page has data-has-hero. */
-html[data-has-hero] body {
-	background: url('/backgrounds/home-hills-dark.svg') center bottom / cover no-repeat fixed,
-		var(--sl-color-black);
-}
-
-html[data-has-hero][data-theme='light'] body {
-	background-image: url('/backgrounds/home-hills-light.svg');
-}
-
-/* The header goes see-through on the home page so the sky runs up behind it. */
-html[data-has-hero] header.header {
-	background-color: transparent;
-	border-bottom-color: transparent;
-}
-
-/* Case study background, the way Oiva's case study does it: a tall stack of ridgelines
-   (public/backgrounds/case-study-hills-*.svg, 1600x3200, drawn so its top and bottom meet without
-   a seam) repeats down the whole page and scrolls with it, and the write-up sits on a card over it.
-   Only the case study has the section list (and the team page the team cards), so :has() picks
-   them out; the team page's cards sit straight on the hills, with no write-up card. */
-html:is(:has(section-list-toc), :has(.team-grid)) body {
+/* Team page background: a tall stack of ridgelines (public/backgrounds/case-study-hills-*.svg,
+   1600x3200, drawn so its top and bottom meet without a seam) repeats down the page and scrolls
+   with it. Only the team page has the team cards, so :has() picks it out. The case study has a
+   plain background: the hills and the blurs over them are suspected of making its scroll lag. */
+html:has(.team-grid) body {
 	position: relative;
 }
 
-html:is(:has(section-list-toc), :has(.team-grid)) body::before {
+html:has(.team-grid) body::before {
 	content: '';
 	position: absolute;
 	inset: 0;
@@ -396,7 +377,7 @@ html:is(:has(section-list-toc), :has(.team-grid)) body::before {
 	z-index: -1;
 }
 
-html:is(:has(section-list-toc), :has(.team-grid))[data-theme='light'] body::before {
+html:has(.team-grid)[data-theme='light'] body::before {
 	background-image: url('/backgrounds/case-study-hills-light.svg');
 	opacity: 0.85;
 }
@@ -404,21 +385,21 @@ html:is(:has(section-list-toc), :has(.team-grid))[data-theme='light'] body::befo
 /* The header and sidebar are see-through, blurring what passes under them so their links stay
    readable over the hills. The sidebar only on wide screens: on phones it is the menu that opens
    over the page, which keeps Starlight's solid background. */
-html:is(:has(section-list-toc), :has(.team-grid)) header.header {
+html:has(.team-grid) header.header {
 	background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
 }
 
 @media (min-width: 50rem) {
-	html:is(:has(section-list-toc), :has(.team-grid)) .sidebar-pane {
+	html:has(.team-grid) .sidebar-pane {
 		background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
 		backdrop-filter: blur(12px);
 		-webkit-backdrop-filter: blur(12px);
 	}
 }
 
-/* The write-up's card: solid, so the hills show around it but never behind the text. */
+/* The write-up's card. */
 html:has(section-list-toc) main {
 	margin: 1.5rem 0.75rem;
 	border: 1px solid var(--sl-color-hairline-light);
@@ -433,35 +414,13 @@ html:has(section-list-toc) main {
 	}
 }
 
-/* Wide screens: the strip of hills between the card and the window's right edge is frosted,
-   blurred and tinted a little like the sidebar on the left, so it frames the card instead of
-   showing a sliver of picture. It fills .main-pane's right padding (6rem, see above). */
-@media (min-width: 72rem) {
-	html:has(section-list-toc) .main-pane {
-		position: relative;
-	}
-
-	html:has(section-list-toc) .main-pane::after {
-		content: '';
-		position: absolute;
-		inset-block: 0;
-		inset-inline-end: 0;
-		width: 6rem;
-		background-color: color-mix(in srgb, var(--sl-color-black) 45%, transparent);
-		backdrop-filter: blur(28px);
-		-webkit-backdrop-filter: blur(28px);
-		pointer-events: none;
-	}
-}
-
-
 /* The team page's column is wider than the write-up's, so four big cards fit in one row. */
 html:has(.team-grid) {
 	--sl-content-width: 64rem;
 }
 
-/* Our Team: one card per person (src/components/TeamCards.astro), on the hills like the case
-   study, laid out the way Oiva's team page does it. */
+/* Our Team: one card per person (src/components/TeamCards.astro), on the hills,
+   laid out the way Oiva's team page does it. */
 .team-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));

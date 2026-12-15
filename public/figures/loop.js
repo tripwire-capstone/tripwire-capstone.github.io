@@ -218,8 +218,8 @@ const FIGS = (() => {
     D.box(26, 92, 150, 38, 'out', 'Trace ingestion', null, { size: 14 });
     D.box(300, 92, 90, 38, 'out', 'LLM', null, { size: 14 });
     D.box(520, 92, 86, 38, 'out', '', null);
-    D.raw(`<image href="${SLACK_MARK}" x="534" y="102" width="18" height="18"/>`);
-    D.t(558, 116, 'Slack', { anchor: 'start', size: 14, weight: st.weight });
+    D.raw(`<image href="${SLACK_MARK}" x="532" y="102" width="18" height="18"/>`);
+    D.t(556, 116, 'Slack', { anchor: 'start', size: 14, weight: st.weight });
     const on = st.solid || st.grad ? c.twText : c.text;
     W.forEach(([name, x, w, hue], i) => {
       const h = i === 2 ? ch : wh;
@@ -394,7 +394,7 @@ const FIGS = (() => {
   }
 
   function group(k, m) {
-    const D = surface(k, m, 640, 556, 'A new event’s vector joins the nearest Cluster if it is close to the Cluster’s center (a distance under 0.24); the Cluster’s center moves to the average of its members, and once the Cluster has doubled in size since it was last named, a stronger LLM renames it. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations, all in the last 14 days, are waiting, they form a new Cluster, named by the stronger LLM.');
+    const D = surface(k, m, 640, 556, 'A new event joins the nearest Cluster if its summary vector is close to the Cluster’s center (a distance under 0.24); the Cluster’s center moves to the average of its members, and once the Cluster has doubled in size since it was last named, a stronger LLM renames it. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations, all in the last 14 days, are waiting, they form a new Cluster, named by the stronger LLM.');
     const { c, st } = D;
     const box = { ssize: 12, size: 14.5, hue: 'clusters' }, dia = { size: 12.5, lh: 17 };
     const on = st.solid || st.grad ? c.twText : c.text;
@@ -406,7 +406,7 @@ const FIGS = (() => {
     D.edge([[170, 282], [170, 381]], { flow: 'events' });
     D.edge([[295, 436], [350, 436]], { flow: 'clusters', label: 'yes', lx: 322, ly: 426, small: true });
     D.edge([[170, 491], [170, 520], [30, 520], [30, 259], [85, 259]], { dash: '5 5', label: 'no: wait for the next pass', lx: 104, ly: 540, small: true });
-    D.box(70, 16, 200, 52, 'tw', 'New event', 'as a vector (Figure 7)', { ...box, size: 15, hue: 'events' });
+    D.box(70, 16, 200, 52, 'tw', 'New event', 'summary vector (Figure 7)', { ...box, size: 15, hue: 'events' });
     D.diamond(170, 148, 220, 96, ['Close to a Cluster?', '(distance under 0.24)'], dia);
     D.box(350, 119, 220, 70, 'tw', '', null, box);
     D.t(460, 143, 'Joins the nearest Cluster', { size: 14.5, weight: st.weight, fill: on });
@@ -439,8 +439,8 @@ const FIGS = (() => {
     D.diamond(380, 190, 160, 88, ['first in its', 'Cluster?'], { size: 12.5, lh: 17 });
     D.box(110, 172, 130, 36, 'note', 'skip: a repeat', null, { size: 13 });
     D.box(350, 290, 160, 52, 'out', '', null);
-    D.raw(`<image href="${SLACK_MARK}" x="403" y="298" width="18" height="18"/>`);
-    D.t(427, 313, 'Slack', { anchor: 'start', size: 15, weight: D.st.weight });
+    D.raw(`<image href="${SLACK_MARK}" x="398" y="298" width="18" height="18"/>`);
+    D.t(422, 313, 'Slack', { anchor: 'start', size: 15, weight: D.st.weight });
     D.t(430, 333, 'retries if a send fails', { size: 12, fill: D.c.dim });
     return D.svg();
   }
@@ -619,11 +619,11 @@ const FIGS = (() => {
   }
 
   function scoresChart(k, m) {
-    const D = surface(k, m, 640, 340, 'Purity and completeness averaged over 8 park-traffic runs. Issues: purity 0.91 for Tripwire and 0.87 for Laminar; completeness 0.74 and 0.32. User friction: purity 0.90 and 0.91; completeness 0.42 and 0.11.');
+    const D = surface(k, m, 640, 336, 'Purity and completeness averaged over 8 park-traffic runs. Issues: purity 0.91 for Tripwire and 0.87 for Laminar; completeness 0.74 and 0.32. User friction: purity 0.90 and 0.91; completeness 0.42 and 0.11.');
     const { c, st } = D;
-    D.rect(20, 8, 13, 13, { fill: c.bars.tw[0], r: 3 }); D.t(40, 19, 'Tripwire', { anchor: 'start', size: 12, fill: c.dim });
-    D.rect(120, 8, 13, 13, { fill: c.bars.lam[0], r: 3 }); D.t(140, 19, 'Laminar', { anchor: 'start', size: 12, fill: c.dim });
-    [['Issues', 38, [[0.91, 0.87], [0.74, 0.32]]], ['User Friction', 188, [[0.90, 0.91], [0.42, 0.11]]]].forEach(([title, py, rows]) => {
+    D.rect(130, 310, 13, 13, { fill: c.bars.tw[0], r: 3 }); D.t(150, 321, 'Tripwire', { anchor: 'start', size: 12, fill: c.dim });
+    D.rect(230, 310, 13, 13, { fill: c.bars.lam[0], r: 3 }); D.t(250, 321, 'Laminar', { anchor: 'start', size: 12, fill: c.dim });
+    [['Issues', 8, [[0.91, 0.87], [0.74, 0.32]]], ['User Friction', 158, [[0.90, 0.91], [0.42, 0.11]]]].forEach(([title, py, rows]) => {
       D.t(20, py + 16, title, { anchor: 'start', size: 14.5, weight: st.weight });
       ['Purity', 'Completeness'].forEach((metric, r) => {
         const y = py + 30 + r * 56, sx = 130, sw = 420;
@@ -725,8 +725,8 @@ const FIGS = (() => {
       // 4 slack: the notifier's real new-Cluster message (notifier.py cluster_message), for the example Cluster
       title(4, 'Slack alerts the team', cols[3])
         + card(L, py + 44, IW, 118, c.bg, c.outLine)
-        + `<rect x="${L + 12}" y="${py + 56}" width="28" height="28" rx="7" fill="${cols[3]}"/>` + T(L + 26, py + 76, 'T', { a: 'middle', size: 15, w: 800, fill: '#fff' })
-        + T(L + 50, py + 69, 'Tripwire', { size: 12.5, w: 700 }) + T(L + 110, py + 69, 'APP  10:42', { size: 11, fill: c.dim })
+        + `<rect x="${L + 12}" y="${py + 56}" width="28" height="28" rx="7" fill="${c.dim}" opacity="0.45"/>` // the app's icon: set by the team in Slack
+        + T(L + 50, py + 69, 'Tripwire Notifications', { size: 12.5, w: 700 }) + T(L + 197, py + 69, 'APP  10:42', { size: 11, fill: c.dim })
         + T(L + 50, py + 92, '<tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">🧩</tspan> <tspan font-weight="700">New cluster</tspan> in <tspan font-weight="700">Issues</tspan> · 3 findings in 3 conversations')
         + `<rect x="${L + 50}" y="${py + 103}" width="3" height="20" rx="1.5" fill="${c.outLine}"/>`
         + T(L + 61, py + 117, 'Requested Dates Reported Instead of Confirmed Bookings')
@@ -739,7 +739,7 @@ const FIGS = (() => {
         + T(L + 14, py + 88, 'Requested Dates Reported Instead…', { ...mono, fill: '#7ee2b8' })
         + T(L + 14, py + 108, 'book_campsite saves Fri/Sat nights a day late,', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 126, 'and the reply repeats the requested date.', { ...mono, fill: '#c9d1d9' })
-        + T(L + 14, py + 148, 'Fix 1 (book_campsite tool): stop adding a night on Fri/Sat.', { ...mono, fill: '#c9d1d9' })
+        + T(L + 14, py + 148, 'Fix 1 (book_campsite tool): save the requested date.', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 166, 'Fix 2 (system prompt): quote the date the tool returned.', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 190, 'Apply both? (y/n)', { ...mono, fill: '#f2cc60' })
         + T(L, py + 226, 'It reads the Cluster over MCP, then the code.', dim),
@@ -747,8 +747,8 @@ const FIGS = (() => {
       title(6, 'The fix ships', c.line)
         + card(L, py + 44, IW, 118, c.out, c.outLine)
         + T(L + 14, py + 66, 'book_campsite tool', { size: 11.5, w: 600, fill: c.dim })
-        + T(L + 14, py + 86, '− Fri/Sat bookings saved one night later', { ...mono, fill: red })
-        + T(L + 14, py + 104, '+ save the date that was requested', { ...mono, fill: green })
+        + T(L + 14, py + 86, '− save Fri/Sat nights a day late', { ...mono, fill: red })
+        + T(L + 14, py + 104, '+ save the requested date', { ...mono, fill: green })
         + T(L + 14, py + 128, 'system prompt', { size: 11.5, w: 600, fill: c.dim })
         + T(L + 14, py + 148, '+ quote the date the tool returned', { ...mono, fill: green })
         + T(L, py + 188, 'The developer approves; the change deploys.', dim)

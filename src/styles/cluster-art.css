@@ -1,0 +1,20 @@
+/* The cluster drawing (src/lib/clusterArt.ts) on the cover card and the landing page.
+   Three Cluster colours from the Tripwire UI's palette, a lighter set for dark mode. */
+:root {
+	--tw-cluster-0: #2563eb;
+	--tw-cluster-1: #7c3aed;
+	--tw-cluster-2: #0891b2;
+}
+:root[data-theme='dark'] {
+	--tw-cluster-0: #3b82f6;
+	--tw-cluster-1: #8b5cf6;
+	--tw-cluster-2: #06a8c6;
+}
+.cluster-art { width: 100%; height: auto; }
+.cluster-art .c0 { --c: var(--tw-cluster-0); }
+.cluster-art .c1 { --c: var(--tw-cluster-1); }
+.cluster-art .c2 { --c: var(--tw-cluster-2); }
+.cluster-art .line { fill: none; stroke: var(--c); stroke-opacity: 0.16; }
+.cluster-art .event { fill: var(--sl-color-gray-4); }
+.cluster-art .member { fill: var(--c); }
+.cluster-art .ring { fill: none; stroke: var(--c); stroke-opacity: 0.45; stroke-dasharray: 3 4; }

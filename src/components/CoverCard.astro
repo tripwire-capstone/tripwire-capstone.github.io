@@ -1,10 +1,10 @@
 ---
 // The case study's cover: the page's headline and description on the left, and on the right a drawing
-// of flagged events (grey) curving into three Clusters (coloured rings). Rendered by PageTitle.astro in
-// place of the plain "Case Study" title. The headline is the page's <h1>, so it keeps Starlight's #_top
-// anchor (the sidebar's "Overview" link) and screen readers still find one page title.
-// Starlight's id for the page title (it isn't exported, so it's written out here).
-const PAGE_TITLE_ID = '_top';
+// of flagged events (grey) curving into three Clusters (src/lib/clusterArt.ts, also on the landing page).
+// Rendered by PageTitle.astro in place of the plain "Case Study" title. The headline is the page's <h1>,
+// so it keeps Starlight's #_top anchor (the sidebar's "Overview" link) and screen readers still find
+// one page title.
+import { clusterArtSvg } from '../lib/clusterArt';
 
 interface Props {
 	headline: string;
@@ -12,30 +12,8 @@ interface Props {
 }
 const { headline, description } = Astro.props;
 
-// The drawing is computed once at build time. A seeded random generator places the dots, so the
-// picture is identical on every build (the same seed as the look-switcher preview the team chose).
-let seed = 11;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const centers = [
-	[300, 70],
-	[330, 160],
-	[290, 245],
-];
-const r0 = (n: number) => n.toFixed(0);
-const events = Array.from({ length: 46 }, (_, i) => {
-	const k = i % 3;
-	const x = 20 + rnd() * 140;
-	const y = 20 + rnd() * 270;
-	const [cx, cy] = centers[k];
-	const tx = cx + (rnd() - 0.5) * 46;
-	const ty = cy + (rnd() - 0.5) * 40;
-	return {
-		k,
-		path: `M${r0(x)} ${r0(y)} C ${r0(x + 90)} ${r0(y)}, ${r0(tx - 90)} ${r0(ty)}, ${r0(tx)} ${r0(ty)}`,
-		from: [r0(x), r0(y)],
-		to: [r0(tx), r0(ty)],
-	};
-});
+// Starlight's id for the page title (it isn't exported, so it's written out here).
+const PAGE_TITLE_ID = '_top';
 ---
 
 <div class="cover">
@@ -44,20 +22,11 @@ const events = Array.from({ length: 46 }, (_, i) => {
 		<h1 id={PAGE_TITLE_ID} class="cover__title">{headline}</h1>
 		{description && <p class="cover__sub">{description}</p>}
 	</div>
-	<svg class="cover__art" viewBox="0 0 380 310" aria-hidden="true">
-		{events.map((e) => <path class={`line c${e.k}`} d={e.path} />)}
-		{events.map((e) => <circle class="event" cx={e.from[0]} cy={e.from[1]} r="3" />)}
-		{events.map((e) => <circle class={`member c${e.k}`} cx={e.to[0]} cy={e.to[1]} r="4.2" />)}
-		{centers.map(([cx, cy], k) => <circle class={`ring c${k}`} cx={cx} cy={cy} r="38" />)}
-	</svg>
+	<Fragment set:html={clusterArtSvg()} />
 </div>
 
 <style>
 	.cover {
-		/* Three Cluster colours from the Tripwire UI's palette, light and dark versions. */
-		--c0: #2563eb;
-		--c1: #7c3aed;
-		--c2: #0891b2;
 		--cover-bg: #fffdf9; /* the UI's card colour on cream, as on the trade-off cards */
 		position: relative;
 		display: grid;
@@ -72,22 +41,19 @@ const events = Array.from({ length: 46 }, (_, i) => {
 		border: 1px solid var(--sl-color-hairline-light);
 	}
 	:global(:root[data-theme='dark']) .cover {
-		--c0: #3b82f6;
-		--c1: #8b5cf6;
-		--c2: #06a8c6;
 		--cover-bg: #1d1e22;
 	}
-	/* Soft colour behind the drawing. */
+	/* Soft colour behind the drawing, from two of the Cluster colours (src/styles/cluster-art.css). */
 	.cover::before {
 		content: '';
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
 		background:
-			radial-gradient(28rem 18rem at 85% 30%, color-mix(in srgb, var(--c1) 16%, transparent), transparent 70%),
-			radial-gradient(22rem 16rem at 70% 100%, color-mix(in srgb, var(--c2) 12%, transparent), transparent 70%);
+			radial-gradient(28rem 18rem at 85% 30%, color-mix(in srgb, var(--tw-cluster-1) 16%, transparent), transparent 70%),
+			radial-gradient(22rem 16rem at 70% 100%, color-mix(in srgb, var(--tw-cluster-2) 12%, transparent), transparent 70%);
 	}
-	.cover > * {
+	.cover > :global(*) {
 		position: relative;
 	}
 	.cover__kicker {
@@ -114,27 +80,6 @@ const events = Array.from({ length: 46 }, (_, i) => {
 		font-size: 1.05rem;
 		color: var(--sl-color-gray-3);
 	}
-	.cover__art {
-		width: 100%;
-		height: auto;
-	}
-	.line {
-		fill: none;
-		stroke-opacity: 0.16;
-	}
-	.event {
-		fill: var(--sl-color-gray-4);
-	}
-	.ring {
-		fill: none;
-		stroke-opacity: 0.45;
-		stroke-dasharray: 3 4;
-	}
-	.c0 { --c: var(--c0); }
-	.c1 { --c: var(--c1); }
-	.c2 { --c: var(--c2); }
-	.line, .ring { stroke: var(--c); }
-	.member { fill: var(--c); }
 
 	/* Phones: words above the drawing. */
 	@media (max-width: 50rem) {

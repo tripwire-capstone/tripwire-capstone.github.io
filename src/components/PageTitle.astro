@@ -1,0 +1,18 @@
+---
+// Starlight's page title, replaced so the case study opens with its cover card (CoverCard.astro).
+// Every other page (such as Our Team) keeps Starlight's plain title.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import CoverCard from './CoverCard.astro';
+
+const { entry } = Astro.locals.starlightRoute;
+// Change the cover's headline here. The page's own title ("Case Study") still names the browser tab.
+const COVER_HEADLINE = 'Catching the failures that never throw an error';
+---
+
+{
+	entry.id === 'case-study' ? (
+		<CoverCard headline={COVER_HEADLINE} description={entry.data.description} />
+	) : (
+		<Default />
+	)
+}

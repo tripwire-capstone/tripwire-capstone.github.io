@@ -31,6 +31,8 @@ export default defineConfig({
 			components: {
 				Sidebar: './src/components/Sidebar.astro',
 				PageSidebar: './src/components/PageSidebar.astro',
+				// The case study opens with a cover card instead of the plain title (see PageTitle.astro).
+				PageTitle: './src/components/PageTitle.astro',
 			},
 			customCss: ['./src/index.css', './src/styles/figures.css'],
 			// No site search: the site is one write-up page, so the search bar and its index are turned off.

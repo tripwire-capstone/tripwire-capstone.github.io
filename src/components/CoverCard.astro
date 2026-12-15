@@ -1,0 +1,149 @@
+---
+// The case study's cover: the page's headline and description on the left, and on the right a drawing
+// of flagged events (grey) curving into three Clusters (coloured rings). Rendered by PageTitle.astro in
+// place of the plain "Case Study" title. The headline is the page's <h1>, so it keeps Starlight's #_top
+// anchor (the sidebar's "Overview" link) and screen readers still find one page title.
+// Starlight's id for the page title (it isn't exported, so it's written out here).
+const PAGE_TITLE_ID = '_top';
+
+interface Props {
+	headline: string;
+	description?: string;
+}
+const { headline, description } = Astro.props;
+
+// The drawing is computed once at build time. A seeded random generator places the dots, so the
+// picture is identical on every build (the same seed as the look-switcher preview the team chose).
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const centers = [
+	[300, 70],
+	[330, 160],
+	[290, 245],
+];
+const r0 = (n: number) => n.toFixed(0);
+const events = Array.from({ length: 46 }, (_, i) => {
+	const k = i % 3;
+	const x = 20 + rnd() * 140;
+	const y = 20 + rnd() * 270;
+	const [cx, cy] = centers[k];
+	const tx = cx + (rnd() - 0.5) * 46;
+	const ty = cy + (rnd() - 0.5) * 40;
+	return {
+		k,
+		path: `M${r0(x)} ${r0(y)} C ${r0(x + 90)} ${r0(y)}, ${r0(tx - 90)} ${r0(ty)}, ${r0(tx)} ${r0(ty)}`,
+		from: [r0(x), r0(y)],
+		to: [r0(tx), r0(ty)],
+	};
+});
+---
+
+<div class="cover">
+	<div class="cover__words">
+		<p class="cover__kicker">Case study</p>
+		<h1 id={PAGE_TITLE_ID} class="cover__title">{headline}</h1>
+		{description && <p class="cover__sub">{description}</p>}
+	</div>
+	<svg class="cover__art" viewBox="0 0 380 310" aria-hidden="true">
+		{events.map((e) => <path class={`line c${e.k}`} d={e.path} />)}
+		{events.map((e) => <circle class="event" cx={e.from[0]} cy={e.from[1]} r="3" />)}
+		{events.map((e) => <circle class={`member c${e.k}`} cx={e.to[0]} cy={e.to[1]} r="4.2" />)}
+		{centers.map(([cx, cy], k) => <circle class={`ring c${k}`} cx={cx} cy={cy} r="38" />)}
+	</svg>
+</div>
+
+<style>
+	.cover {
+		/* Three Cluster colours from the Tripwire UI's palette, light and dark versions. */
+		--c0: #2563eb;
+		--c1: #7c3aed;
+		--c2: #0891b2;
+		--cover-bg: #fffdf9; /* the UI's card colour on cream, as on the trade-off cards */
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: 1.5rem;
+		align-items: center;
+		margin-top: 1rem;
+		padding: 2.75rem 2.5rem;
+		border-radius: 20px;
+		overflow: hidden;
+		background: var(--cover-bg);
+		border: 1px solid var(--sl-color-hairline-light);
+	}
+	:global(:root[data-theme='dark']) .cover {
+		--c0: #3b82f6;
+		--c1: #8b5cf6;
+		--c2: #06a8c6;
+		--cover-bg: #1d1e22;
+	}
+	/* Soft colour behind the drawing. */
+	.cover::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background:
+			radial-gradient(28rem 18rem at 85% 30%, color-mix(in srgb, var(--c1) 16%, transparent), transparent 70%),
+			radial-gradient(22rem 16rem at 70% 100%, color-mix(in srgb, var(--c2) 12%, transparent), transparent 70%);
+	}
+	.cover > * {
+		position: relative;
+	}
+	.cover__kicker {
+		margin: 0;
+		font-size: 0.78rem;
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--sl-color-text-accent);
+	}
+	.cover__title {
+		margin: 0.9rem 0 0;
+		font-size: 2.6rem;
+		line-height: 1.08;
+		font-weight: 750;
+		letter-spacing: -0.025em;
+		color: var(--sl-color-white);
+		/* The sidebar's "Overview" link jumps to this heading: leave room for the card above it. */
+		scroll-margin-top: calc(var(--sl-nav-height) + 6rem);
+	}
+	.cover__sub {
+		margin: 1rem 0 0;
+		font-size: 1.05rem;
+		color: var(--sl-color-gray-3);
+	}
+	.cover__art {
+		width: 100%;
+		height: auto;
+	}
+	.line {
+		fill: none;
+		stroke-opacity: 0.16;
+	}
+	.event {
+		fill: var(--sl-color-gray-4);
+	}
+	.ring {
+		fill: none;
+		stroke-opacity: 0.45;
+		stroke-dasharray: 3 4;
+	}
+	.c0 { --c: var(--c0); }
+	.c1 { --c: var(--c1); }
+	.c2 { --c: var(--c2); }
+	.line, .ring { stroke: var(--c); }
+	.member { fill: var(--c); }
+
+	/* Phones: words above the drawing. */
+	@media (max-width: 50rem) {
+		.cover {
+			grid-template-columns: 1fr;
+			padding: 2rem 1.5rem;
+		}
+		.cover__title {
+			font-size: 2rem;
+		}
+	}
+</style>

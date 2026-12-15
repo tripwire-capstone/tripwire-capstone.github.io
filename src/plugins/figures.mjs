@@ -44,6 +44,13 @@ const MARKS = {
 export function caseStudyFigures() {
   return {
     name: 'case-study-figures',
+    // "**Figure 3:** …" and "**Table 1:** …" paragraphs are captions: styled so each one reads as part of
+    // the figure or table above it.
+    paragraph(node) {
+      const first = node.children?.[0];
+      if (first?.type !== 'strong' || !/^(Figure|Table) \d+:$/.test(textOf(first).trim())) return;
+      return { ...node, data: { ...node.data, hProperties: { ...node.data?.hProperties, class: 'tw-caption' } } };
+    },
     textDirective(node) {
       const mark = MARKS[node.name];
       if (mark) return html(mark(textOf(node)));

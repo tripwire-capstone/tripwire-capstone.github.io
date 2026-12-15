@@ -21,41 +21,45 @@ import mcpClusterImage from '../../assets/mcp-preview/03_mcp.png';
 
 ## Introduction
 
-Tripwire is an open-source, self-hosted service that **detects silent failures** in chat-based LLM applications. It analyzes incoming traces, surfaces silent failures within them, and **groups related failures** together. Tripwire uses a UI, Slack alert system, and an MCP server to alert the team of silent failures in production. The Tripwire deployment CLI guides the team in deploying Tripwire unto their AWS account for easy self-hosting. 
+Tripwire is an open-source, self-hosted service that **detects silent failures** in chat-based LLM applications. It analyzes incoming traces, surfaces silent failures within them, and **groups related failures** together. Tripwire uses a UI, Slack alert system, and an MCP server to alert the team of silent failures in production. The Tripwire deployment CLI guides the team in deploying Tripwire into their AWS account for easy self-hosting. 
 
 ## Background
 
-### Difficulties with LLM Applications
+### Silent Failures
 
-LLM applications are susceptible to fail without throwing an exception or timing out.
+LLM applications can fail without throwing an exception or timing out. They confidently give wrong answers or ignore instructions, while latency and error logs look normal.
 
 ::figure{name="silent-failure"}
 
-**Figure 1:** A silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and nothing in the logs shows it.
+**Figure 1:** One trace with a silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and traditional monitoring sees nothing wrong.
 
-Catching this behavior is difficult because the Large Language Models (LLMs) behind LLM applications are non-deterministic. Sending the same prompt to an LLM doesn't guarantee the same response or behavior.
+The Large Language Models (LLMs) behind LLM applications are also non-deterministic. Sending the same prompt twice doesn't guarantee the same response or behavior, so a failure can show up on one run and not the next.
 
 ::figure{name="prompt-runs"}
 
-**Figure 2:** One prompt sent three times. The first run books the campsite, the second asks a question, and the third books the wrong date.
+**Figure 2:** The same request sent three times. Two runs respond correctly in different ways; the third gives the silent failure from Figure 1.
 
-Plain-language responses make LLM output difficult to check with deterministic code. Traditional tests compare a function's return value to an expected result. LLM output varies, so there's no single expected result to compare against. 
+Plain-language responses make LLM output difficult to check with deterministic code. Matching the exact wording would fail a correct reply like Run 2, and a looser check passes Run 3.
 
-::figure{name="expected-result"}
-
-**Figure 3:** When a function returns an LLM's reply, the wording can change on every call, so a test has no single expected result to compare against.
+{/* OPEN: Figure 3 (tests only catch the failures someone thought of) still to be decided. */}
 
 Telling a correct reply from a wrong one requires understanding what it says. In practice, this relies largely on developers reading responses manually or using a technique known as LLM-as-a-judge.
 
-### Difficulties with Traces
+### Too Many Traces
 
-A chat-based LLM application's actions are recorded as traces, which are needed for the debugging process. Tripwire adopts [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace)'s definition: a trace is the complete record of everything that happens between a user's prompt and the final response. This includes every step, tool call, and inputs and outputs taken by the LLM application.
+A chat-based LLM application's actions are recorded as traces, which are needed for the debugging process. Tripwire adopts [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace)'s definition: a trace is the complete record of everything that happens between a user's prompt and the final response. For Tripwire, a trace is one turn: one user message, the LLM and tool calls the application makes, and its reply.
+
+{/* REVIEW: candidate to cut (offline vs online evals), per team decision Dec 15. */}
 
 Teams check their LLM applications with offline evals and online evals (also called monitoring). Offline evals work like unit tests for an LLM application. A team takes a set of example inputs and defines what a good response looks like for each one. This method only covers cases the team thought to include, however. Online evals check traces from real traffic. Monitoring real production traces allows teams to catch cases they previously didn't consider.
 
-AI observability platforms such as Braintrust and Laminar make it easy to collect production traces. However, this may leave teams with more than they can read. As Laminar's own team [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." [Husain and Shankar](https://hamel.dev/blog/posts/evals-faq/#q-how-much-of-my-development-budget-should-i-allocate-to-evals), for example, report spending "60-80% of our development time on error analysis and evaluation" in their projects.
+Production apps produce more traces than a team can read. As Laminar's own team [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from."
 
-A team can streamline this process by automating monitoring through an LLM-as-a-judge approach. Instead of developers reading every trace, an LLM reads and grades them. Doing so still creates an over-abundance of flags with many describing the same underlying failure. Some observability platforms are beginning to go further with this, grouping similarly flagged failures into a handful of distinct problems.
+Having an LLM grade each trace helps, but it flags the same underlying failure many times over. Some observability platforms are beginning to go further, grouping similarly flagged failures into a handful of distinct problems.
+
+::figure{name="flags-to-clusters"}
+
+**Figure 3:** Flagged traces, grouped.
 
 ## Existing Solutions
 

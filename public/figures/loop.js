@@ -188,7 +188,7 @@ const FIGS = (() => {
   // Drawn for a 640px column. A worker's width shows how much it does per item: the poller and
   // notifier make no LLM calls, the runner makes one, the clusterer three (summarize, embed, name).
   function systemMap(k, m) {
-    const D = surface(k, m, 640, 540, 'Tripwire system map. Your LLM app sends traces to trace ingestion. Inside Tripwire, four workers run in order above one shared database: the poller saves new traces; the runner reads trace steps, asks an LLM to judge them and writes events; the clusterer uses an LLM to group events into clusters; the notifier sends alerts to Slack. The API reads the database and serves the dashboard and coding agents.');
+    const D = surface(k, m, 640, 540, 'Tripwire system map. Your LLM app sends traces to trace ingestion. Inside Tripwire, four workers run in order above one shared database: the poller saves new traces; the runner reads trace steps, asks an LLM to judge them and writes events; the clusterer uses an LLM to group events into Clusters; the notifier sends alerts to Slack. The API reads the database and serves the dashboard and coding agents.');
     const { c, st } = D;
     const wy = 196, wh = 50, ch = 64;
     const W = [['Poller', 26, 86, 'traces'], ['Runner', 126, 132, 'events'], ['Clusterer', 280, 220, 'clusters'], ['Notifier', 514, 98, 'alerts']];
@@ -231,7 +231,7 @@ const FIGS = (() => {
     D.box(340, 486, 130, 38, 'out', 'Coding agent', null, { size: 14 });
     D.label(99, 77, 'traces', { anchor: 'start', flow: 'traces' });
     D.label(233, 284, 'events', { anchor: 'start', flow: 'events' });
-    D.label(468, 290, 'clusters', { anchor: 'start', flow: 'clusters' });
+    D.label(468, 290, 'Clusters', { anchor: 'start', flow: 'clusters' });
     D.label(571, 181, 'alerts', { anchor: 'start', flow: 'alerts' });
     return D.svg();
   }
@@ -278,7 +278,7 @@ const FIGS = (() => {
   }
 
   function poller(k, m) {
-    const D = surface(k, m, 640, 344, 'Every 10 seconds the poller reads finished traces from trace ingestion, checks which signals’ filters each trace passes, and saves the trace and one pending run per matching signal to the database. The runner picks the runs up later.');
+    const D = surface(k, m, 640, 344, 'Every 10 seconds the poller reads finished traces from trace ingestion, checks which Signals’ filters each trace passes, and saves the trace and one pending run per matching Signal to the database. The runner picks the runs up later.');
     D.edge([[320, 54], [320, 112]], { flow: 'traces' });
     D.label(330, 88, 'finished traces', { anchor: 'start', flow: 'traces' });
     D.edge([[320, 182], [320, 240]], { flow: 'traces' });
@@ -353,7 +353,7 @@ const FIGS = (() => {
   }
 
   function group(k, m) {
-    const D = surface(k, m, 640, 480, 'A new event’s vector joins the nearest cluster if it is within 0.24 of the cluster’s center; the cluster is renamed by a stronger LLM if it has doubled. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations are waiting, they form a new cluster, named by the stronger LLM.');
+    const D = surface(k, m, 640, 480, 'A new event’s vector joins the nearest Cluster if it is within 0.24 of the Cluster’s center; the Cluster is renamed by a stronger LLM if it has doubled. Otherwise the event waits in the pool. When 3 or more similar events from 2 or more conversations are waiting, they form a new Cluster, named by the stronger LLM.');
     const { c } = D;
     const box = { ssize: 12, size: 14.5, hue: 'clusters' }, dia = { size: 12.5, lh: 17 };
     D.edge([[170, 68], [170, 100]], { flow: 'events' });
@@ -364,30 +364,30 @@ const FIGS = (() => {
     D.edge([[285, 366], [350, 366]], { flow: 'clusters', label: 'yes', lx: 317, ly: 356, small: true });
     D.edge([[170, 414], [170, 448], [30, 448], [30, 259], [85, 259]], { dash: '5 5', label: 'no: wait for the next pass', lx: 104, ly: 468, small: true });
     D.box(80, 16, 180, 52, 'tw', 'Vector', 'of a new event', { ...box, size: 15 });
-    D.diamond(170, 148, 220, 96, ['Within 0.24 of a', 'cluster’s center?'], dia);
-    D.box(350, 119, 220, 58, 'tw', 'Joins the nearest cluster', 'its center moves to the average', box);
+    D.diamond(170, 148, 220, 96, ['Within 0.24 of a', 'Cluster’s center?'], dia);
+    D.box(350, 119, 220, 58, 'tw', 'Joins the nearest Cluster', 'its center moves to the average', box);
     D.box(350, 217, 220, 58, 'tw', 'Renamed', 'by a stronger LLM, if it doubled', box);
     D.box(85, 236, 170, 46, 'tw', 'Waits in the pool', null, box);
     D.diamond(170, 366, 230, 96, ['3+ similar events from', '2+ conversations?'], dia);
-    D.box(350, 337, 220, 58, 'tw', 'New cluster', 'named by a stronger LLM', box);
+    D.box(350, 337, 220, 58, 'tw', 'New Cluster', 'named by a stronger LLM', box);
     D.t(460, 418, 'e.g. “Requested Dates Reported', { size: 11.5, fill: c.dim });
     D.t(460, 434, 'Instead of Confirmed Bookings”', { size: 11.5, fill: c.dim });
     return D.svg();
   }
 
   function notifier(k, m) {
-    const D = surface(k, m, 640, 360, 'Every 15 seconds the notifier reads new critical events and new clusters from the database. A critical event goes to Slack only if it is the first critical one in its cluster; repeats are skipped. A new cluster is always sent. Failed sends are retried, and each outcome is logged back to the database.');
+    const D = surface(k, m, 640, 360, 'Every 15 seconds the notifier reads new critical events and new Clusters from the database. A critical event goes to Slack only if it is the first critical one in its Cluster; repeats are skipped. A new Cluster is always sent. Failed sends are retried, and each outcome is logged back to the database.');
     D.edge([[170, 48], [330, 48]], { flow: 'clusters', label: 'what’s new', lx: 250, ly: 38 });
     D.edge([[330, 84], [170, 84]], { label: 'logs the outcome', lx: 250, ly: 74 });
     D.edge([[380, 102], [380, 146]], { flow: 'alerts', label: 'critical event', lx: 388, ly: 128, small: true, la: 'start' });
     D.edge([[300, 190], [240, 190]], { label: 'no', lx: 270, ly: 180, small: true });
     D.edge([[380, 234], [380, 290]], { flow: 'alerts', label: 'yes', lx: 388, ly: 266, small: true, la: 'start' });
     D.edge([[480, 102], [480, 290]], { flow: 'alerts' });
-    D.label(480, 248, 'new cluster:', { flow: 'alerts', small: true });
+    D.label(480, 248, 'new Cluster:', { flow: 'alerts', small: true });
     D.label(480, 264, 'always sent', { flow: 'alerts', small: true });
     D.cyl(30, 20, 140, 84, 'Database', null, 'core', 15);
     D.box(330, 22, 180, 80, 'tw', 'Notifier', 'every 15 s', { size: 17.5, ssize: 12, hue: 'alerts' });
-    D.diamond(380, 190, 160, 88, ['first in its', 'cluster?'], { size: 12.5, lh: 17 });
+    D.diamond(380, 190, 160, 88, ['first in its', 'Cluster?'], { size: 12.5, lh: 17 });
     D.box(110, 172, 130, 36, 'note', 'skip: a repeat', null, { size: 13 });
     D.box(350, 290, 160, 52, 'out', 'Slack', 'retries if a send fails', { size: 15, ssize: 12 });
     return D.svg();
@@ -458,7 +458,7 @@ const FIGS = (() => {
 
   // ======================= 4. Benchmark + scoring =======================
   function bench(k, m) {
-    const D = surface(k, m, 640, 450, 'Simulated visitors chat with a park booking app that has four planted bugs. The same traces go to Tripwire and to Laminar Cloud. Their flags and clusters are scored against the answer key, which says which turn each bug was planted in, giving purity, completeness and detection.');
+    const D = surface(k, m, 640, 450, 'Simulated visitors chat with a park booking app that has four planted bugs. The same traces go to Tripwire and to Laminar Cloud. Their flags and Clusters are scored against the answer key, which says which turn each bug was planted in, giving purity, completeness and detection.');
     const { c } = D;
     const f1 = c.bugs ? null : 'traces', f2 = c.bugs ? null : 'clusters';
     D.edge([[310, 54], [310, 90]], { label: 'chats', lx: 318, ly: 76, small: true, la: 'start' });
@@ -467,7 +467,7 @@ const FIGS = (() => {
     D.label(310, 262, 'same traces', { flow: f1 });
     D.edge([[215, 320], [270, 376]], { flow: f2 });
     D.edge([[405, 320], [350, 376]], { flow: f2 });
-    D.label(310, 362, 'flags + clusters', { flow: f2 });
+    D.label(310, 362, 'flags + Clusters', { flow: f2 });
     D.edge([[460, 155], [560, 155], [560, 405], [425, 405]], { label: 'answer key', lx: 492, ly: 395, small: true });
     D.box(230, 16, 160, 38, 'out', 'Simulated visitors', null, { size: 14 });
     D.rect(160, 90, 300, 130, { fill: c.out, stroke: c.outLine, sw: D.st.solid ? 2 : 1.5, shadow: true });
@@ -481,7 +481,7 @@ const FIGS = (() => {
   }
 
   function purity(k, m) {
-    const D = surface(k, m, 640, 362, 'Three ways a set of clusters can look. Mixes bugs: one cluster holds turns from two bugs, so purity is low. Scatters a bug: one bug’s turns are split across three clusters, so completeness is low. The goal: one bug per cluster, all together.');
+    const D = surface(k, m, 640, 362, 'Three ways a set of Clusters can look. Mixes bugs: one Cluster holds turns from two bugs, so purity is low. Scatters a bug: one bug’s turns are split across three Clusters, so completeness is low. The goal: one bug per Cluster, all together.');
     const { c, st } = D;
     const dotCol = c.bugs ? [c.bugs[0], c.bugs[3]] : c.dots;
     const dots = (cx, cy, r, list) => { // list of color indexes, placed on a sunflower spiral
@@ -499,14 +499,14 @@ const FIGS = (() => {
     D.raw(ring(110, 150, 70) + dots(110, 150, 70, [0, 1, 0, 1, 0, 0, 1, 0, 1]));
     head(320, 'Scatters a bug', 'low completeness');
     D.raw(ring(280, 130, 38) + dots(280, 130, 38, [0, 0, 0]) + ring(364, 142, 36) + dots(364, 142, 36, [0, 0, 0]) + ring(318, 212, 38) + dots(318, 212, 38, [0, 0]));
-    head(530, 'One bug per cluster', 'both high');
+    head(530, 'One bug per Cluster', 'both high');
     D.raw(ring(492, 130, 50) + dots(492, 130, 50, [0, 0, 0, 0, 0, 0, 0, 0]) + ring(562, 212, 44) + dots(562, 212, 44, [1, 1, 1, 1, 1]));
     D.raw(`<line x1="20" y1="272" x2="620" y2="272" stroke="${c.outLine}" stroke-width="1.2"/>`);
     D.raw(`<circle cx="28" cy="294" r="7" fill="${dotCol[0]}"/><rect x="214" y="287" width="14" height="14" rx="3" fill="${dotCol[1]}"/>`);
     D.t(42, 298, c.bugs ? 'wrong-date turns' : 'turns with bug A', { anchor: 'start', size: 12, fill: c.dim });
     D.t(236, 298, c.bugs ? 'party-size turns' : 'turns with bug B', { anchor: 'start', size: 12, fill: c.dim });
-    D.t(20, 326, `${D.span('Purity', { weight: 700, fill: c.text })}: what share of the turns in my cluster have my bug?`, { anchor: 'start', size: 12, fill: c.dim, raw: true });
-    D.t(20, 348, `${D.span('Completeness', { weight: 700, fill: c.text })}: what share of the turns with my bug are in my cluster?`, { anchor: 'start', size: 12, fill: c.dim, raw: true });
+    D.t(20, 326, `${D.span('Purity', { weight: 700, fill: c.text })}: what share of the turns in my Cluster have my bug?`, { anchor: 'start', size: 12, fill: c.dim, raw: true });
+    D.t(20, 348, `${D.span('Completeness', { weight: 700, fill: c.text })}: what share of the turns with my bug are in my Cluster?`, { anchor: 'start', size: 12, fill: c.dim, raw: true });
     return D.svg();
   }
 
@@ -535,7 +535,7 @@ const FIGS = (() => {
 
   // ======================= 5. Results charts =======================
   function bugChart(k, m) {
-    const D = surface(k, m, 640, 190, 'Of every turn where a planted bug fired, across 8 park-traffic runs, for the Issues signal: Tripwire flagged and grouped 71%, flagged but did not group 6%, did not flag 23%. Laminar: 42%, 38% and 20%.');
+    const D = surface(k, m, 640, 190, 'Of every turn where a planted bug fired, across 8 park-traffic runs, for the Issues Signal: Tripwire flagged and grouped 71%, flagged but did not group 6%, did not flag 23%. Laminar: 42%, 38% and 20%.');
     const { c, st } = D;
     const x0 = 90, bw = 530;
     [['Tripwire', 'tw', [71, 6, 23]], ['Laminar', 'lam', [42, 38, 20]]].forEach(([label, key, vals], r) => {
@@ -594,13 +594,13 @@ const FIGS = (() => {
   const segAt = (i, e) => { const [p, q] = segEnds(i); return [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e]; };
   const LOOP_NODES = [
     ['Traces arrive', 'from your LLM app', 'traces'], ['Signals judge each trace', 'and record events', 'events'], ['Similar events cluster', 'named, with counts', 'clusters'],
-    ['Slack alerts the team', 'new cluster or critical event', 'alerts'], ['An agent investigates', 'over MCP, proposes a fix', null], ['The fix ships', 'is the cluster still growing?', null],
+    ['Slack alerts the team', 'new Cluster or critical event', 'alerts'], ['An agent investigates', 'over MCP, proposes a fix', null], ['The fix ships', 'is the Cluster still growing?', null],
   ];
 
   function loop(k, m, o = {}) {
     const D = surface(k, m, 640, o.anim ? 546 : 290, o.anim
-      ? 'Animated walk-through of the closed loop with one wrong-date booking: the trace arrives, the Issues signal flags it, it becomes the third similar event and forms a new cluster, Slack alerts the team, a coding agent finds the cause and proposes a fix, the fix ships, and new traces add nothing to the cluster.'
-      : 'The closed loop. 1 Traces arrive from your LLM app. 2 Signals judge each trace and record events. 3 Similar events form clusters. 4 Slack alerts the team about a new cluster or a first critical event. 5 A coding agent investigates through the MCP server and proposes a fix. 6 The fix ships, and new traces show whether the cluster stops growing.');
+      ? 'Animated walk-through of the closed loop with one wrong-date booking: the trace arrives, the Issues Signal flags it, it becomes the third similar event and forms a new Cluster, Slack alerts the team, a coding agent finds the cause and proposes a fix, the fix ships, and new traces add nothing to the Cluster.'
+      : 'The closed loop. 1 Traces arrive from your LLM app. 2 Signals judge each trace and record events. 3 Similar events form Clusters. 4 Slack alerts the team about a new Cluster or a first critical event. 5 A coding agent investigates through the MCP server and proposes a fix. 6 The fix ships, and new traces show whether the Cluster stops growing.');
     const { c, st } = D;
     LOOP_NODES.forEach((nd, i) => {
       const [p, q] = segEnds(i);
@@ -646,7 +646,7 @@ const FIGS = (() => {
         + T(L, py + 174, 'Request succeeded, normal latency, no errors.', dim)
         + T(L, py + 194, 'The trace goes to Tripwire.', dim),
       // 2 the judge flags it
-      title(2, 'The Issues signal flags it', cols[1])
+      title(2, 'The Issues Signal flags it', cols[1])
         + card(L, py + 44, IW, 104, c.out, cols[1])
         + T(L + 14, py + 66, 'New event', { size: 11.5, w: 700, fill: cols[1] })
         + T(L + 14, py + 88, 'The booking result lists 2027-07-17, but')
@@ -654,10 +654,10 @@ const FIGS = (() => {
         + T(L + 14, py + 132, 'evidence: tool result, assistant reply', { size: 11.5, fill: c.dim, mono: true })
         + T(L, py + 182, 'One event = one problem found in one turn.', dim),
       // 3 a new cluster forms
-      title(3, 'A new cluster forms', cols[2])
+      title(3, 'A new Cluster forms', cols[2])
         + T(L, py + 64, 'Two similar events were already waiting.', dim)
         + T(L, py + 82, 'This third one, from another conversation,', dim)
-        + T(L, py + 100, 'makes them a cluster, named by an LLM:', dim)
+        + T(L, py + 100, 'makes them a Cluster, named by an LLM:', dim)
         + card(L, py + 114, IW, 80, c.out, cols[2])
         + T(L + 14, py + 136, 'Requested Dates Reported Instead', { size: 13, w: 700 })
         + T(L + 14, py + 154, 'of Confirmed Bookings', { size: 13, w: 700 })
@@ -672,7 +672,7 @@ const FIGS = (() => {
         + T(L + 50, py + 110, 'Requested Dates Reported Instead')
         + T(L + 50, py + 128, 'of Confirmed Bookings')
         + T(L + 50, py + 150, '3 events · 3 conversations', { size: 11.5, fill: c.dim })
-        + T(L, py + 196, 'Sent once, when the cluster forms.', dim),
+        + T(L, py + 196, 'Sent once, when the Cluster forms.', dim),
       // 5 the agent
       title(5, 'A coding agent investigates', c.line)
         + card(L, py + 44, IW, 144, '#0d1117', '#30363d')
@@ -682,7 +682,7 @@ const FIGS = (() => {
         + T(L + 14, py + 126, 'date, not book_campsite’s result.', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 148, 'Fix: quote the tool’s date.', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 170, 'Apply this change? (y/n)', { ...mono, fill: '#f2cc60' })
-        + T(L, py + 212, 'It reads the cluster over MCP, then the code.', dim),
+        + T(L, py + 212, 'It reads the Cluster over MCP, then the code.', dim),
       // 6 the fix ships
       title(6, 'The fix ships', c.line)
         + card(L, py + 44, IW, 70, c.out, c.outLine)
@@ -690,13 +690,13 @@ const FIGS = (() => {
         + T(L + 14, py + 98, '+ reply with the confirmed date', { ...mono, fill: green })
         + T(L, py + 148, 'The developer approves; the change deploys.', dim)
         + T(L, py + 168, 'Every new trace is still judged', dim)
-        + T(L, py + 188, 'against every active signal.', dim),
+        + T(L, py + 188, 'against every active Signal.', dim),
       // 7 after
       title(7, 'New traces after the fix', cols[0])
         + T(L, py + 64, 'Visitors keep booking Friday nights.', dim)
         + card(L, py + 78, IW, 36, c.out, c.outLine) + T(L + 14, py + 101, 'Judged: no issue found', { w: 600 })
         + card(L, py + 122, IW, 36, c.out, c.outLine) + T(L + 14, py + 145, 'Judged: no issue found', { w: 600 })
-        + T(L, py + 192, 'The cluster stays at 3 events: it stopped growing.', { w: 600, fill: cols[2] }),
+        + T(L, py + 192, 'The Cluster stays at 3 events: it stopped growing.', { w: 600, fill: cols[2] }),
     ];
     let g = card(px, py, pw, ph, c.bg, c.outLine).replace('rx="9"', 'rx="14" data-panel');
     g += steps.map((s, i) => `<g data-step="${i}" opacity="${i === 0 ? 1 : 0}">${s}</g>`).join('');

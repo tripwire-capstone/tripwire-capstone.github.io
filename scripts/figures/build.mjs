@@ -28,6 +28,7 @@ const FIGURES = {
   'scores-chart': 'scoresChart', 'bug-turns': 'bugChart',
   // Added after the others, so their gradient ids (numbered in drawing order) stay the same.
   terms: 'terms',
+  'aws-ecs': 'awsEcs', 'aws-laminar': 'awsLaminar', 'aws-postgres': 'awsPostgres', 'aws-entry': 'awsEntry',
 };
 
 const out = new URL('src/figures/', root);

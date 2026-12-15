@@ -22,7 +22,9 @@ const { slides, label, frame = 'dark' }: ImageCarouselProps = Astro.props;
 
 <section class="image-carousel not-content" aria-roledescription="carousel" aria-label={label} data-carousel>
 	<div class="image-carousel-row">
-		<button type="button" class="image-carousel-arrow" aria-label="Previous" data-carousel-previous>‹</button>
+		<button type="button" class="image-carousel-arrow" aria-label="Previous" data-carousel-previous>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5L8.5 12l7 7" /></svg>
+		</button>
 		<div class="image-carousel-track" data-carousel-track>
 			{slides.map((slide, index) => (
 				<figure
@@ -42,7 +44,9 @@ const { slides, label, frame = 'dark' }: ImageCarouselProps = Astro.props;
 				</figure>
 			))}
 		</div>
-		<button type="button" class="image-carousel-arrow" aria-label="Next" data-carousel-next>›</button>
+		<button type="button" class="image-carousel-arrow" aria-label="Next" data-carousel-next>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5l7 7-7 7" /></svg>
+		</button>
 	</div>
 	<div class="image-carousel-dots">
 		{slides.map((slide, index) => (

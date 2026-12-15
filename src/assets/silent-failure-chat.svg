@@ -26,7 +26,7 @@
   <rect x="60" y="204" width="380" height="88" rx="14" fill="#f1f3f6"/>
   <g font-size="14" fill="#1b2330">
     <text x="78" y="230">You're all set! Your campsite at Yellowstone</text>
-    <text x="78" y="252">is booked for <tspan font-weight="600" fill="#c2410c">July 16, 2027</tspan>.</text>
+    <text x="78" y="252">is booked for <tspan font-weight="600" fill="#f26833">July 16, 2027</tspan>.</text>
     <text x="78" y="274">Confirmation number: NPS-48213</text>
   </g>
   <text x="60" y="314" font-size="12.5" fill="#5d6878">Looks right to the visitor.</text>
@@ -42,8 +42,8 @@
 
     <text x="682" y="214" font-family="'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#5d6878">tool result</text>
     <text x="702" y="238">status: "confirmed"</text>
-    <rect x="694" y="245" width="190" height="24" rx="5" fill="#fdeee7" stroke="#c2410c" stroke-width="1.2"/>
-    <text x="702" y="262">date: <tspan font-weight="600" fill="#c2410c">"2027-07-17"</tspan></text>
+    <rect x="694" y="245" width="190" height="24" rx="5" fill="#fdeee7" stroke="#f26833" stroke-width="1.2"/>
+    <text x="702" y="262">date: <tspan font-weight="600" fill="#f26833">"2027-07-17"</tspan></text>
     <text x="702" y="286">confirmation: "NPS-48213"</text>
   </g>
   <text x="682" y="326" font-size="12.5" fill="#5d6878">The booking was saved for the next night.</text>

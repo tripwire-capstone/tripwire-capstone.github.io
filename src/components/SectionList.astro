@@ -3,7 +3,7 @@
 // Each ## section is a link; a section with ### subsections also gets an arrow that opens
 // and closes them, built the same way as Starlight's own collapsible sidebar groups
 // (<details>/<summary> with Starlight's right-caret icon). The section being read is
-// highlighted, and opens if it has subsections.
+// highlighted and opens if it has subsections; the other sections close.
 import { Icon } from '@astrojs/starlight/components';
 
 const { toc } = Astro.locals.starlightRoute;
@@ -49,17 +49,46 @@ const { toc } = Astro.locals.starlightRoute;
 
 	// A class, not an arrow function: custom elements must be classes.
 	class SectionListTOC extends StarlightTOC {
-		// Also open the section that holds the current link.
+		// The ## section being read (its <li>), so the list only changes when that changes.
+		currentSection: Element | null = null;
+
+		// Open the section being read and close the rest, so the list stays short: a section's
+		// subsections show while it's being read, and fold away once the reader moves on.
 		set current(link: HTMLAnchorElement) {
 			super.current = link;
-			link.closest('details')?.setAttribute('open', '');
+			const section = link.closest('.section-list-sections > li');
+			if (section === this.currentSection) return;
+			this.currentSection = section;
+			for (const details of this.querySelectorAll('details')) {
+				details.open = section?.contains(details) ?? false;
+			}
 		}
 
-		// Starlight's version adds the height of the first <summary> it finds, which is meant
-		// for its phone dropdown; here a <summary> is a section row, so leave it out.
-		getRootMargin() {
-			const top = (document.querySelector('header')?.getBoundingClientRect().height || 0) + 32;
-			return `-${top}px 0% ${top + 53 - document.documentElement.clientHeight}px`;
+		// Starlight's own tracking is switched off: it updates the current link only when an
+		// element crosses a thin band under the header, so it lags on a fast scroll (and its late
+		// updates then undo newer ones), and it misses the top of the page, where the page title
+		// sits below the band (scrolling back up left the last section open).
+		init = () => {};
+
+		// Instead the current heading is worked out from the scroll position on every scroll
+		// event (a few dozen position reads, cheap enough not to need batching): the last heading
+		// that has reached the line just under the header, or the page title (Overview) if none has.
+		connectedCallback() {
+			const links = [...this.querySelectorAll<HTMLAnchorElement>('a')];
+			const headings = [...document.querySelectorAll<HTMLElement>(`main :where(${this.tocHeadingSelector})`)];
+			const update = () => {
+				const line = (document.querySelector('header')?.getBoundingClientRect().height || 0) + 32 + 53;
+				let heading = headings[0];
+				for (const h of headings) {
+					if (h.getBoundingClientRect().top > line) break;
+					heading = h;
+				}
+				const link = links.find((l) => l.hash === '#' + encodeURIComponent(heading?.id ?? ''));
+				if (link) this.current = link;
+			};
+			window.addEventListener('scroll', update, { passive: true });
+			window.addEventListener('resize', update);
+			update();
 		}
 	}
 

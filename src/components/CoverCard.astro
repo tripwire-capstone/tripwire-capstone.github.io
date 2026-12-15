@@ -1,0 +1,94 @@
+---
+// The case study's cover: the page's headline and description on the left, and on the right a drawing
+// of flagged events (grey) curving into three Clusters (src/lib/clusterArt.ts, also on the landing page).
+// Rendered by PageTitle.astro in place of the plain "Case Study" title. The headline is the page's <h1>,
+// so it keeps Starlight's #_top anchor (the sidebar's "Overview" link) and screen readers still find
+// one page title.
+import { clusterArtSvg } from '../lib/clusterArt';
+
+interface Props {
+	headline: string;
+	description?: string;
+}
+const { headline, description } = Astro.props;
+
+// Starlight's id for the page title (it isn't exported, so it's written out here).
+const PAGE_TITLE_ID = '_top';
+---
+
+<div class="cover">
+	<div class="cover__words">
+		<p class="cover__kicker">Case study</p>
+		<h1 id={PAGE_TITLE_ID} class="cover__title">{headline}</h1>
+		{description && <p class="cover__sub">{description}</p>}
+	</div>
+	<Fragment set:html={clusterArtSvg()} />
+</div>
+
+<style>
+	.cover {
+		--cover-bg: #fffdf9; /* the UI's card colour on cream, as on the trade-off cards */
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: 1.5rem;
+		align-items: center;
+		margin-top: 1rem;
+		padding: 2.75rem 2.5rem;
+		border-radius: 20px;
+		overflow: hidden;
+		background: var(--cover-bg);
+		border: 1px solid var(--sl-color-hairline-light);
+	}
+	:global(:root[data-theme='dark']) .cover {
+		--cover-bg: #1d1e22;
+	}
+	/* Soft colour behind the drawing, from two of the Cluster colours (src/styles/cluster-art.css). */
+	.cover::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background:
+			radial-gradient(28rem 18rem at 85% 30%, color-mix(in srgb, var(--tw-cluster-1) 16%, transparent), transparent 70%),
+			radial-gradient(22rem 16rem at 70% 100%, color-mix(in srgb, var(--tw-cluster-2) 12%, transparent), transparent 70%);
+	}
+	.cover > :global(*) {
+		position: relative;
+	}
+	.cover__kicker {
+		margin: 0;
+		font-size: 0.78rem;
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--sl-color-text-accent);
+	}
+	.cover__title {
+		margin: 0.9rem 0 0;
+		font-size: 2.6rem;
+		line-height: 1.08;
+		font-weight: 750;
+		letter-spacing: -0.025em;
+		color: var(--sl-color-white);
+		/* The sidebar's "Overview" link jumps to this heading: leave room for the card above it. */
+		scroll-margin-top: calc(var(--sl-nav-height) + 6rem);
+	}
+	.cover__sub {
+		margin: 1rem 0 0;
+		font-size: 1.05rem;
+		color: var(--sl-color-gray-3);
+	}
+
+	/* Phones: words above the drawing. */
+	@media (max-width: 50rem) {
+		.cover {
+			grid-template-columns: 1fr;
+			padding: 2rem 1.5rem;
+		}
+		.cover__title {
+			font-size: 2rem;
+		}
+	}
+</style>

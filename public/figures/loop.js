@@ -293,55 +293,40 @@ const FIGS = (() => {
     return { anim, t, clamp, ease, P, G, lerp, ghost };
   };
 
-  const FIGA = { END: 9.0, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
+  const FIGA = { END: 8.7, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
   function figA(k, m, o = {}) {
-    const D = surface(k, m, 640, 420, 'Three panels. One trace: inside one trace, the visitor asks to book Yellowstone for July 16; the LLM decides to book the campsite and calls book_campsite with date 2027-07-16; the tool result says 2027-07-17, saved for the wrong night; the reply says the visitor is booked for July 16, which looks right to the visitor. Monitoring: the same trace passes every check: request succeeded, normal latency, no errors. Traces: a grid of traces that runs off the panel, every one passing monitoring, more than a team can read.');
+    const D = surface(k, m, 640, 368, 'Three panels. One trace: the visitor asks to book Yellowstone for July 16; the app books a campsite for July 16, but it is saved for July 17; the reply says the visitor is booked for July 16, which looks right to the visitor. Monitoring: the same trace passes every check: request succeeded, normal latency, no errors. Traces: a grid of traces that runs off the panel, every one passing monitoring, more than a team can read.');
     const { c, st } = D;
     const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
-    const PWS = [250, 165, 145], GAP = 20, Y = 10, PH = 350;
+    const PWS = [250, 165, 145], GAP = 20, Y = 10, PH = 300;
     const X = [20, 20 + PWS[0] + GAP, 20 + PWS[0] + PWS[1] + 2 * GAP];
-    const T = [0, 3.2, 6.0]; // when each panel starts
+    const T = [0, 2.9, 5.7]; // when each panel starts
     X.forEach((x, i) => G(P(T[i], 0.3), () => H.panel(x, Y, PWS[i], PH)));
     X.slice(0, 2).forEach((x, i) => G(P(T[i + 1], 0.3), () => H.chevron(x + PWS[i] + GAP / 2, Y + PH / 2)));
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
-    const label = (x, y, s) => t(x, y, s, { size: 11, fill: c.dim, weight: 600 });
 
-    // 1. One trace: every step inside one card, in order, joined by a line.
+    // 1. One trace, told in plain words (the page hasn't defined tool calls or results yet): the request,
+    // what the app does, what got saved (the wrong night), and the reply, in order on one line.
     {
       const x = X[0], lx = x + 26, sx = x + 42;
-      G(P(0.2), () => t(x + 16, Y + 26, 'Trace', { size: 14, weight: st.weight }));
-      const steps = [Y + 50, Y + 108, Y + 150, Y + 214, Y + 286], ST = [0.4, 0.8, 1.2, 1.6, 2.3];
-      const lp = P(0.4, 1.9);
-      if (lp > 0) D.raw(`<line x1="${lx}" y1="${steps[0] - 4}" x2="${lx}" y2="${(steps[0] - 4 + (steps[4] - steps[0]) * lp).toFixed(1)}" stroke="${c.outLine}" stroke-width="2"/>`);
-      steps.forEach((sy, i) => G(P(ST[i], 0.25), () => D.raw(`<circle cx="${lx}" cy="${sy - 4}" r="4.5" fill="${i === 3 ? c.bad : c.dim}"/>`)));
-      D.raw('<g>');
+      const steps = [Y + 40, Y + 100, Y + 154, Y + 212], ST = [0.4, 0.9, 1.4, 2.0];
+      const lp = P(0.4, 1.6);
+      if (lp > 0) D.raw(`<line x1="${lx}" y1="${steps[0]}" x2="${lx}" y2="${(steps[0] + (steps[3] - steps[0]) * lp).toFixed(1)}" stroke="${c.outLine}" stroke-width="2"/>`);
+      steps.forEach((sy, i) => G(P(ST[i], 0.25), () => D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${i === 2 ? c.bad : c.dim}"/>`)));
       G(P(ST[0]), () => {
-      label(sx, steps[0], 'user message');
-      D.rect(sx, steps[0] + 8, 194, 26, { fill: c.bubble, r: 9 });
-      t(sx + 11, steps[0] + 25, 'Book Yellowstone for July 16', { fill: c.bubbleText });
+        D.rect(sx, steps[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
+        t(sx + 11, steps[0] + 4, 'Book Yellowstone for July 16', { fill: c.bubbleText });
       });
-      G(P(ST[1]), () => {
-      label(sx, steps[1], 'LLM call');
-      t(sx, steps[1] + 20, 'Decides to book the campsite', { size: 12 });
-      });
+      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Books a campsite for July 16', { size: 12.5 }));
       G(P(ST[2]), () => {
-      label(sx, steps[2], 'tool call');
-      t(sx, steps[2] + 20, 'book_campsite', { size: 11.5, weight: 700, mono: true });
-      t(sx + 10, steps[2] + 37, 'date: "2027-07-16"', { size: 11.5, mono: true });
+        D.rect(sx - 4, steps[2] - 14, 150, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(sx + 8, steps[2] + 5, 'Saved for July 17', { size: 13, fill: c.bad, weight: 700 });
       });
       G(P(ST[3]), () => {
-      label(sx, steps[3], 'tool result');
-      D.rect(sx - 4, steps[3] + 8, 150, 22, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 5 });
-      t(sx + 4, steps[3] + 23, 'date: "2027-07-17"', { size: 11.5, fill: c.bad, weight: 700, mono: true });
+        D.rect(sx, steps[3] - 14, 172, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+        t(sx + 11, steps[3] + 4, `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!`, { raw: true, keepSpaces: true });
       });
-      G(P(ST[3] + 0.4), () => t(sx, steps[3] + 48, 'Saved for the wrong night', { size: 12, fill: c.bad, weight: 700 }));
-      G(P(ST[4]), () => {
-      label(sx, steps[4], 'reply');
-      D.rect(sx, steps[4] + 8, 172, 26, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
-      t(sx + 11, steps[4] + 25, `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!`, { raw: true });
-      });
-      G(P(ST[4] + 0.4), () => t(sx, steps[4] + 50, 'Looks right to the visitor', { size: 11.5, fill: c.dim }));
-      D.raw('</g>');
+      G(P(ST[3] + 0.4), () => t(sx, steps[3] + 40, 'Looks right to the visitor', { size: 11.5, fill: c.dim }));
     }
 
     // 2. Monitoring: the same trace (small) passes every check.
@@ -351,16 +336,16 @@ const FIGS = (() => {
       D.raw(`<g${A.anim && A.t < T[1] + 0.8 ? ' opacity="0"' : ''}>`);
       D.rect(x + 12, Y + 16, w - 24, 110, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
       t(x + 22, Y + 34, 'same trace', { size: 11, fill: c.dim, weight: 600 });
-      const lx = x + 28, rows = [Y + 52, Y + 67, Y + 82, Y + 97, Y + 112];
-      D.raw(`<line x1="${lx}" y1="${rows[0]}" x2="${lx}" y2="${rows[4]}" stroke="${c.outLine}" stroke-width="1.5"/>`);
+      const lx = x + 28, rows = [Y + 56, Y + 74, Y + 92, Y + 110];
+      D.raw(`<line x1="${lx}" y1="${rows[0]}" x2="${lx}" y2="${rows[3]}" stroke="${c.outLine}" stroke-width="1.5"/>`);
       rows.forEach((ry, i) => {
-        D.raw(`<circle cx="${lx}" cy="${ry}" r="3" fill="${i === 3 ? c.bad : c.dim}"/>`);
-        const col = i === 0 ? c.bubble : i === 3 ? c.bad : c.dim, bw = [70, 46, 52, 60, 80][i];
+        D.raw(`<circle cx="${lx}" cy="${ry}" r="3" fill="${i === 2 ? c.bad : c.dim}"/>`);
+        const col = i === 0 ? c.bubble : i === 2 ? c.bad : c.dim, bw = [70, 60, 52, 80][i];
         D.rect(lx + 12, ry - 3, bw, 6, { fill: col, r: 3 });
       });
       D.raw('</g>');
       ['Request succeeded', 'Normal latency', 'No errors'].forEach((l, i) => G(P(T[1] + 1.1 + i * 0.45, 0.3), () => {
-        const ry = Y + 172 + i * 42;
+        const ry = Y + 166 + i * 42;
         D.raw(`<circle cx="${x + 26}" cy="${ry}" r="11" fill="${H.green}" opacity=".14"/>` + H.check(x + 16, ry - 10, 20, H.green, 2.2));
         t(x + 44, ry + 4, l, { size: 12 });
       }));
@@ -371,7 +356,7 @@ const FIGS = (() => {
       const x = X[2], w = PWS[2], cols = 9, ts = 11, tg = 3, gw = cols * ts + (cols - 1) * tg, gx = x + (w - gw) / 2, gy = Y + 16;
       const [br, bq] = [3, 4]; // the tile this trace becomes
       A.ghost(T[2], 0.8, [X[1] + 12, Y + 16, PWS[1] - 24, 110], [gx + bq * (ts + tg), gy + br * (ts + tg), ts, ts]);
-      D.raw(H.grid(gx, gy, cols, 23, ts, tg, { checks: H.green, reveal: (r, q) => P(T[2] + 0.8 + Math.hypot(r - br, q - bq) * 0.08, 0.25) }));
+      D.raw(H.grid(gx, gy, cols, 20, ts, tg, { checks: H.green, reveal: (r, q) => P(T[2] + 0.8 + Math.hypot(r - br, q - bq) * 0.08, 0.25) }));
     }
 
     const cy = Y + PH + 26;
@@ -441,33 +426,31 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  // One request sent three times. Two runs respond correctly in different ways; the third gives Figure 1's
-  // silent failure: the same reply as Run 1, but the booking was saved for the next night.
+  // One request sent three times gets three different replies: the same booking worded two ways, and a
+  // question instead of a booking.
   function promptRuns(k, m) {
-    const D = surface(k, m, 640, 344, 'The same request, book Yellowstone for July 16, is sent to an LLM application three times. Run 1 replies that the campsite is booked for July 16, and July 16 is saved. Run 2 asks how many people will be camping, and nothing is saved yet. Run 3 gives the same reply as Run 1, but 2027-07-17 is saved: the silent failure from Figure 1.');
+    const D = surface(k, m, 640, 296, 'The same request, book Yellowstone for July 16, is sent to an LLM application three times. Run 1 replies that the campsite is booked for July 16. Run 2 asks how many people will be camping. Run 3 replies that it reserved a Yellowstone campsite for the night of July 16.');
     const { c, st } = D;
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
     const runs = [
-      { lines: ['You’re all set! Your campsite is booked', ['for ', 'July 16', '.']], saved: '2027-07-16' },
-      { lines: ['Happy to help with your Yellowstone trip!', ['', 'How many people', ' will be camping?']], saved: null },
-      { lines: ['You’re all set! Your campsite is booked', ['for ', 'July 16', '.']], saved: '2027-07-17', bad: true },
+      ['You’re all set! Your campsite is booked', ['for ', 'July 16', '.']],
+      ['Happy to help with your Yellowstone trip!', ['', 'How many people', ' will be camping?']],
+      ['Done! I reserved a Yellowstone campsite', ['for the night of ', 'July 16', '.']],
     ];
-    const cardX = 300, cardW = 320, cardH = 96, cardY = (i) => 16 + i * 108, midY = cardY(1) + cardH / 2;
+    const cardX = 300, cardW = 320, cardH = 80, cardY = (i) => 16 + i * 92, midY = cardY(1) + cardH / 2;
     runs.forEach((run, i) => {
       const y = cardY(i) + cardH / 2;
       D.edge(i === 1 ? [[222, y], [cardX - 4, y]] : [[222, midY], [256, midY], [256, y], [cardX - 4, y]]);
     });
     D.rect(20, midY - 32, 202, 64, { fill: c.bubble, r: 12 });
     ['Book Yellowstone', 'for July 16'].forEach((line, i) => t(36, midY - 4 + i * 20, line, { size: 13, fill: c.bubbleText }));
-    runs.forEach(({ lines: [first, [before, bold, after]], saved, bad }, i) => {
+    runs.forEach(([first, [before, bold, after]], i) => {
       const y = cardY(i);
-      D.rect(cardX, y, cardW, cardH, { fill: c.out, stroke: bad ? c.bad : c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
+      D.rect(cardX, y, cardW, cardH, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
       t(cardX + 16, y + 22, `Run ${i + 1}`, { size: 11.5, weight: 600, fill: c.dim });
-      t(cardX + 16, y + 42, first);
+      t(cardX + 16, y + 44, first);
       // Plain text around the bold part, with xml:space="preserve": some SVG renderers drop a space at a <tspan> edge.
-      t(cardX + 16, y + 60, `${esc(before)}${D.span(bold, { weight: 700 })}${esc(after)}`, { raw: true, keepSpaces: true });
-      if (bad) D.rect(cardX + 10, y + 69, 150, 20, { fill: c.badFill, stroke: c.bad, sw: 1.2, r: 5 });
-      t(cardX + 16, y + 83, `saved: ${saved ? `"${saved}"` : '(nothing yet)'}`, { size: 11, mono: true, fill: bad ? c.bad : c.dim, weight: bad ? 700 : 400 });
+      t(cardX + 16, y + 62, `${esc(before)}${D.span(bold, { weight: 700 })}${esc(after)}`, { raw: true, keepSpaces: true });
     });
     return D.svg();
   }

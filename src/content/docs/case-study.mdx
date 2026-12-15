@@ -33,13 +33,13 @@ LLM applications can fail without throwing an exception or timing out. They conf
 
 **Figure 1:** One trace with a silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and traditional monitoring sees nothing wrong.
 
-The Large Language Models (LLMs) behind LLM applications are also non-deterministic. Sending the same prompt twice doesn't guarantee the same response or behavior, so a failure can show up on one run and not the next.
+The Large Language Models (LLMs) behind LLM applications are also non-deterministic. Sending the same prompt twice doesn't guarantee the same response or behavior.
 
 ::figure{name="prompt-runs"}
 
-**Figure 2:** The same request sent three times. Two runs respond correctly in different ways; the third gives the silent failure from Figure 1.
+**Figure 2:** The same request, sent three times, gets three different replies.
 
-Plain-language responses make LLM output difficult to check with deterministic code. Matching the exact wording would fail a correct reply like Run 2, and a looser check passes Run 3.
+Plain-language responses make LLM output difficult to check with deterministic code. Traditional tests compare a function's return value to an expected result, but there's no single expected reply to compare against.
 
 {/* OPEN: Figure 3 (tests only catch the failures someone thought of) still to be decided. */}
 
@@ -442,12 +442,13 @@ The benchmark's answer key told us which turn each bug was planted in, enabling 
 
 **Figure 14:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
 
-Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 2). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a Cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues Signal, see Figure 15), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 16).
+Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 15 and 16).
 
-:::keynumbers{words="40"}
+:::keynumbers
 - **About equal** share of planted-bug turns flagged by each system
 - **71% vs 42%** of planted-bug turns flagged and grouped as Issues, Tripwire vs Laminar
-- **0.74 vs 0.32** completeness for Issues; purity about 0.9 for both
+- **3 in 4 vs 1 in 3** of a bug's turns kept together in one Cluster, Tripwire vs Laminar (completeness 0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32)
+- **9 in 10** turns in a Cluster share the same bug, for both systems (purity about 0.9)
 :::
 
 | Planted bug | What goes wrong | Flagged by Tripwire | Flagged by Laminar |
@@ -467,14 +468,12 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 **Figure 16:** Where the bug turns go, for the Issues Signal.
 
-While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
+We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, which neither system was tuned on. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 
-These results have some known limitations. They're based on one simulated LLM application with four planted bugs, not real user traffic. Additionally, the synthetic traffic we generated had an unrealistically high failure rate compared with chat-based LLM applications in production. Finally, Tripwire flagged more of the turns with no planted bug as Issues (37% vs 29%). Because the scores only count turns with a planted bug, these extra flags didn't lower Tripwire's scores.
-
-:::limitation[Where these results fall short]{words="115"}
+:::limitation[Where these results fall short]
 - One simulated LLM application with four planted bugs, not real user traffic.
 - A failure rate far higher than in production.
-- A home advantage: Tripwire was tuned on earlier runs of the same traffic generator.
+- A home advantage: Tripwire was tuned on earlier runs from the same traffic generator. The scored runs weren't used for tuning.
 - Extra flags: Tripwire flagged more turns with no planted bug as Issues (37% vs 29%), which the scores don't count.
 :::
 

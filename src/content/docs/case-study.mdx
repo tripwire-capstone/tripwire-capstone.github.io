@@ -12,6 +12,7 @@ import signalsImage from '../../assets/dashboard-preview/tripwire_all_signals.pn
 import signalImage from '../../assets/dashboard-preview/tripwire_clusters.png';
 import tracesImage from '../../assets/dashboard-preview/tripwire_trace_viewer.png';
 import membersImage from '../../assets/dashboard-preview/tripwire_members.png';
+import slackImage from '../../assets/dashboard-preview/slack_alerts.png';
 
 ## Introduction
 
@@ -132,6 +133,12 @@ Once Tripwire has received traces and formed Clusters, its UI provides the infor
 			alt: 'Traces page listing user messages, agent replies and event markers',
 			title: 'Traces',
 			caption: "Each trace shows the user's message, the agent's reply and any events found in it.",
+		},
+		{
+			image: slackImage,
+			alt: 'Slack channel with critical alerts from the Issues and User Friction Signals about a request for Glacier National Park returning Glacier Bay, then a message that a new Cluster formed in User Friction',
+			title: 'Slack alerts',
+			caption: 'Critical findings alert right away; when similar findings form a Cluster, one more message says so.',
 		},
 		{
 			image: membersImage,
@@ -482,7 +489,7 @@ While Tripwire scored well against these metrics, it was tuned on earlier runs o
 
 These results have some known limitations. They're based on one simulated LLM application with four planted bugs, not real user traffic. Additionally, the synthetic traffic we generated had an unrealistically high failure rate compared with chat-based LLM applications in production. Finally, Tripwire flagged more of the turns with no planted bug as Issues (37% vs 29%). Because the scores only count turns with a planted bug, these extra flags didn't lower Tripwire's scores.
 
-:::limitation[What these results don't show]{words="115"}
+:::limitation[Where these results fall short]{words="115"}
 - One simulated LLM application with four planted bugs, not real user traffic.
 - A failure rate far higher than in production.
 - A home advantage: Tripwire was tuned on earlier runs of the same traffic generator.

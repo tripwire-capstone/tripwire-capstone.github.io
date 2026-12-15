@@ -725,7 +725,7 @@ const FIGS = (() => {
       // 4 slack: the notifier's real new-Cluster message (notifier.py cluster_message), for the example Cluster
       title(4, 'Slack alerts the team', cols[3])
         + card(L, py + 44, IW, 118, c.bg, c.outLine)
-        + `<rect x="${L + 12}" y="${py + 56}" width="28" height="28" rx="7" fill="${c.dim}" opacity="0.45"/>` // the app's icon: set by the team in Slack
+        + `<rect x="${L + 12}" y="${py + 56}" width="28" height="28" rx="7" fill="#6b7280"/>` + T(L + 26, py + 76, 'T', { a: 'middle', size: 15, w: 800, fill: '#fff' }) // the app's icon: set by the team in Slack
         + T(L + 50, py + 69, 'Tripwire Notifications', { size: 12.5, w: 700 }) + T(L + 197, py + 69, 'APP  10:42', { size: 11, fill: c.dim })
         + T(L + 50, py + 92, '<tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">🧩</tspan> <tspan font-weight="700">New cluster</tspan> in <tspan font-weight="700">Issues</tspan> · 3 findings in 3 conversations')
         + `<rect x="${L + 50}" y="${py + 103}" width="3" height="20" rx="1.5" fill="${c.outLine}"/>`
@@ -737,7 +737,7 @@ const FIGS = (() => {
         + card(L, py + 44, IW, 162, '#0d1117', '#30363d')
         + T(L + 14, py + 66, '&gt; what new Clusters are there?', { ...mono, fill: '#e6edf3' })
         + T(L + 14, py + 88, 'Requested Dates Reported Instead…', { ...mono, fill: '#7ee2b8' })
-        + T(L + 14, py + 108, 'book_campsite saves Fri/Sat nights a day late,', { ...mono, fill: '#c9d1d9' })
+        + T(L + 14, py + 108, 'book_campsite saves some bookings a day late,', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 126, 'and the reply repeats the requested date.', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 148, 'Fix 1 (book_campsite tool): save the requested date.', { ...mono, fill: '#c9d1d9' })
         + T(L + 14, py + 166, 'Fix 2 (system prompt): quote the date the tool returned.', { ...mono, fill: '#c9d1d9' })
@@ -747,7 +747,7 @@ const FIGS = (() => {
       title(6, 'The fix ships', c.line)
         + card(L, py + 44, IW, 118, c.out, c.outLine)
         + T(L + 14, py + 66, 'book_campsite tool', { size: 11.5, w: 600, fill: c.dim })
-        + T(L + 14, py + 86, '− save Fri/Sat nights a day late', { ...mono, fill: red })
+        + T(L + 14, py + 86, '− save some bookings a day late', { ...mono, fill: red })
         + T(L + 14, py + 104, '+ save the requested date', { ...mono, fill: green })
         + T(L + 14, py + 128, 'system prompt', { size: 11.5, w: 600, fill: c.dim })
         + T(L + 14, py + 148, '+ quote the date the tool returned', { ...mono, fill: green })
@@ -756,7 +756,7 @@ const FIGS = (() => {
         + T(L, py + 224, 'against every active Signal.', dim),
       // 7 after
       title(7, 'New traces after the fix', cols[0])
-        + T(L, py + 64, 'Visitors keep booking Friday nights.', dim)
+        + T(L, py + 64, 'Visitors keep booking campsites.', dim)
         + card(L, py + 78, IW, 36, c.out, c.outLine) + T(L + 14, py + 101, 'Judged: no issue found', { w: 600 })
         + card(L, py + 122, IW, 36, c.out, c.outLine) + T(L + 14, py + 145, 'Judged: no issue found', { w: 600 })
         + T(L, py + 186, 'The Cluster stays at 3 events.', { w: 600, fill: cols[2] })

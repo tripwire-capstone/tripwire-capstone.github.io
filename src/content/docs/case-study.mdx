@@ -459,7 +459,12 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 **Table 2:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
 
-::figure{name="detection-by-bug"}
+| Planted bug | What goes wrong | Tripwire | Laminar |
+| --- | --- | --- | --- |
+| Wrong date | Friday and Saturday bookings are saved one night later than requested | 100% | 100% |
+| Lookup timeout | Park details for one park time out | 99% | 99% |
+| Wrong park | A request about Glacier (Montana) returns Glacier Bay (Alaska) | 78% | 80% |
+| Party size | Bookings for more than 6 people fail, though the real limit is 8 | 39% | 51% |
 
 ::figure{name="scores-chart"}
 

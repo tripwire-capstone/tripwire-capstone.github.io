@@ -8,6 +8,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 import installImage from '../../assets/cli-preview/installing_commands.png';
 import initImage from '../../assets/cli-preview/tripwire_init.png';
 import deployImage from '../../assets/cli-preview/tripwire_deploy.png';
+import destroyImage from '../../assets/cli-preview/tripwire_destroy.png';
 import homeImage from '../../assets/dashboard-preview/tripwire_homepage.png';
 import signalsImage from '../../assets/dashboard-preview/tripwire_all_signals.png';
 import signalImage from '../../assets/dashboard-preview/tripwire_clusters.png';
@@ -122,26 +123,26 @@ Once Tripwire has received traces and formed Clusters, its UI provides the infor
 		{
 			image: signalsImage,
 			alt: 'Signals page listing the User Frustration Signal with its events, Clusters and runs',
-			title: 'Signals',
-			caption: 'Every Signal with its events, Clusters and runs.',
+			title: 'Signal Page',
+			caption: 'Page showing all made Signals.',
 		},
 		{
 			image: signalImage,
 			alt: 'User Frustration Signal page with Cluster chips above an events chart and a table of events',
-			title: 'User Frustration',
-			caption: "The Signal's Clusters sit above its events, each with a description, severity and trace.",
+			title: 'Signal Details Page',
+			caption: 'Page showing details of an individual Signal with its Clusters.',
 		},
 		{
 			image: tracesImage,
 			alt: 'Traces page listing user messages, agent replies and event markers',
-			title: 'Traces',
-			caption: "Each trace shows the user's message, the agent's reply and any events found in it.",
+			title: 'Traces Page',
+			caption: 'Page showing an overview of the traces.',
 		},
 		{
 			image: membersImage,
 			alt: 'Members page listing the workspace owner',
-			title: 'Members',
-			caption: 'People in the workspace and their roles.',
+			title: 'Members Page',
+			caption: "Page showing who has access to the workspace and each person's role. Teammates are invited from here, so the whole team can see the same Signals and traces.",
 		},
 	]}
 />
@@ -478,6 +479,12 @@ Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL
 			alt: 'Terminal output of tripwire deploy showing the cost estimate and grouped progress',
 			title: 'tripwire deploy',
 			caption: 'tripwire deploy shows the cost and time up front, then builds everything in grouped steps.',
+		},
+		{
+			image: destroyImage,
+			alt: 'Terminal output of tripwire destroy listing what it deletes, asking to type delete, then removing each part',
+			title: 'tripwire destroy',
+			caption: "tripwire destroy removes all of Tripwire from the team's AWS account.",
 		},
 	]}
 />

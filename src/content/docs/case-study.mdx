@@ -19,7 +19,7 @@ import membersImage from '../../assets/dashboard-preview/tripwire_members.png';
 
 Tripwire analyzes each incoming trace: one user message, the LLM and tool calls the LLM application makes, and its reply. As traces come in, Tripwire surfaces silent failures, such as the LLM application ignoring the rules in its system prompt, confidently giving wrong answers, making the wrong tool call, or otherwise leaving the user frustrated.
 
-A list of flagged traces can still overwhelm small teams, given the volume of traces LLM applications produce. Tripwire takes the next step and cuts down that review work by grouping similar failures into clusters. Instead of 200 flagged traces, for example, the team sees a handful of distinct problems with how often each one is happening. Tripwire uses a UI, Slack alert system, and an MCP server to alert the developer of these silent failures. The Tripwire CLI walks a team through a short setup and deploys everything into their own AWS account, so their traces are stored on infrastructure they control.
+A list of flagged traces can still overwhelm small teams, given the volume of traces LLM applications produce. Tripwire takes the next step and cuts down that review work by grouping similar failures into Clusters. Instead of 200 flagged traces, for example, the team sees a handful of distinct problems with how often each one is happening. Tripwire uses a UI, Slack alert system, and an MCP server to alert the developer of these silent failures. The Tripwire CLI walks a team through a short setup and deploys everything into their own AWS account, so their traces are stored on infrastructure they control.
 
 ## Background
 
@@ -64,7 +64,7 @@ The cells follow what this page says elsewhere. Check each one against the vendo
 
 ### Open Source Solutions
 
-Laminar is an open-source tracing platform for both chat-based LLM applications and AI agents. Its Signals feature lets a team describe a problem in plain language. Laminar then checks every trace for it, groups the matching events and sends Slack or email alerts. Laminar is open core, however: the self-hosted open-source version leaves out Signals, event clusters and Slack alerts.
+Laminar is an open-source tracing platform for both chat-based LLM applications and AI agents. Its Signals feature lets a team describe a problem in plain language. Laminar then checks every trace for it, groups the matching events and sends Slack or email alerts. Laminar is open core, however: the self-hosted open-source version leaves out Signals, event Clusters and Slack alerts.
 
 ### Managed Services
 
@@ -88,11 +88,11 @@ Self-hosting has its own costs. The team runs the AWS infrastructure and is resp
 
 ### From Signals to Clusters
 
-Tripwire borrows two terms from Laminar and Raindrop. A signal ([Laminar](https://laminar.sh/docs/signals/introduction), [Raindrop](https://www.raindrop.ai/docs/platform/signals)) is a failure definition written by the developer in plain language. An LLM evaluates every trace against each signal. A cluster ([Laminar](https://laminar.sh/docs/signals/clusters)) is a group of similar flagged traces within one signal.
+Tripwire borrows two terms from Laminar and Raindrop. A Signal ([Laminar](https://laminar.sh/docs/signals/introduction), [Raindrop](https://www.raindrop.ai/docs/platform/signals)) is a failure definition written by the developer in plain language. An LLM evaluates every trace against each Signal. A Cluster ([Laminar](https://laminar.sh/docs/signals/clusters)) is a group of similar flagged traces within one Signal.
 
 A developer begins by writing a Signal, which runs on each new trace. For example, a team could create a "User Friction" Signal from Tripwire's built-in Friction Detector template, which gives the instruction "Analyze this session for signs of user frustration or friction. Look for confusion, repeated attempts, or poor user experience." As traces come in, an LLM judge reads each one against this instruction and records each failure it finds in that trace as one or more events, with each event holding a short description, a severity level, and the offending parts of the trace.
 
-Events alone are enough to surface silent failures, but a busy LLM application can still produce more than a team can sift through. Tripwire addresses this issue by grouping similar events into clusters. Each cluster gets a name that reflects its events, and a count of the events and conversations it covers. Teams are then able to see a short list of distinct problems and how often each one happens.
+Events alone are enough to surface silent failures, but a busy LLM application can still produce more than a team can sift through. Tripwire addresses this issue by grouping similar events into Clusters. Each Cluster gets a name that reflects its events, and a count of the events and conversations it covers. Teams are then able to see a short list of distinct problems and how often each one happens.
 
 ### Getting Started
 
@@ -100,7 +100,7 @@ A team sets up Tripwire by deploying it to their AWS account and adding our SDK 
 
 ### A Closed Loop
 
-Once Tripwire has received traces and formed clusters, its UI provides the information needed for a team to begin addressing the surfaced silent failures. Tripwire also uses webhooks through Slack to alert the team when a critical failure first appears in a cluster or when a new cluster forms. These alerts come with information such as the cluster's name, the number of events in the cluster, and how many conversations the cluster covers.
+Once Tripwire has received traces and formed Clusters, its UI provides the information needed for a team to begin addressing the surfaced silent failures. Tripwire also uses webhooks through Slack to alert the team when a critical failure first appears in a Cluster or when a new Cluster forms. These alerts come with information such as the Cluster's name, the number of events in the Cluster, and how many conversations the Cluster covers.
 
 <ImageCarousel
 	label="Following a failure through the Tripwire dashboard"
@@ -108,20 +108,20 @@ Once Tripwire has received traces and formed clusters, its UI provides the infor
 	slides={[
 		{
 			image: homeImage,
-			alt: 'Tripwire home page with problem events by signal, top problem clusters, cost by signal and charts over time',
+			alt: 'Tripwire home page with problem events by Signal, top problem Clusters, cost by Signal and charts over time',
 			title: 'Homepage',
 		},
 		{
 			image: signalsImage,
-			alt: 'Signals page listing the User Frustration signal with its events, clusters and runs',
+			alt: 'Signals page listing the User Frustration Signal with its events, Clusters and runs',
 			title: 'Signals',
-			caption: 'Every signal with its events, clusters and runs.',
+			caption: 'Every Signal with its events, Clusters and runs.',
 		},
 		{
 			image: signalImage,
-			alt: 'User Frustration signal page with cluster chips above an events chart and a table of events',
+			alt: 'User Frustration Signal page with Cluster chips above an events chart and a table of events',
 			title: 'User Frustration',
-			caption: "The signal's clusters sit above its events, each with a description, severity and trace.",
+			caption: "The Signal's Clusters sit above its events, each with a description, severity and trace.",
 		},
 		{
 			image: tracesImage,
@@ -138,7 +138,7 @@ Once Tripwire has received traces and formed clusters, its UI provides the infor
 	]}
 />
 
-Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates on clusters and suggestions for codebase fixes. The server gives the developer's agent the biggest clusters and each cluster's failing traces when the developer asks. The agent then follows Tripwire's investigation skill, installed by the same setup command, to find the code responsible. It proposes the smallest fix but implements no changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted cluster stopped growing, and whether the change caused a regression with other clusters growing or new ones forming.
+Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates on Clusters and suggestions for codebase fixes. The server gives the developer's agent the biggest Clusters and each Cluster's failing traces when the developer asks. The agent then follows Tripwire's investigation skill, installed by the same setup command, to find the code responsible. It proposes the smallest fix but implements no changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted Cluster stopped growing, and whether the change caused a regression with other Clusters growing or new ones forming.
 
 ::figure{name="closed-loop"}
 
@@ -182,9 +182,9 @@ Each trace must sit for 15 seconds after it ends before the poller takes it. The
 
 Rather than copying traces, Tripwire leaves them in Laminar. The poller saves a short record of each trace to the database. The full steps stay in Laminar. The advantage is that Tripwire's database uses less storage since the trace data is not fully duplicated. The downside is that the runner must fetch the trace's steps from Laminar each time it judges a trace. This means that Tripwire is dependent on Laminar's performance. If Laminar is slow or down, the judging can be delayed.
 
-Once a trace is saved, the poller gathers all active signals along with their respective filters. Next, it checks to see whether a given trace passes a signal's filters. Finally, if a trace passes, then it adds a run to the database. The runner picks up those runs later.
+Once a trace is saved, the poller gathers all active Signals along with their respective filters. Next, it checks to see whether a given trace passes a Signal's filters. Finally, if a trace passes, then it adds a run to the database. The runner picks up those runs later.
 
-Filters are only checked once, when a trace first arrives. At that point, the poller decides which signals will judge a trace, and that decision never changes. This enables Tripwire to avoid unneeded LLM calls. However, this prevents old traces from being judged by new or edited signals, since Tripwire has no backfill feature.
+Filters are only checked once, when a trace first arrives. At that point, the poller decides which Signals will judge a trace, and that decision never changes. This enables Tripwire to avoid unneeded LLM calls. However, this prevents old traces from being judged by new or edited Signals, since Tripwire has no backfill feature.
 
 ::::tradeoffs
 :::tradeoff[Poll Laminar instead of being notified]{words="60" from="The poller is a background"}
@@ -205,10 +205,10 @@ Filters are only checked once, when a trace first arrives. At that point, the po
 **We give up:** the runner fetches the steps from Laminar for every run, so a slow or down Laminar delays judging.
 :::
 
-:::tradeoff[Check signal filters once, when a trace arrives]{words="45" from="Filters are only checked once"}
-**We get:** no LLM calls for traces that no signal wants.
+:::tradeoff[Check Signal filters once, when a trace arrives]{words="45" from="Filters are only checked once"}
+**We get:** no LLM calls for traces that no Signal wants.
 
-**We give up:** no backfill: a new or edited signal never judges older traces.
+**We give up:** no backfill: a new or edited Signal never judges older traces.
 :::
 ::::
 
@@ -216,7 +216,7 @@ Filters are only checked once, when a trace first arrives. At that point, the po
 
 The runner is a background service that judges traces. It works on up to four runs at once. This is possible since each of its four threads can take one run from the database. When a thread takes a run, the run is locked so no other thread can grab it.
 
-The runner evaluates a trace in three main parts. First, it fetches the trace's steps from Laminar and collects up to five earlier exchanges from the same conversation. It then asks an LLM judge whether the trace shows the problem described by the signal's instructions. Finally, the runner saves the judge's findings to the database, and each of them becomes an event.
+The runner evaluates a trace in three main parts. First, it fetches the trace's steps from Laminar and collects up to five earlier exchanges from the same conversation. It then asks an LLM judge whether the trace shows the problem described by the Signal's instructions. Finally, the runner saves the judge's findings to the database, and each of them becomes an event.
 
 ::figure{name="runner"}
 
@@ -252,13 +252,13 @@ Each run gets three tries. After each failure, the runner waits a little longer 
 
 ### Clusterer
 
-As the runner produces new events, the clusterer uses a fast, low-cost model<sup><a href="#note-clusterer-models" id="ref-clusterer-models">1</a></sup> to summarize each event and why the Signal generated it. It then groups events whose summaries are similar enough to form clusters of related events. Whenever a new cluster forms, the notifier reports the cluster in Slack. The clusterer also uses the database as a queue, and up to 50 new summaries are generated with every 10-second pass. If any step fails during a pass, it runs again on the next pass.
+As the runner produces new events, the clusterer uses a fast, low-cost model<sup><a href="#note-clusterer-models" id="ref-clusterer-models">1</a></sup> to summarize each event and why the Signal generated it. It then groups events whose summaries are similar enough to form Clusters of related events. Whenever a new Cluster forms, the notifier reports the Cluster in Slack. The clusterer also uses the database as a queue, and up to 50 new summaries are generated with every 10-second pass. If any step fails during a pass, it runs again on the next pass.
 
 **Preparing events**
 
-[Laminar's documentation](https://laminar.sh/docs/signals/clusters) describes a cluster as "a group of signal events whose summaries are semantically similar," and we take the same approach. To do that, a vector embedding is calculated for each new summary. An embedding is a numerical representation of a piece of text and that numerical representation (1,536 numbers per summary) carries the text's meaning. Calculating the distance between two embeddings gives a good idea of how semantically similar they are.
+[Laminar's documentation](https://laminar.sh/docs/signals/clusters) describes a Cluster as "a group of signal events whose summaries are semantically similar," and we take the same approach. To do that, a vector embedding is calculated for each new summary. An embedding is a numerical representation of a piece of text and that numerical representation (1,536 numbers per summary) carries the text's meaning. Calculating the distance between two embeddings gives a good idea of how semantically similar they are.
 
-By embedding summaries instead of the judge's findings, the summary text is general enough that events with the same cause end up close together. The summarizer's system prompt directs the LLM to lead with what went wrong and to leave out names, IDs, amounts and dates, so that clusters don't form around them. It also has the LLM list the specifics involved (items, places, tools, errors) separately, but doesn't include them in the embedding; the list is only used by the namer later. The goal is to only use those details in the name if most events in the cluster share them.<sup><a href="#note-namer-rule" id="ref-namer-rule">2</a></sup>
+By embedding summaries instead of the judge's findings, the summary text is general enough that events with the same cause end up close together. The summarizer's system prompt directs the LLM to lead with what went wrong and to leave out names, IDs, amounts and dates, so that Clusters don't form around them. It also has the LLM list the specifics involved (items, places, tools, errors) separately, but doesn't include them in the embedding; the list is only used by the namer later. The goal is to only use those details in the name if most events in the Cluster share them.<sup><a href="#note-namer-rule" id="ref-namer-rule">2</a></sup>
 
 ::figure{name="clusterer-prepare"}
 
@@ -266,20 +266,20 @@ By embedding summaries instead of the judge's findings, the summary text is gene
 
 **Grouping events**
 
-After events are embedded, the clusterer adds events to existing clusters if their vector embeddings are close enough (within 0.24 of the nearest cluster's center); otherwise the events join the pool. After this, the clusterer checks if there are 3+ semantically similar events from at least 2 different conversations in the pool, all from the last 14 days. If so, it forms a cluster. It requires multiple events across conversations because two similar events can simply be a coincidence, and a single conversation with repeated events does not indicate a pattern across users. To settle on the 0.24 threshold distance, we tested thresholds from 0.18 to 0.30 on our synthetic benchmark (see [How Do We Know It Works?](#how-do-we-know-it-works)) and picked the lower end of the best-scoring range, weighing purity twice as much as completeness. This is because a cluster that mixes several problems is worse than one problem getting split into multiple clusters.
+After events are embedded, the clusterer adds events to existing Clusters if their vector embeddings are close enough (within 0.24 of the nearest Cluster's center); otherwise the events join the pool. After this, the clusterer checks if there are 3+ semantically similar events from at least 2 different conversations in the pool, all from the last 14 days. If so, it forms a Cluster. It requires multiple events across conversations because two similar events can simply be a coincidence, and a single conversation with repeated events does not indicate a pattern across users. To settle on the 0.24 threshold distance, we tested thresholds from 0.18 to 0.30 on our synthetic benchmark (see [How Do We Know It Works?](#how-do-we-know-it-works)) and picked the lower end of the best-scoring range, weighing purity twice as much as completeness. This is because a Cluster that mixes several problems is worse than one problem getting split into multiple Clusters.
 
 ::figure{name="clusterer-group"}
 
-**Figure 7:** Grouping events: join the nearest cluster, or wait in the pool.
+**Figure 7:** Grouping events: join the nearest Cluster, or wait in the pool.
 
-Tripwire adds incoming events to existing clusters first instead of re-clustering every pass to keep clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-do-we-know-it-works), the wrong-date bug was split almost evenly across two Issues clusters, formed two minutes apart:
+Tripwire adds incoming events to existing Clusters first instead of re-clustering every pass to keep Clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two Clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-do-we-know-it-works), the wrong-date bug was split almost evenly across two Issues Clusters, formed two minutes apart:
 
 * "Booking Confirmations Contradict Returned Reservation Dates" (12 events)
 * "Campsite Booking Dates Reported One Day Early" (10 events)
 
-Whenever a new cluster forms, the clusterer makes another LLM call, this time to a stronger model, to give the cluster a name. We found that a cheaper model invented details that didn't match the cluster's events. Renaming a cluster whenever it doubles in size allows the cluster's name to be reassessed more frequently while it's still small and newly added events have a greater impact on the cluster's center. Since we use a stronger LLM to name clusters and the meaning of clusters becomes increasingly stable over time, reassessing cluster names every time an event is added would be impractical and wasteful.
+Whenever a new Cluster forms, the clusterer makes another LLM call, this time to a stronger model, to give the Cluster a name. We found that a cheaper model invented details that didn't match the Cluster's events. Renaming a Cluster whenever it doubles in size allows the Cluster's name to be reassessed more frequently while it's still small and newly added events have a greater impact on the Cluster's center. Since we use a stronger LLM to name Clusters and the meaning of Clusters becomes increasingly stable over time, reassessing Cluster names every time an event is added would be impractical and wasteful.
 
-The clusterer's [main limitations](#future-work) are that clusters never merge and that clusters can form around specific items. The summarizer is allowed to include specific item names, since sometimes a specific item or product, for example, is related to the root cause of an issue, even though this splits one problem into several clusters when the item isn't the cause. The test runs on [τ-bench retail traffic](#how-do-we-know-it-works) produced about 25 clusters per run for Intent, a Signal that records what the user was trying to do, compared to Laminar's 7.5, and most of their names mentioned a specific product.
+The clusterer's [main limitations](#future-work) are that Clusters never merge and that Clusters can form around specific items. The summarizer is allowed to include specific item names, since sometimes a specific item or product, for example, is related to the root cause of an issue, even though this splits one problem into several Clusters when the item isn't the cause. The test runs on [τ-bench retail traffic](#how-do-we-know-it-works) produced about 25 Clusters per run for Intent, a Signal that records what the user was trying to do, compared to Laminar's 7.5, and most of their names mentioned a specific product.
 
 :::limitation[What the clusterer can't do yet]{words="60"}
 - Clusters never merge, even when two describe the same problem.
@@ -294,44 +294,44 @@ The clusterer's [main limitations](#future-work) are that clusters never merge a
 :::
 
 :::tradeoff[Set the threshold at 0.24, favoring purity]{words="60" from="After events are embedded, the"}
-**We get:** clusters that rarely mix different problems.
+**We get:** Clusters that rarely mix different problems.
 
-**We give up:** one problem is more often split across several clusters.
+**We give up:** one problem is more often split across several Clusters.
 :::
 
-:::tradeoff[Add events to existing clusters instead of re-clustering]{words="70" from="Tripwire adds incoming events to"}
-**We get:** stable clusters: one a developer is investigating is still there the next time they look.
+:::tradeoff[Add events to existing Clusters instead of re-clustering]{words="70" from="Tripwire adds incoming events to"}
+**We get:** stable Clusters: one a developer is investigating is still there the next time they look.
 
-**We give up:** two clusters with the same issue never merge; they grow side by side.
+**We give up:** two Clusters with the same issue never merge; they grow side by side.
 :::
 
-:::tradeoff[A stronger model names clusters, only when they form or double]{words="105" from="Whenever a new cluster forms"}
-**We get:** names that match the cluster's events; a cheaper model invented details that didn't.
+:::tradeoff[A stronger model names Clusters, only when they form or double]{words="105" from="Whenever a new Cluster forms"}
+**We get:** names that match the Cluster's events; a cheaper model invented details that didn't.
 
-**We give up:** a costlier call for each name, and a growing cluster is renamed less and less often.
+**We give up:** a costlier call for each name, and a growing Cluster is renamed less and less often.
 :::
 ::::
 
 **Notes**
 
-1. <span id="note-clusterer-models"></span>Summaries use OpenAI's gpt-6-luna, embeddings use text-embedding-3-small (1,536 dimensions), and cluster names use gpt-6.1-sol. <a href="#ref-clusterer-models" aria-label="Back to text">↩</a>
-2. <span id="note-namer-rule"></span>The namer is shown the summaries and details of the members closest to the cluster's center (plus the farthest members, for larger clusters). It mentions a specific item, place, tool or error only if more than half of those members involve it. <a href="#ref-namer-rule" aria-label="Back to text">↩</a>
+1. <span id="note-clusterer-models"></span>Summaries use OpenAI's gpt-6-luna, embeddings use text-embedding-3-small (1,536 dimensions), and Cluster names use gpt-6.1-sol. <a href="#ref-clusterer-models" aria-label="Back to text">↩</a>
+2. <span id="note-namer-rule"></span>The namer is shown the summaries and details of the members closest to the Cluster's center (plus the farthest members, for larger Clusters). It mentions a specific item, place, tool or error only if more than half of those members involve it. <a href="#ref-namer-rule" aria-label="Back to text">↩</a>
 
 ### Notifier
 
-The notifier is a background service that sends Slack alerts. Every 15 seconds, it checks the database for new clusters and new critical events. Each new cluster triggers an alert. However, a critical event only triggers one if it's the first in its cluster. Any later critical events in that cluster are skipped as repeats. For example, a critical event might join a "Wrong booking date" cluster at 9:00. Since it's the first one, Slack gets an alert. If two more critical events join the same cluster at 9:05 and 9:20, neither one triggers an alert.
+The notifier is a background service that sends Slack alerts. Every 15 seconds, it checks the database for new Clusters and new critical events. Each new Cluster triggers an alert. However, a critical event only triggers one if it's the first in its Cluster. Any later critical events in that Cluster are skipped as repeats. For example, a critical event might join a "Wrong booking date" Cluster at 9:00. Since it's the first one, Slack gets an alert. If two more critical events join the same Cluster at 9:05 and 9:20, neither one triggers an alert.
 
 ::figure{name="notifier"}
 
-**Figure 8:** The notifier: which clusters and critical events trigger a Slack alert.
+**Figure 8:** The notifier: which Clusters and critical events trigger a Slack alert.
 
 Skipping repeats keeps Slack from filling up with alerts about the same problem. As a result, important alerts are less likely to get missed. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 
-To spot a repeat, the notifier first needs to know which cluster the event belongs to. So, it waits up to 60 seconds for the clusterer to decide. Because of this, a critical alert can take up to a minute longer to reach Slack.
+To spot a repeat, the notifier first needs to know which Cluster the event belongs to. So, it waits up to 60 seconds for the clusterer to decide. Because of this, a critical alert can take up to a minute longer to reach Slack.
 
 When something goes wrong, the notifier would rather send an extra alert than miss one. Sometimes, an alert fails to send, such as when Slack is down. In that case, the notifier tries again a few times over about 40 minutes. If every try fails, the alert is counted as missed. Once Slack is back, the notifier posts a note saying how many alerts were missed.
 
-The notifier might also crash while sending an alert. If so, it can't tell whether Slack received it. To be safe, it sends the alert again after it restarts. As a result, an alert can occasionally arrive twice. This was deemed to be acceptable because missing a critical alert is worse than getting a duplicate. Similarly, the clusterer may get stuck. In that case, the notifier sends the alert anyway once the 60 seconds are up. However, without knowing the cluster, that alert may be a repeat.
+The notifier might also crash while sending an alert. If so, it can't tell whether Slack received it. To be safe, it sends the alert again after it restarts. As a result, an alert can occasionally arrive twice. This was deemed to be acceptable because missing a critical alert is worse than getting a duplicate. Similarly, the clusterer may get stuck. In that case, the notifier sends the alert anyway once the 60 seconds are up. However, without knowing the Cluster, that alert may be a repeat.
 
 ::::tradeoffs
 :::tradeoff[Skip repeat critical alerts]{words="55" from="Skipping repeats keeps Slack from"}
@@ -340,7 +340,7 @@ The notifier might also crash while sending an alert. If so, it can't tell wheth
 **We give up:** Slack doesn't show a problem that keeps happening or grows; the dashboard and the MCP server do.
 :::
 
-:::tradeoff[Wait up to 60 seconds for the cluster]{words="45" from="To spot a repeat, the"}
+:::tradeoff[Wait up to 60 seconds for the Cluster]{words="45" from="To spot a repeat, the"}
 **We get:** a critical event can be recognized as a repeat before it is sent.
 
 **We give up:** a critical alert can reach Slack up to a minute later.
@@ -437,19 +437,19 @@ A standalone LLM-monitoring product has to run on infrastructure it doesn't cont
 
 ### How Do We Know It Works?
 
-We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive *(not written yet)*.
+We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and Clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and Cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive *(not written yet)*.
 
 ::figure{name="benchmark"}
 
 **Figure 10:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
 
-The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's clusters matched the planted bugs. Matching can go wrong in two ways: (1) a cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all cluster, completeness is always perfect. With a few small clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
+The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's Clusters matched the planted bugs. Matching can go wrong in two ways: (1) a Cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my Cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my Cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all Cluster, completeness is always perfect. With a few small Clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
 ::figure{name="purity-completeness"}
 
-**Figure 11:** Purity and completeness: the two ways clusters can fail to match the planted bugs.
+**Figure 11:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
 
-Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 2). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues signal, see Figure 12), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 13).
+Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 2). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a Cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues Signal, see Figure 12), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 13).
 
 :::keynumbers{words="40"}
 - **About equal** share of planted-bug turns flagged by each system
@@ -472,9 +472,9 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 ::figure{name="bug-turns"}
 
-**Figure 13:** Where the bug turns go, for the Issues signal.
+**Figure 13:** Where the bug turns go, for the Issues Signal.
 
-While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
+While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 
 These results have some known limitations. They're based on one simulated LLM application with four planted bugs, not real user traffic. Additionally, the synthetic traffic we generated had an unrealistically high failure rate compared with chat-based LLM applications in production. Finally, Tripwire flagged more of the turns with no planted bug as Issues (37% vs 29%). Because the scores only count turns with a planted bug, these extra flags didn't lower Tripwire's scores.
 
@@ -518,6 +518,6 @@ Once Tripwire is on AWS, this process of creating the first project and receivin
 This section isn't written yet. It will cover these topics:
 
 - **Expanding the MCP server:** more user-friendly outputs, such as graphs and charts, and more aids for a developer's coding agent when it investigates what Tripwire flagged.
-- **Clustering:** merging near-duplicate clusters, rebuilding clusters periodically, and letting teams choose the clusterer's models in an advanced settings area.
+- **Clustering:** merging near-duplicate Clusters, rebuilding Clusters periodically, and letting teams choose the clusterer's models in an advanced settings area.
 - **Reducing Laminar coupling:** Tripwire touches Laminar in four places. Moving all trace reads into the poller would cut that to two.
 :::

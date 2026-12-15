@@ -277,6 +277,34 @@ const FIGS = (() => {
     return D.svg();
   }
 
+  // The four terms the page relies on, one row each, with the wrong-date booking as the example.
+  function terms(k, m) {
+    const D = surface(k, m, 640, 420, 'The four terms: a Signal is a failure to look for, written in plain language; each Signal is checked against every new trace; a trace can have zero or more events, each one failure found in it; similar events within one Signal form a Cluster with a name and counts.');
+    const { c, st } = D;
+    const rows = [
+      ['Signal', 'core', ['A failure to look for, written', 'in plain language by the developer.'], ['“Issues”', 'Spot errors, loops and', 'wrong tool usage']],
+      ['Trace', 'traces', ['One recorded interaction with your', 'LLM app: messages, replies, tool calls.'], ['A booking chat', 'asks for July 16; the tool', 'saves July 17']],
+      ['Event', 'events', ['One failure the judge found in a', 'trace: description, severity, evidence.'], ['Wrong date · warning', 'booking result says 07-17,', 'the reply says July 16']],
+      ['Cluster', 'clusters', ['Similar events within one Signal,', 'with a name and counts.'], ['Requested Dates Reported', 'Instead of Confirmed Bookings', '3 events · 3 conversations']],
+    ];
+    const links = [['checked against every new trace', null], ['0 or more events per trace', 'events'], ['similar events, same Signal', 'clusters']];
+    D.t(80, 22, 'Term', { size: 11.5, weight: 600, fill: c.dim });
+    D.t(160, 22, 'What it is', { anchor: 'start', size: 11.5, weight: 600, fill: c.dim });
+    D.t(420, 22, 'Example', { anchor: 'start', size: 11.5, weight: 600, fill: c.dim });
+    rows.forEach(([term, hue, def, ex], i) => {
+      const y = 36 + i * 98;
+      if (i < 3) {
+        D.edge([[80, y + 64], [80, y + 98]], { flow: links[i][1] });
+        D.label(92, y + 85, links[i][0], { anchor: 'start', small: true, flow: links[i][1] });
+      }
+      D.box(20, y, 120, 64, 'tw', term, null, { size: 15, hue });
+      def.forEach((l, j) => D.t(160, y + 28 + j * 18, l, { anchor: 'start', size: 12 }));
+      D.rect(420, y, 200, 64, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.2, r: 8 });
+      ex.forEach((l, j) => D.t(434, y + 20 + j * 18, l, { anchor: 'start', size: j ? 11.5 : 12, weight: j ? 400 : 700, fill: j ? c.dim : c.text }));
+    });
+    return D.svg();
+  }
+
   function poller(k, m) {
     const D = surface(k, m, 640, 344, 'Every 10 seconds the poller reads finished traces from trace ingestion, checks which Signals’ filters each trace passes, and saves the trace and one pending run per matching Signal to the database. The runner picks the runs up later.');
     D.edge([[320, 54], [320, 112]], { flow: 'traces' });
@@ -775,7 +803,7 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, poller, runner, prepare, group, notifier, aws, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, terms, poller, runner, prepare, group, notifier, aws, bench, purity, bugChart, scoresChart, table1, loop };
 })();
 
 FIGS.startLoops();

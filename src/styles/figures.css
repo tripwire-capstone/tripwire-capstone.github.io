@@ -69,3 +69,10 @@
 .sl-markdown-content table:has(.tw-us) :is(th, td) { padding-inline: 0.6rem; }
 .sl-markdown-content table:has(.tw-us) :is(th, td):first-child { padding-inline-start: 0; }
 .sl-markdown-content table:has(.tw-us) :is(th, td):last-child { padding-inline-end: 0; }
+
+/* Captions (Figure N / Table N, below their figure or table): smaller and quieter than the text, close to what
+   they describe, with more room after them, so stacked figures and tables read as separate units. */
+.sl-markdown-content .tw-caption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); margin-top: 0.6rem; }
+.sl-markdown-content .tw-caption + * { margin-top: 2.5rem; }
+.sl-markdown-content * + .tw-fig { margin-top: 2.5rem; }
+.sl-markdown-content * + table:has(+ .tw-caption) { margin-top: 2rem; }

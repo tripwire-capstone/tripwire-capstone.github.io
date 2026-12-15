@@ -49,14 +49,14 @@ A team can streamline this process by automating monitoring through an LLM-as-a-
 
 Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag failing traces and group similar failures together. In our research in this area, we've found that those detection features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source, while open-core platforms such as Laminar keep these features closed-source and behind an enterprise license.
 
-**Table 1:** What each option offers, as described in this section.
-
 | | Open source | Self-hosted | Flags failures | Groups failures | Alerts | Traces stay in your account |
 | --- | --- | --- | --- | --- | --- | --- |
 | Laminar, self-hosted | Open core | :yes[Yes] | Enterprise license only | Enterprise license only | Enterprise license only | :yes[Yes] |
 | Laminar Cloud | Open core | :no[No] | :yes[Yes] | :yes[Yes] | :yes[Slack, email] | :no[No] |
 | Raindrop | :no[No] | :no[No] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :no[No] |
 | :us[Tripwire] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :yes[Slack, plus the dashboard and MCP] | :yes[Yes] |
+
+**Table 1:** What each option offers, as described in this section.
 
 :::caution[Draft]
 The cells follow what this page says elsewhere. Check each one against the vendor's docs before publishing.
@@ -461,14 +461,14 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 - **0.74 vs 0.32** completeness for Issues; purity about 0.9 for both
 :::
 
-**Table 2:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
-
 | Planted bug | What goes wrong | Tripwire | Laminar |
 | --- | --- | --- | --- |
 | Wrong date | Friday and Saturday bookings are saved one night later than requested | 100% | 100% |
 | Lookup timeout | Park details for one park time out | 99% | 99% |
 | Wrong park | A request about Glacier (Montana) returns Glacier Bay (Alaska) | 78% | 80% |
 | Party size | Bookings for more than 6 people fail, though the real limit is 8 | 39% | 51% |
+
+**Table 2:** Share of planted-bug turns flagged as Issues, averaged over 8 park-traffic runs.
 
 ::figure{name="scores-chart"}
 

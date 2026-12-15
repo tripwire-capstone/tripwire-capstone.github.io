@@ -27,11 +27,14 @@ const zoomable = (svg) => {
   return `<starlight-image-zoom-zoomable>${svg}<button aria-label="Zoom image: ${label}" class="starlight-image-zoom-control"><svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><use href="#starlight-image-zoom-icon-zoom"></use></svg></button></starlight-image-zoom-zoomable>`;
 };
 
+// Figures set on a card of their own, so they stand out from the page (.tw-fig--card in figures.css).
+const CARD_FIGURES = ['silent-failure', 'prompt-runs', 'expected-result'];
+
 function figure(name) {
   const read = (mode) => readFileSync(new URL(`${name}.${mode}.svg`, FIG_DIR), 'utf8');
   const anim = name === 'closed-loop'; // the animation has its own controls, so no zoom
   const wrap = anim ? (x) => x : zoomable;
-  return html(`<div class="tw-fig${anim ? ' tw-fig--anim' : ''}"><div class="tw-fig__light">${wrap(read('light'))}</div><div class="tw-fig__dark">${wrap(read('dark'))}</div>${anim ? CONTROLS + '<script src="/figures/loop.js" defer></script>' : ''}</div>`);
+  return html(`<div class="tw-fig${anim ? ' tw-fig--anim' : ''}${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}"><div class="tw-fig__light">${wrap(read('light'))}</div><div class="tw-fig__dark">${wrap(read('dark'))}</div>${anim ? CONTROLS + '<script src="/figures/loop.js" defer></script>' : ''}</div>`);
 }
 
 const textOf = (node) => (node.children || []).map((c) => (c.type === 'text' ? c.value : textOf(c))).join('');

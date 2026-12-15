@@ -243,7 +243,7 @@ const FIGS = (() => {
 
   // ======================= 2. Existing figures =======================
   function silentFailure(k, m) {
-    const D = surface(k, m, 640, 404, 'A visitor asks a park booking assistant to book a campsite at Yellowstone for Friday night, July 16, 2027. The assistant says it is booked for July 16. The booking tool’s result shows July 17. Monitoring sees a successful request, normal latency and an empty error log.');
+    const D = surface(k, m, 640, 404, 'A visitor asks a park booking assistant to book a campsite at Yellowstone for Friday night, July 16, 2027. The assistant says it is booked for July 16. The booking tool’s result shows July 17. Traditional monitoring sees a successful request, normal latency and an empty error log.');
     const { c, st } = D;
     const head = (x, y, s) => D.t(x, y, s, { anchor: 'start', size: 12.5, weight: 600, fill: c.dim });
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
@@ -277,8 +277,55 @@ const FIGS = (() => {
     t(366, 254, 'The booking was saved for', { fill: c.dim });
     t(366, 272, 'the next night.', { fill: c.dim });
     D.raw(`<line x1="20" y1="312" x2="620" y2="312" stroke="${c.outLine}" stroke-width="1.2"/>`);
-    head(20, 340, 'What monitoring sees');
+    head(20, 340, 'What traditional monitoring sees');
     ['✓ request succeeded', '✓ normal latency', '✓ empty error log'].forEach((l, i) => D.pill(110 + i * 210, 372, l, { w: 170, h: 28, size: 12, fill: c.bg }));
+    return D.svg();
+  }
+
+  // One prompt sent three times: one run books the campsite, one asks a question, and one books the wrong date.
+  function promptRuns(k, m) {
+    const D = surface(k, m, 640, 308, 'The same prompt, asking to book a campsite at Yellowstone for Friday, July 16, is sent to an LLM application three times. Run 1 books the right date, July 16. Run 2 asks how many people will be camping. Run 3 books the wrong date, July 17.');
+    const { c, st } = D;
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const runs = [
+      { lines: ['You’re all set! Your campsite is booked', ['for ', 'Friday, July 16', '.']] },
+      { lines: ['Happy to help with your Yellowstone trip!', ['', 'How many people', ' will be camping?']] },
+      { lines: ['Great news, your Yellowstone campsite', ['is confirmed for ', 'Saturday, July 17', '.']] },
+    ];
+    const cardX = 310, cardW = 310, cardH = 80, cardY = (index) => 20 + index * 94, midY = cardY(1) + cardH / 2;
+    runs.forEach((run, index) => {
+      const y = cardY(index) + cardH / 2;
+      D.edge(index === 1 ? [[222, y], [cardX - 4, y]] : [[222, midY], [262, midY], [262, y], [cardX - 4, y]]);
+    });
+    D.rect(20, midY - 40, 202, 80, { fill: c.bubble, r: 12 });
+    ['Can you book a campsite', 'at Yellowstone for Friday,', 'July 16?'].forEach((line, index) => t(34, midY - 14 + index * 18, line, { fill: c.bubbleText }));
+    runs.forEach(({ lines: [first, [before, bold, after]] }, index) => {
+      const y = cardY(index);
+      D.rect(cardX, y, cardW, cardH, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
+      t(cardX + 16, y + 22, `Run ${index + 1}`, { size: 11.5, weight: 600, fill: c.dim });
+      t(cardX + 16, y + 44, first);
+      t(cardX + 16, y + 62, `${D.span(before)}${D.span(bold, { weight: 700 })}${D.span(after)}`, { raw: true });
+    });
+    return D.svg();
+  }
+
+  // A function that returns an LLM's reply returns different text on each call, so a test can't name one expected result.
+  function expectedResult(k, m) {
+    const D = surface(k, m, 640, 186, 'A function, book_night, with its body blurred out, returns an LLM’s output. A test of the function compares its result to a question mark, with a note that the wording varies each call.');
+    const { c, st } = D;
+    const codeX = 20, codeY = 20, codeW = 270, codeH = 146, testX = 350, testW = 270, testH = 52, middleY = codeY + codeH / 2;
+    const code = (x, y, line, o = {}) => D.t(x, y, line, { anchor: 'start', size: 12.5, mono: true, ...o });
+    D.edge([[codeX + codeW, middleY], [testX - 4, middleY]]);
+    D.rect(codeX, codeY, codeW, codeH, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
+    code(codeX + 18, codeY + 30, 'def book_night():', { weight: 700 });
+    // The id follows the g<number>-<word> pattern, so build.mjs makes it unique per figure and mode.
+    D.raw('<filter id="g0-blur" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter><g filter="url(#g0-blur)">');
+    ['prompt = build_prompt()', 'tools = [find_site]', 'ask_llm(prompt, tools)'].forEach((line, index) => code(codeX + 48, codeY + 54 + index * 20, line, { fill: c.dim }));
+    D.raw('</g>');
+    code(codeX + 48, codeY + 122, 'return llm_output', { weight: 700 });
+    D.rect(testX, middleY - testH / 2, testW, testH, { fill: c.bubble, r: 12 });
+    D.t(testX + testW / 2, middleY + 4.5, 'assert book_night() == ?', { size: 12.5, mono: true, fill: c.bubbleText });
+    D.t(testX + testW / 2, middleY + testH / 2 + 22, '# wording varies each call', { size: 11.5, mono: true, fill: c.dim });
     return D.svg();
   }
 
@@ -839,5 +886,5 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, terms, poller, runner, prepare, group, notifier, aws, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, promptRuns, expectedResult, terms, poller, runner, prepare, group, notifier, aws, bench, purity, bugChart, scoresChart, table1, loop };
 })();

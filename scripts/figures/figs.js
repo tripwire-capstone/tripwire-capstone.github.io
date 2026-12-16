@@ -1012,42 +1012,63 @@ const FIGS = (() => {
   // Dots: [step, arc, slot, delay within the step, color index]. Step i (0-based) starts at i * STEP_LEN.
   const MOVES = [[1, 0, 0, 0, 0], [2, 1, 0, 0, 1], [3, 2, 0, 0, 2], [4, 3, 0, 0, 3], [5, 4, 0, 0, 4], [6, 5, 0, 0, 5], [6, 0, 1, 1.4, 0]];
   const TRAVEL = 1.1;
-  const ctl = { time: 0, playing: true, last: null, raf: 0 };
-  function draw(t) {
+  // playing: what the reader chose (Play/Pause). onScreen: whether the figure is in view. Frames are drawn
+  // only while both hold, so the animation costs nothing while the reader is elsewhere on the page.
+  const ctl = { time: 0, playing: true, onScreen: false, last: null, raf: 0 };
+  const themeMode = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  // Writes an attribute or text only when it changes: every write makes the browser restyle (and, for
+  // text, re-lay out) the page, so writing the same value 60 times a second kept it busy all the time.
+  const setAttr = (el, name, v) => { v = String(v); if (el.getAttribute(name) !== v) el.setAttribute(name, v); };
+  const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+  // The elements each copy (light, dark) of the animation changes, looked up once.
+  const parts = new Map();
+  const partsOf = (g) => {
+    if (!parts.has(g)) parts.set(g, {
+      cols: JSON.parse(g.dataset.cols),
+      steps: [...g.querySelectorAll('[data-step]')],
+      dots: [0, 1].map((d) => g.querySelector(`[data-dot="${d}"]`)),
+      halos: [0, 1].map((d) => g.querySelector(`[data-halo="${d}"]`)),
+      rings: [0, 1, 2, 3, 4, 5].map((i) => g.querySelector(`[data-ring="${i}"]`)),
+    });
+    return parts.get(g);
+  };
+  // all: draw the hidden theme's copy too (when paused or stepped, so switching theme shows the same frame).
+  function draw(t, all = true) {
     const step = Math.min(NSTEPS - 1, Math.floor(t / STEP_LEN)), local = t - step * STEP_LEN;
+    const mode = themeMode();
     for (const g of document.querySelectorAll('.loopanim')) {
-      const cols = JSON.parse(g.dataset.cols);
-      g.querySelectorAll('[data-step]').forEach((el) => {
-        const i = +el.dataset.step;
-        el.setAttribute('opacity', i === step ? Math.min(1, (local + 0.05) / 0.35).toFixed(2) : 0);
-      });
+      if (!all && !g.closest(`.tw-fig__${mode}`)) continue;
+      const { cols, steps, dots, halos, rings } = partsOf(g);
+      steps.forEach((el, i) => setAttr(el, 'opacity', i === step ? Math.min(1, (local + 0.05) / 0.35).toFixed(2) : 0));
       for (let d = 0; d < 2; d++) {
         const mv = MOVES.find((x) => x[2] === d && x[0] === step && local >= x[3] && local < x[3] + TRAVEL);
-        const dot = g.querySelector(`[data-dot="${d}"]`), halo = g.querySelector(`[data-halo="${d}"]`);
-        if (!mv) { dot.setAttribute('opacity', 0); halo.setAttribute('opacity', 0); continue; }
+        const dot = dots[d], halo = halos[d];
+        if (!mv) { setAttr(dot, 'opacity', 0); setAttr(halo, 'opacity', 0); continue; }
         const f = (local - mv[3]) / TRAVEL, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
         const p = segAt(mv[1], e);
-        for (const el of [dot, halo]) { el.setAttribute('cx', p[0].toFixed(1)); el.setAttribute('cy', p[1].toFixed(1)); el.setAttribute('fill', cols[mv[4]]); }
-        dot.setAttribute('opacity', 1); halo.setAttribute('opacity', 0.25);
+        for (const el of [dot, halo]) { setAttr(el, 'cx', p[0].toFixed(1)); setAttr(el, 'cy', p[1].toFixed(1)); setAttr(el, 'fill', cols[mv[4]]); }
+        setAttr(dot, 'opacity', 1); setAttr(halo, 'opacity', 0.25);
       }
       // the card for the current step lights up once the dot arrives (step 0: at once)
       const node = step === 6 ? 0 : step;
       const lit = step === 0 ? local : local - TRAVEL;
-      for (let i = 0; i < 6; i++) g.querySelector(`[data-ring="${i}"]`).setAttribute('opacity', i === node && lit >= 0 ? Math.max(0.35, 1 - lit / 2).toFixed(2) : 0);
+      rings.forEach((el, i) => setAttr(el, 'opacity', i === node && lit >= 0 ? Math.max(0.35, 1 - lit / 2).toFixed(2) : 0));
     }
-    for (const b of document.querySelectorAll('[data-anim-step]')) b.textContent = `Step ${step + 1} of ${NSTEPS}`;
-    for (const b of document.querySelectorAll('[data-anim="toggle"]')) b.textContent = ctl.playing ? 'Pause' : 'Play';
+    for (const b of document.querySelectorAll('[data-anim-step]')) setText(b, `Step ${step + 1} of ${NSTEPS}`);
+    for (const b of document.querySelectorAll('[data-anim="toggle"]')) setText(b, ctl.playing ? 'Pause' : 'Play');
   }
   function tick(now) {
-    if (ctl.last != null && ctl.playing) ctl.time = (ctl.time + (now - ctl.last) / 1000) % PERIOD;
+    if (ctl.last != null) ctl.time = (ctl.time + (now - ctl.last) / 1000) % PERIOD;
     ctl.last = now;
-    draw(ctl.time);
-    if (ctl.playing) ctl.raf = requestAnimationFrame(tick);
+    draw(ctl.time, false);
+    ctl.raf = requestAnimationFrame(tick);
   }
-  function play(on) {
-    ctl.playing = on; cancelAnimationFrame(ctl.raf); ctl.last = null;
-    if (on) ctl.raf = requestAnimationFrame(tick); else draw(ctl.time); // pausing keeps the frame where it is
+  // Starts or stops the frame loop to match ctl.playing and ctl.onScreen.
+  function run() {
+    cancelAnimationFrame(ctl.raf); ctl.raf = 0; ctl.last = null;
+    if (ctl.playing && ctl.onScreen) ctl.raf = requestAnimationFrame(tick); else draw(ctl.time);
   }
+  function play(on) { ctl.playing = on; run(); } // pausing keeps the frame where it is
   function stepTo(delta) {
     const cur = Math.min(NSTEPS - 1, Math.floor(ctl.time / STEP_LEN));
     const next = (cur + delta + NSTEPS) % NSTEPS;
@@ -1069,8 +1090,27 @@ const FIGS = (() => {
   function startLoops() {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) ctl.time = STEP_LEN * 0.55;
+    ctl.playing = !reduce;
     bindLoopControls();
-    play(!reduce);
+    const figs = [...document.querySelectorAll('.tw-fig--anim')];
+    if (!figs.length) return;
+    if (!('IntersectionObserver' in window)) { ctl.onScreen = true; run(); return; }
+    const seen = new Set();
+    new IntersectionObserver((es) => {
+      for (const e of es) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }
+      const on = seen.size > 0;
+      if (on !== ctl.onScreen) { ctl.onScreen = on; run(); }
+    }).observe(figs[0]);
+    // A theme switch while paused: the newly shown copy already has the same frame (draw with all = true).
+  }
+  // The "data flowing along the arrows" dashes (.flowline, a CSS animation) are paused while their
+  // figure is off screen (figures.css). Without this script they simply always run.
+  function pauseOffscreenFlows() {
+    if (!('IntersectionObserver' in window)) return;
+    const figs = [...document.querySelectorAll('.tw-fig')].filter((f) => f.querySelector('.flowline'));
+    const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('tw-fig--onscreen', e.isIntersecting); });
+    for (const f of figs) io.observe(f);
+    document.documentElement.classList.add('tw-flows-managed');
   }
   const controlsHtml = () => '<div class="loop-controls"><button type="button" data-anim="prev" aria-label="Previous step">‹ Back</button><button type="button" data-anim="toggle">Pause</button><button type="button" data-anim="next" aria-label="Next step">Next ›</button><span data-anim-step aria-live="polite">Step 1 of 7</span></div>';
 
@@ -1115,5 +1155,5 @@ const FIGS = (() => {
     }
   }
 
-  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
 })();

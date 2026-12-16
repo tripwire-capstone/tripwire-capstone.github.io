@@ -50,7 +50,7 @@ for (const [name, fn] of Object.entries(FIGURES)) {
 mkdirSync(new URL('public/figures/', root), { recursive: true });
 // loop.js holds all of figs.js, so the page can draw animation frames. Several figures load it, so it
 // runs once per page (the guard) and keeps its names to itself (the function around it).
-const players = `FIGS.STYLES[${JSON.stringify(style)}].light.bg = ${JSON.stringify(PAGE.light)};\nFIGS.STYLES[${JSON.stringify(style)}].dark.bg = ${JSON.stringify(PAGE.dark)};\nFIGS.startLoops();\nFIGS.startPlayers({ style: ${JSON.stringify(style)} });`;
+const players = `FIGS.STYLES[${JSON.stringify(style)}].light.bg = ${JSON.stringify(PAGE.light)};\nFIGS.STYLES[${JSON.stringify(style)}].dark.bg = ${JSON.stringify(PAGE.dark)};\nFIGS.startLoops();\nFIGS.pauseOffscreenFlows();\nFIGS.startPlayers({ style: ${JSON.stringify(style)} });`;
 writeFileSync(new URL('public/figures/loop.js', root), `// Built by scripts/figures/build.mjs (${style} style). Drives the closed-loop animation and the players for Figures 1 and 4.\n(() => {\nif (window.__twFigs) return;\nwindow.__twFigs = true;\n${source}\n${players}\n})();\n`);
 // Astro caches rendered Markdown by the Markdown's own text, so it wouldn't notice new SVGs.
 // Clear that cache (the dev server keeps it in .astro/, builds in node_modules/.astro/) so the next

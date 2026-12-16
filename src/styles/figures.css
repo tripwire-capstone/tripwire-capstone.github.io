@@ -11,6 +11,9 @@
 .tw-fig .flowline { animation: tw-flow 1.1s linear infinite; }
 @keyframes tw-flow { to { stroke-dashoffset: -17; } }
 @media (prefers-reduced-motion: reduce) { .tw-fig .flowline { animation: none; } }
+/* Off screen, the dashes stop: a running CSS animation makes the browser repaint its figure every frame,
+   even where nobody can see it. loop.js marks figures on screen; without it (no JS) they always run. */
+.tw-flows-managed .tw-fig:not(.tw-fig--onscreen) .flowline { animation-play-state: paused; }
 
 /* Closed-loop animation controls */
 .loop-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
@@ -56,6 +59,15 @@
 .tw-cards__grid .tw-card__title { font-size: var(--sl-text-base); }
 /* Figures sit on the page itself (their background is the page colour). */
 .tw-fig svg { border-radius: 0; }
+
+/* A figure on a card (CARD_FIGURES in src/plugins/figures.mjs). */
+.tw-fig--card {
+  padding: 0.75rem; border-radius: 12px; border: 1px solid #e0d5c5; background: #fffdf9;
+  box-shadow: 0 2px 10px rgb(60 45 25 / 8%);
+}
+:root[data-theme='dark'] .tw-fig--card { border-color: #3a3d44; background: #202227; box-shadow: 0 2px 10px rgb(0 0 0 / 30%); }
+/* The figure's own page-coloured background would show as a box inside the card. */
+.tw-fig--card .tw-fig__svg > rect:first-of-type { fill: transparent; }
 
 /* Comparison table: check marks, crosses and Tripwire's row (:yes, :no, :us in the Markdown) */
 .tw-yes { font-weight: 600; }

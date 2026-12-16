@@ -3,25 +3,25 @@ title: Case Study
 description: How we built Tripwire, from the problem it solves to the decisions behind it.
 ---
 
-import ImageCarousel from '../../components/ImageCarousel.astro';
-import { Tabs, TabItem } from '@astrojs/starlight/components';
-import installImage from '../../assets/cli-preview/installing_commands.png';
-import initImage from '../../assets/cli-preview/tripwire_init.png';
-import deployImage from '../../assets/cli-preview/tripwire_deploy.png';
-import destroyImage from '../../assets/cli-preview/tripwire_destroy.png';
-import homeImage from '../../assets/dashboard-preview/tripwire_homepage.png';
-import signalsImage from '../../assets/dashboard-preview/tripwire_all_signals.png';
-import signalImage from '../../assets/dashboard-preview/tripwire_clusters.png';
-import tracesImage from '../../assets/dashboard-preview/tripwire_trace_viewer.png';
-import membersImage from '../../assets/dashboard-preview/tripwire_members.png';
-import slackImage from '../../assets/dashboard-preview/slack_alerts.png';
-import mcpStartImage from '../../assets/mcp-preview/01_mcp.png';
-import mcpClustersImage from '../../assets/mcp-preview/02_mcp.png';
-import mcpClusterImage from '../../assets/mcp-preview/03_mcp.png';
+import ImageCarousel from "../../components/ImageCarousel.astro";
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import installImage from "../../assets/cli-preview/installing_commands.png";
+import initImage from "../../assets/cli-preview/tripwire_init.png";
+import deployImage from "../../assets/cli-preview/tripwire_deploy.png";
+import destroyImage from "../../assets/cli-preview/tripwire_destroy.png";
+import homeImage from "../../assets/dashboard-preview/tripwire_homepage.png";
+import signalsImage from "../../assets/dashboard-preview/tripwire_all_signals.png";
+import signalImage from "../../assets/dashboard-preview/tripwire_clusters.png";
+import tracesImage from "../../assets/dashboard-preview/tripwire_trace_viewer.png";
+import membersImage from "../../assets/dashboard-preview/tripwire_members.png";
+import slackImage from "../../assets/dashboard-preview/slack_alerts.png";
+import mcpStartImage from "../../assets/mcp-preview/01_mcp.png";
+import mcpClustersImage from "../../assets/mcp-preview/02_mcp.png";
+import mcpClusterImage from "../../assets/mcp-preview/03_mcp.png";
 
 ## Introduction
 
-Tripwire is an open-source, self-hosted service that **detects silent failures** in chat-based LLM applications. It analyzes incoming traces, surfaces silent failures within them, and **groups related failures** together. Tripwire uses a UI, Slack alert system, and an MCP server to alert the team of silent failures in production. The Tripwire deployment CLI guides the team in deploying Tripwire into their AWS account for easy self-hosting. 
+Tripwire is an open-source, self-hosted service that **detects silent failures** in chat-based LLM applications. It analyzes incoming traces, surfaces silent failures within them, and **groups related failures** together. Tripwire uses a UI, Slack alert system, and an MCP server to alert the team of silent failures in production. The Tripwire deployment CLI guides the team in deploying Tripwire into their AWS account for easy self-hosting.
 
 ## Background
 
@@ -65,12 +65,12 @@ Having an LLM grade each trace helps, but it flags the same underlying failure m
 
 Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag failing traces and group similar failures together. In our research in this area, we've found that those detection features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source, while open-core platforms such as Laminar keep these features closed-source and behind an enterprise license.
 
-| | Open source | Self-hosted | Flags failures | Groups failures | Alerts | Traces stay in your account |
-| --- | --- | --- | --- | --- | --- | --- |
-| Laminar, self-hosted | Open core | :yes[Yes] | Enterprise license only | Enterprise license only | Enterprise license only | :yes[Yes] |
-| Laminar Cloud | Open core | :no[No] | :yes[Yes] | :yes[Yes] | :yes[Slack, email] | :no[No] |
-| Raindrop | :no[No] | :no[No] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :no[No] |
-| :us[Tripwire] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :yes[Slack, plus the dashboard and MCP] | :yes[Yes] |
+|                      | Open source | Self-hosted | Flags failures          | Groups failures         | Alerts                                  | Traces stay in your account |
+| -------------------- | ----------- | ----------- | ----------------------- | ----------------------- | --------------------------------------- | --------------------------- |
+| Laminar, self-hosted | Open core   | :yes[Yes]   | Enterprise license only | Enterprise license only | Enterprise license only                 | :yes[Yes]                   |
+| Laminar Cloud        | Open core   | :no[No]     | :yes[Yes]               | :yes[Yes]               | :yes[Slack, email]                      | :no[No]                     |
+| Raindrop             | :no[No]     | :no[No]     | :yes[Yes]               | :yes[Yes]               | :yes[Yes]                               | :no[No]                     |
+| :us[Tripwire]        | :yes[Yes]   | :yes[Yes]   | :yes[Yes]               | :yes[Yes]               | :yes[Slack, plus the dashboard and MCP] | :yes[Yes]                   |
 
 **Table 1:** What each option offers, as described in this section.
 
@@ -115,45 +115,48 @@ A team sets up Tripwire by deploying it to their AWS account and adding our SDK 
 Once Tripwire has received traces and formed Clusters, its UI provides the information needed for a team to begin addressing the surfaced silent failures. Tripwire also uses webhooks through Slack to alert the team when a critical failure first appears in a Cluster or when a new Cluster forms. These alerts come with information such as the Cluster's name, the number of events in the Cluster, and how many conversations the Cluster covers.
 
 <ImageCarousel
-	label="Following a failure through the Tripwire dashboard"
-	frame="light"
-	slides={[
-		{
-			image: homeImage,
-			alt: 'Tripwire home page with problem events by Signal, top problem Clusters, cost by Signal and charts over time',
-			title: 'Homepage',
-		},
-		{
-			image: signalsImage,
-			alt: 'Signals page listing the User Frustration Signal with its events, Clusters and runs',
-			title: 'Signal Page',
-			caption: 'Page showing all made Signals.',
-		},
-		{
-			image: signalImage,
-			alt: 'User Frustration Signal page with Cluster chips above an events chart and a table of events',
-			title: 'Signal Details Page',
-			caption: 'Page showing details of an individual Signal with its Clusters.',
-		},
-		{
-			image: tracesImage,
-			alt: 'Traces page listing user messages, agent replies and event markers',
-			title: 'Traces Page',
-			caption: 'Page showing an overview of the traces.',
-		},
-		{
-			image: slackImage,
-			alt: 'Slack channel with critical alerts from the Issues and User Friction Signals about a request for Glacier National Park returning Glacier Bay, then a message that a new Cluster formed in User Friction',
-			title: 'Slack Alerts',
-			caption: 'Critical findings alert right away; when similar findings form a Cluster, one more message says so.',
-		},
-		{
-			image: membersImage,
-			alt: 'Members page listing the workspace owner',
-			title: 'Members Page',
-			caption: "Page showing who has access to the workspace and each person's role. Teammates are invited from here, so the whole team can see the same Signals and traces.",
-		},
-	]}
+  label="Following a failure through the Tripwire dashboard"
+  frame="light"
+  slides={[
+    {
+      image: homeImage,
+      alt: "Tripwire home page with problem events by Signal, top problem Clusters, cost by Signal and charts over time",
+      title: "Homepage",
+    },
+    {
+      image: signalsImage,
+      alt: "Signals page listing the User Frustration Signal with its events, Clusters and runs",
+      title: "Signal Page",
+      caption: "Page showing all made Signals.",
+    },
+    {
+      image: signalImage,
+      alt: "User Frustration Signal page with Cluster chips above an events chart and a table of events",
+      title: "Signal Details Page",
+      caption:
+        "Page showing details of an individual Signal with its Clusters.",
+    },
+    {
+      image: tracesImage,
+      alt: "Traces page listing user messages, agent replies and event markers",
+      title: "Traces Page",
+      caption: "Page showing an overview of the traces.",
+    },
+    {
+      image: slackImage,
+      alt: "Slack channel with critical alerts from the Issues and User Friction Signals about a request for Glacier National Park returning Glacier Bay, then a message that a new Cluster formed in User Friction",
+      title: "Slack Alerts",
+      caption:
+        "Critical findings alert right away; when similar findings form a Cluster, one more message says so.",
+    },
+    {
+      image: membersImage,
+      alt: "Members page listing the workspace owner",
+      title: "Members Page",
+      caption:
+        "Page showing who has access to the workspace and each person's role. Teammates are invited from here, so the whole team can see the same Signals and traces.",
+    },
+  ]}
 />
 
 Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates on Clusters and suggestions for codebase fixes. The server gives the developer's agent the biggest Clusters and each Cluster's failing traces when the developer asks. The agent then follows Tripwire's investigation skill, installed by the same setup command, to find the code responsible. It proposes the smallest fix but implements no changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted Cluster stopped growing, and whether the change caused a regression with other Clusters growing or new ones forming.
@@ -187,7 +190,11 @@ import { OpenAI } from "openai";
 
 tripwire.init({ instrument: { openai: OpenAI } });
 
-async function handleMessage(message: string, conversationId: string, userId: string) {
+async function handleMessage(
+  message: string,
+  conversationId: string,
+  userId: string,
+) {
   return tripwire.trace(
     {
       input: message,
@@ -233,37 +240,55 @@ Tripwire's backend runs as five services: four workers, background programs that
 
 ### Poller
 
-The poller is a background service that brings traces from Laminar into Tripwire. Since Laminar doesn't notify Tripwire when new traces arrive, the poller has to look for them itself. It periodically checks Laminar for finished traces every 10 seconds. Polling lets Tripwire integrate with Laminar as it is, without changing any of Laminar's code. It also makes the poller safe to restart. If it goes down, nothing is lost. Once it's back, it picks up from the newest trace saved in Tripwire's database.
+The poller brings traces from Laminar into Tripwire. One issue is that Laminar has no built-in way to tell Tripwire when new traces arrive. So, **the poller checks Laminar for new traces every few seconds.**
+
+::figure{name="poller-checks"}
+
+**Figure 7:** Laminar doesn't tell Tripwire about new traces. Instead, the poller keeps asking.
+
+**When is a trace ready to read?** A trace finishes when the app sends its reply. However, some of a trace's steps can reach Laminar after that. In the booking from Figure 1, the step that saved July 17 could arrive late. Without it, the reply "You're booked for July 16" looks right. The judge then has nothing to flag. For this reason, **the poller waits a short time before reading a trace.** The wait gives late steps time to arrive.
+
+::figure{name="poller-wait"}
+
+**Figure 8:** The same booking, read too early and after the wait. Only the second catches the wrong date.
+
+Once the poller reads a trace, **Tripwire keeps only a short record of it.** The full trace stays in Laminar. This avoids storing every trace twice. The drawback is that if Laminar is down, judging will be delayed.
+
+Next, **the poller decides which Signals will judge the trace.** It goes through each Signal that is turned on. If the trace matches a Signal's filters, the poller adds a run to the database. A run is a to-do item for the runner. It identifies which Signal should judge which trace. The poller makes this decision **only once, when the trace arrives.** As a result, a Signal never judges the same trace twice, which prevents unneeded LLM calls. The downside is that a Signal added or edited later cannot judge older traces. A Wrong Dates Signal added on Wednesday will never judge Monday's booking trace.
+
+::figure{name="poller-filters"}
+
+**Figure 9:** A Signal added after the booking arrived never judges it.
+
+The trace is now ready to be judged. Its steps have had time to arrive, and its runs are stored in the database. The runner takes it from there.
 
 ::figure{name="poller"}
 
-**Figure 7:** The poller: from finished traces in Laminar to pending runs in the database.
-
-Each trace must sit for 15 seconds after it ends before the poller takes it. The reason for this is that Laminar's SDK, the library a developer adds to their LLM application's code to record traces, sends a trace's steps in batches. As a result, some steps can reach Laminar after a trace has ended. In order for the judge to see the whole trace, the 15-second wait is crucial. Together with polling, however, it means traces take 15 to 25 seconds to reach Tripwire.
-
-Rather than copying traces, Tripwire leaves them in Laminar. The poller saves a short record of each trace to the database. The full steps stay in Laminar. The advantage is that Tripwire's database uses less storage since the trace data is not fully duplicated. The downside is that the runner must fetch the trace's steps from Laminar each time it judges a trace. This means that Tripwire is dependent on Laminar's performance. If Laminar is slow or down, the judging can be delayed.
-
-Once a trace is saved, the poller gathers all active Signals along with their respective filters. Next, it checks to see whether a given trace passes a Signal's filters. Finally, if a trace passes, then it adds a run to the database. The runner picks up those runs later.
-
-Filters are only checked once, when a trace first arrives. At that point, the poller decides which Signals will judge a trace, and that decision never changes. This enables Tripwire to avoid unneeded LLM calls. However, this prevents old traces from being judged by new or edited Signals, since Tripwire has no backfill feature.
+**Figure 10:** The poller: from finished traces to pending runs in the database.
 
 ### Runner
 
-The runner is a background service that judges traces. It works on up to four runs at once. This is possible since each of its four threads can take one run from the database. When a thread takes a run, the run is locked so no other thread can grab it.
+The runner judges traces. For each run, **it reads the full trace from Laminar and asks an LLM judge whether the trace shows the Signal's problem.** The LLM reports each problem it sees as a finding.
 
-The runner evaluates a trace in three main parts. First, it fetches the trace's steps from Laminar and collects up to five earlier exchanges from the same conversation. It then asks an LLM judge whether the trace shows the problem described by the Signal's instructions. Finally, the runner saves the judge's findings to the database, and each of them becomes an event.
+**How do we know a finding is real?** LLMs can make things up. So, **every finding must cite the steps that prove it.** Otherwise, it is dropped. In the booking from Figure 1, the judge must cite two steps: the one that saved July 17 and the one that mentions July 16. This lets a person quickly verify any finding.
+
+::figure{name="runner-proof"}
+
+**Figure 11:** A finding is kept only if it cites the steps that prove it.
+
+**One trace alone doesn't always tell the whole story.** A visitor might say "I'm coming July 18," then send "Book it." If the app replies "You're booked for July 16!", a judge that sees only this trace has nothing to flag, since July 18 was in a prior message. So, Tripwire also shows the judge a few earlier messages. Now it can catch the wrong date.
+
+::figure{name="runner-context"}
+
+**Figure 12:** The same trace, judged alone and with an earlier message. Only the second catches the wrong date.
+
+Sometimes judging fails. For example, the LLM provider might not respond. So, **the runner tries again later.** As a result, no work is lost during a brief outage. If the run keeps failing, the runner gives up after a few more tries. Retries aren't free, though. Findings arrive later, and a failed try can cost money.
 
 ::figure{name="runner"}
 
-**Figure 8:** The runner: judging a run, and the statuses a run goes through.
+**Figure 13:** The runner: from a pending run to saved events, and the statuses a run goes through.
 
-Before anything is saved, though, the judge must cite evidence from the trace. As a result, every saved finding can be quickly checked by a person. The problem with this is that some real issues may get dropped, since the judge can still mislabel or leave out its evidence.
-
-The judge also doesn't see the whole conversation. It can only see up to five earlier exchanges. Additionally, each one is shortened to include only the user's message, the LLM application's reply and tools called. Sending the whole conversation would give the judge full context. However, long conversations would make every call expensive. Instead, this limit gives the judge enough context for problems that encompass several messages, while keeping the prompt small and costs down. The downside is that the judge can't verify details that were left out.
-
-Sometimes, the runner is unable to successfully judge a trace. When that happens, the run returns to the database queue and is retried later. This way, a temporary problem doesn't cause work to be lost. For instance, a request to a model provider might time out. In that case, the run stays in the database. Once the service recovers, the runner tries again.
-
-Each run gets three tries. After each failure, the runner waits a little longer before trying again, up to 5 minutes. Outages and missing API keys don't count as a try, since the run itself isn't the problem. The run is marked as failed once all tries are used up or 24 hours after it was created. Some runs fail right away, like when the trace is too long for the model. Retries also have costs. First, findings can be delayed by minutes or even hours. Second, a failed try can still use tokens. That means one run can cost more than expected.
+Once a run is done, its findings are saved as events. Next, the clusterer groups similar events together.
 
 ### Clusterer
 
@@ -277,7 +302,7 @@ By embedding summaries instead of the judge's findings, the summary text is gene
 
 ::figure{name="clusterer-prepare"}
 
-**Figure 9:** Preparing an event, shown with one real event from a benchmark run.
+**Figure 14:** Preparing an event, shown with one real event from a benchmark run.
 
 **Grouping events**
 
@@ -285,42 +310,56 @@ After events are embedded, the clusterer adds events to existing Clusters if the
 
 ::figure{name="clusterer-group"}
 
-**Figure 10:** Grouping events: join the nearest Cluster, or wait in the pool.
+**Figure 15:** Grouping events: join the nearest Cluster, or wait in the pool.
 
 Tripwire adds incoming events to existing Clusters first instead of re-clustering every pass to keep Clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two Clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-do-we-know-it-works), the wrong-date bug was split almost evenly across two Issues Clusters, formed two minutes apart:
 
-* "Booking Confirmations Contradict Returned Reservation Dates" (12 events)
-* "Campsite Booking Dates Reported One Day Early" (10 events)
+- "Booking Confirmations Contradict Returned Reservation Dates" (12 events)
+- "Campsite Booking Dates Reported One Day Early" (10 events)
 
 Whenever a new Cluster forms, the clusterer makes another LLM call, this time to a stronger model, to give the Cluster a name. We found that a cheaper model invented details that didn't match the Cluster's events. Renaming a Cluster whenever it doubles in size allows the Cluster's name to be reassessed more frequently while it's still small and newly added events have a greater impact on the Cluster's center. Since we use a stronger LLM to name Clusters and the meaning of Clusters becomes increasingly stable over time, reassessing Cluster names every time an event is added would be impractical and wasteful.
 
 The clusterer's [main limitations](#future-work) are that Clusters never merge and that Clusters can form around specific items. The summarizer is allowed to include specific item names, since sometimes a specific item or product, for example, is related to the root cause of an issue, even though this splits one problem into several Clusters when the item isn't the cause. The test runs on [τ-bench retail traffic](#how-do-we-know-it-works) produced about 25 Clusters per run for Intent, a Signal that records what the user was trying to do, compared to Laminar's 7.5, and most of their names mentioned a specific product.
 
 :::limitation[What the clusterer can't do yet]{words="60"}
+
 - Clusters never merge, even when two describe the same problem.
 - Clusters can form around a specific item, such as one product, splitting one problem into several when the item isn't the cause.
-:::
+  :::
 
 **Notes**
 
-1. <span id="note-clusterer-models"></span>Summaries use OpenAI's gpt-6-luna, embeddings use text-embedding-3-small (1,536 dimensions), and Cluster names use gpt-6.1-sol. <a href="#ref-clusterer-models" aria-label="Back to text">↩</a>
-2. <span id="note-namer-rule"></span>The namer is shown the summaries and details of the members closest to the Cluster's center (plus the farthest members, for larger Clusters). It mentions a specific item, place, tool or error only if more than half of those members involve it. <a href="#ref-namer-rule" aria-label="Back to text">↩</a>
+1. <span id="note-clusterer-models"></span>Summaries use OpenAI's gpt-6-luna,
+   embeddings use text-embedding-3-small (1,536 dimensions), and Cluster names
+   use gpt-6.1-sol.
+   <a href="#ref-clusterer-models" aria-label="Back to text">
+     ↩
+   </a>
+2. <span id="note-namer-rule"></span>The namer is shown the summaries and
+   details of the members closest to the Cluster's center (plus the farthest
+   members, for larger Clusters). It mentions a specific item, place, tool or
+   error only if more than half of those members involve it.
+   <a href="#ref-namer-rule" aria-label="Back to text">
+     ↩
+   </a>
 
 ### Notifier
 
-The notifier is a background service that sends Slack alerts. Every 15 seconds, it checks the database for new Clusters and new critical events. Each new Cluster triggers an alert. However, a critical event only triggers one if it's the first in its Cluster. Any later critical events in that Cluster are skipped as repeats. For example, a critical event might join a "Wrong booking date" Cluster at 9:00. Since it's the first one, Slack gets an alert. If two more critical events join the same Cluster at 9:05 and 9:20, neither one triggers an alert.
+The notifier sends Slack alerts. Every few seconds, it checks the database for **new Clusters and new critical events.** Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
+
+Skipping repeats **keeps Slack from filling up with alerts about the same problem.** As a result, important alerts are less likely to get missed. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
+
+::figure{name="notifier-repeats"}
+
+**Figure 16:** Only the first critical event in a Cluster triggers an alert.
+
+To spot a repeat, the notifier first needs to know which Cluster the event belongs to. So, **it waits briefly for the clusterer to decide.** Because of this, a critical alert can take a little longer to reach Slack. If the clusterer gets stuck, the notifier sends the alert anyway once the wait is up. However, without knowing the Cluster, that alert may be a repeat.
+
+Sometimes, an alert fails to send, such as when Slack is down. The notifier tries again a few times. If every try fails, it posts a note once Slack is back saying how many alerts were missed. The notifier might also crash while sending an alert. To be safe, it sends the alert again after it restarts, so an alert can occasionally arrive twice. This is acceptable because **missing a critical alert is worse than getting a duplicate.**
 
 ::figure{name="notifier"}
 
-**Figure 11:** The notifier: which Clusters and critical events trigger a Slack alert.
-
-Skipping repeats keeps Slack from filling up with alerts about the same problem. As a result, important alerts are less likely to get missed. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
-
-To spot a repeat, the notifier first needs to know which Cluster the event belongs to. So, it waits up to 60 seconds for the clusterer to decide. Because of this, a critical alert can take up to a minute longer to reach Slack.
-
-When something goes wrong, the notifier would rather send an extra alert than miss one. Sometimes, an alert fails to send, such as when Slack is down. In that case, the notifier tries again a few times over about 40 minutes. If every try fails, the alert is counted as missed. Once Slack is back, the notifier posts a note saying how many alerts were missed.
-
-The notifier might also crash while sending an alert. If so, it can't tell whether Slack received it. To be safe, it sends the alert again after it restarts. As a result, an alert can occasionally arrive twice. This was deemed to be acceptable because missing a critical alert is worse than getting a duplicate. Similarly, the clusterer may get stuck. In that case, the notifier sends the alert anyway once the 60 seconds are up. However, without knowing the Cluster, that alert may be a repeat.
+**Figure 17:** The notifier: which Clusters and critical events trigger a Slack alert.
 
 ### API and MCP
 
@@ -333,6 +372,7 @@ Tripwire's MCP server is a thin, standard layer on top of the infrastructure tha
 The first time an agent connects, it uses the standard OAuth flow built into MCP clients to open Cognito in the user's browser. After the user signs in with their dashboard email and password, Cognito generates an OAuth token scoped only to the MCP server and passes it to the agent. From there, the server validates the token directly on every call and checks that it was issued only for MCP usage.
 
 Tripwire equips the agent with the following three tools:
+
 - **list_projects** which lists the projects the user can see, so the agent can match a project name to its ID. If there's only one project, the agent can skip this step.
 - **list_problem_clusters** answers "what's going wrong?" It supplies the agent with the clusters with the most warning and critical events across every signal, biggest first. By default it looks back 7 days and returns the top 10. Each line gives the cluster's name, its signal, its number of problem events, and its ID.
 
@@ -341,70 +381,76 @@ Tripwire equips the agent with the following three tools:
 All three tools are read-only. They give the agent and developer the context they need to find where in the codebase to make a fix. Once a change is deployed, a cluster that stops growing is a good sign the fix worked.
 
 <ImageCarousel
-	label="Investigating Tripwire's clusters from a coding agent"
-	slides={[
-		{
-			image: mcpStartImage,
-			alt: 'Claude Code in a terminal with the /tripwire-investigate skill typed in and its description shown',
-			title: 'Start an investigation',
-			caption: 'The developer runs the tripwire-investigate skill from their coding agent.',
-		},
-		{
-			image: mcpClustersImage,
-			alt: "Claude Code listing a park assistant's biggest problem clusters from Tripwire, then tracing the party-size cluster to two different limits in tools.py and proposing a fix",
-			title: "What's going wrong?",
-			caption: "The agent uses the described tools to ask Tripwire for cluster information.",
-		},
-		{
-			image: mcpClusterImage,
-			alt: 'Claude Code explaining a cluster where the bot books campsites without asking the user to confirm, with the cause in the system prompt and a proposed prompt change',
-			title: 'Why is it happening?',
-			caption: 'The user inquires about cluster 7. The agent informs, and proposes a fix.',
-		},
-	]}
+  label="Investigating Tripwire's clusters from a coding agent"
+  slides={[
+    {
+      image: mcpStartImage,
+      alt: "Claude Code in a terminal with the /tripwire-investigate skill typed in and its description shown",
+      title: "Start an investigation",
+      caption:
+        "The developer runs the tripwire-investigate skill from their coding agent.",
+    },
+    {
+      image: mcpClustersImage,
+      alt: "Claude Code listing a park assistant's biggest problem clusters from Tripwire, then tracing the party-size cluster to two different limits in tools.py and proposing a fix",
+      title: "What's going wrong?",
+      caption:
+        "The agent uses the described tools to ask Tripwire for cluster information.",
+    },
+    {
+      image: mcpClusterImage,
+      alt: "Claude Code explaining a cluster where the bot books campsites without asking the user to confirm, with the cause in the system prompt and a proposed prompt change",
+      title: "Why is it happening?",
+      caption:
+        "The user inquires about cluster 7. The agent informs, and proposes a fix.",
+    },
+  ]}
 />
 
 ## Infrastructure
 
-Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform. 
+Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform.
 
 <ImageCarousel
-	label="Setting up Tripwire with the CLI"
-	slides={[
-		{
-			image: installImage,
-			alt: 'Terminal installing the Tripwire CLI',
-			title: 'Install the CLI',
-			caption: 'Installing the Tripwire CLI.',
-		},
-		{
-			image: initImage,
-			alt: 'Terminal output of tripwire init asking for the AWS region, domain and alert email',
-			title: 'tripwire init',
-			caption: 'tripwire init checks the AWS account and asks for a region, domain and email.',
-		},
-		{
-			image: deployImage,
-			alt: 'Terminal output of tripwire deploy showing the cost estimate and grouped progress',
-			title: 'tripwire deploy',
-			caption: 'tripwire deploy shows the cost and time up front, then builds everything in grouped steps.',
-		},
-		{
-			image: destroyImage,
-			alt: 'Terminal output of tripwire destroy listing what it deletes, asking to type delete, then removing each part',
-			title: 'tripwire destroy',
-			caption: "tripwire destroy removes all of Tripwire from the team's AWS account.",
-		},
-	]}
+  label="Setting up Tripwire with the CLI"
+  slides={[
+    {
+      image: installImage,
+      alt: "Terminal installing the Tripwire CLI",
+      title: "Install the CLI",
+      caption: "Installing the Tripwire CLI.",
+    },
+    {
+      image: initImage,
+      alt: "Terminal output of tripwire init asking for the AWS region, domain and alert email",
+      title: "tripwire init",
+      caption:
+        "tripwire init checks the AWS account and asks for a region, domain and email.",
+    },
+    {
+      image: deployImage,
+      alt: "Terminal output of tripwire deploy showing the cost estimate and grouped progress",
+      title: "tripwire deploy",
+      caption:
+        "tripwire deploy shows the cost and time up front, then builds everything in grouped steps.",
+    },
+    {
+      image: destroyImage,
+      alt: "Terminal output of tripwire destroy listing what it deletes, asking to type delete, then removing each part",
+      title: "tripwire destroy",
+      caption:
+        "tripwire destroy removes all of Tripwire from the team's AWS account.",
+    },
+  ]}
 />
 
 ### ECS on Fargate
 
-Tripwire's backend is one codebase made of five programs. We package it as one image and run each program as its own service on ECS on Fargate. Each service starts from the same image with a different start command. Running them separately allows us to size and scale each on its own without changing the others. Each service, being composed from the same image, also carries the rest of the codebase with it. We accepted this in return for only having one image to version and deploy. ECS on Fargate, AWS’s container orchestration service, allows these services to run without servers for teams to manage. 
+Tripwire's backend is one codebase made of five programs. We package it as one image and run each program as its own service on ECS on Fargate. Each service starts from the same image with a different start command. Running them separately allows us to size and scale each on its own without changing the others. Each service, being composed from the same image, also carries the rest of the codebase with it. We accepted this in return for only having one image to version and deploy. ECS on Fargate, AWS’s container orchestration service, allows these services to run without servers for teams to manage.
 
 ::figure{name="aws-ecs"}
 
-**Figure 12:** One Tripwire image, run as five services on ECS on Fargate.
+**Figure 18:** One Tripwire image, run as five services on ECS on Fargate.
 
 ### Inheriting Laminar
 
@@ -414,7 +460,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ::figure{name="aws-laminar"}
 
-**Figure 13:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
+**Figure 19:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
 
 ### Shared PostgreSQL on RDS
 
@@ -422,7 +468,7 @@ Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both ou
 
 ::figure{name="aws-postgres"}
 
-**Figure 14:** Tripwire and Laminar share one RDS instance, each with its own database.
+**Figure 20:** Tripwire and Laminar share one RDS instance, each with its own database.
 
 ### Supporting Services
 
@@ -432,7 +478,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-**Figure 15:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
+**Figure 21:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
 
 ## Challenges
 
@@ -440,57 +486,67 @@ A standalone LLM-monitoring product has to run on infrastructure it doesn't cont
 
 ### How Do We Know It Works?
 
-We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and Clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and Cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive *(not written yet)*.
+We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and Clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and Cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive _(not written yet)_.
 
 ::figure{name="benchmark"}
 
-**Figure 16:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
+**Figure 22:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
 
 The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's Clusters matched the planted bugs. Matching can go wrong in two ways: (1) a Cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my Cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my Cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all Cluster, completeness is always perfect. With a few small Clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
 ::figure{name="purity-completeness"}
 
-**Figure 17:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
+**Figure 23:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
 
-Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 18 and 19).
+Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 24 and 25).
 
 :::keynumbers
+
 - **About equal** share of planted-bug turns flagged by each system
 - **71% vs 42%** of planted-bug turns flagged and grouped as Issues, Tripwire vs Laminar
 - **3 in 4** of a bug's turns kept together in one Cluster by Tripwire, vs 1 in 3 by Laminar (completeness 0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32)
 - **9 in 10** turns in a Cluster share the same bug, for both systems (purity about 0.9)
-:::
+  :::
 
-| Planted bug | What goes wrong | Flagged by Tripwire | Flagged by Laminar |
-| --- | --- | ---: | ---: |
-| Wrong date | Friday and Saturday bookings are saved one night later than requested | 100% | 100% |
-| Lookup timeout | Park details for one park time out | 99% | 99% |
-| Wrong park | A request about Glacier (Montana) returns Glacier Bay (Alaska) | 78% | 80% |
-| Party size | Bookings for more than 6 people fail, though the real limit is 8 | 39% | 51% |
+| Planted bug    | What goes wrong                                                       | Flagged by Tripwire | Flagged by Laminar |
+| -------------- | --------------------------------------------------------------------- | ------------------: | -----------------: |
+| Wrong date     | Friday and Saturday bookings are saved one night later than requested |                100% |               100% |
+| Lookup timeout | Park details for one park time out                                    |                 99% |                99% |
+| Wrong park     | A request about Glacier (Montana) returns Glacier Bay (Alaska)        |                 78% |                80% |
+| Party size     | Bookings for more than 6 people fail, though the real limit is 8      |                 39% |                51% |
 
 **Table 2:** For each planted bug, the share of its turns that each system flagged as Issues, averaged over 8 park-traffic runs.
 
 ::figure{name="scores-chart"}
 
-**Figure 18:** Purity and completeness, averaged over 8 park-traffic runs.
+**Figure 24:** Purity and completeness, averaged over 8 park-traffic runs.
 
 ::figure{name="bug-turns"}
 
-**Figure 19:** Where the bug turns go, for the Issues Signal.
+**Figure 25:** Where the bug turns go, for the Issues Signal.
 
 We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, which neither system was tuned on. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 
 :::limitation[Where these results fall short]
+
 - One simulated LLM application with four planted bugs, not real user traffic.
 - A failure rate far higher than in production.
 - A home advantage: Tripwire was tuned on earlier runs from the same traffic generator. The scored runs weren't used for tuning.
 - Extra flags: Tripwire flagged more turns with no planted bug as Issues (37% vs 29%), which the scores don't count.
-:::
+  :::
 
 **Notes**
 
-1. <span id="note-purity-completeness"></span>Purity and completeness are BCubed precision and recall (extended BCubed, Amigó et al. 2009). <a href="#ref-purity-completeness" aria-label="Back to text">↩</a>
-2. <span id="note-per-finding"></span>Counting each Tripwire finding separately, instead of each flagged turn, gives 0.56, still well ahead of Laminar's 0.32. <a href="#ref-per-finding" aria-label="Back to text">↩</a>
+1. <span id="note-purity-completeness"></span>Purity and completeness are BCubed
+   precision and recall (extended BCubed, Amigó et al. 2009).
+   <a href="#ref-purity-completeness" aria-label="Back to text">
+     ↩
+   </a>
+2. <span id="note-per-finding"></span>Counting each Tripwire finding separately,
+   instead of each flagged turn, gives 0.56, still well ahead of Laminar's 0.32.
+   <a href="#ref-per-finding" aria-label="Back to text">
+     ↩
+   </a>
 
 ### Onboarding: From First Project to First Trace
 
@@ -498,9 +554,9 @@ Tripwire actively sought to avoid accessing Laminar's internals directly. We did
 
 **1. Name the Project:** after picking a name, Tripwire talks directly to Laminar asking it to create the project and to generate two keys for it, a data-ingest-key used by anyone to send traces to a project and a read-access-key which is used by Tripwire to read traces when it needs to. Tripwire then encrypts/decrypts the keys as needed when it needs to talk to Laminar. Laminar verifies these keys before accessing or modifying any trace data. The data-ingest-key along with Tripwire's domain URL are supplied to the user as configuration settings.
 
-**2. Copy Shell command:** user copies the command into their terminal window which runs a script calling `/api/connect/mcp`, a public route that installs the configurations for accessing Tripwire's MCP server with Claude Code, Codex, and Cursor. (Full details of the MCP server will be in its own section *(not written yet)*.) The script also installs two skills that these agents can use to interact with Tripwire from this point forward.
+**2. Copy Shell command:** user copies the command into their terminal window which runs a script calling `/api/connect/mcp`, a public route that installs the configurations for accessing Tripwire's MCP server with Claude Code, Codex, and Cursor. (Full details of the MCP server will be in its own section _(not written yet)_.) The script also installs two skills that these agents can use to interact with Tripwire from this point forward.
 
-**3. Copy Setup Prompt:** the user copies a short prompt from the setup page and gives it to their coding agent. The prompt tells the agent to use the `tripwire-setup` skill to add Tripwire's SDK to the LLM application whose traces they want to track. The skill works in 5 phases: (1) The agent explores and tries to make sense of the codebase, (2) The agent makes a plan and gets approval from the user for any unclear questions about the codebase, (3) The agent edits the codebase, adding the SDK code for where a trace starts, where the tool-call functions reside, adds metadata functions, etc., (4) The agent informs the user on how to verify that traces are arriving in the correct shape, and (5) The agent reports changes made to the codebase, and how to ship it to production. (More details on the skills will be in their own section *(not written yet)*.)
+**3. Copy Setup Prompt:** the user copies a short prompt from the setup page and gives it to their coding agent. The prompt tells the agent to use the `tripwire-setup` skill to add Tripwire's SDK to the LLM application whose traces they want to track. The skill works in 5 phases: (1) The agent explores and tries to make sense of the codebase, (2) The agent makes a plan and gets approval from the user for any unclear questions about the codebase, (3) The agent edits the codebase, adding the SDK code for where a trace starts, where the tool-call functions reside, adds metadata functions, etc., (4) The agent informs the user on how to verify that traces are arriving in the correct shape, and (5) The agent reports changes made to the codebase, and how to ship it to production. (More details on the skills will be in their own section _(not written yet)_.)
 
 The fourth phase (verification), is very important because agents can sometimes misunderstand the codebase, so we always recommend manually testing the LLM application once the SDK setup is complete by sending some trace data and verifying that the trace inputs, outputs, and tool calls are getting properly recorded in Tripwire under the `traces` tab.
 
@@ -514,4 +570,4 @@ This section isn't written yet. It will cover these topics:
 - **Expanding the MCP server:** more user-friendly outputs, such as graphs and charts, and more aids for a developer's coding agent when it investigates what Tripwire flagged.
 - **Clustering:** merging near-duplicate Clusters, rebuilding Clusters periodically, and letting teams choose the clusterer's models in an advanced settings area.
 - **Reducing Laminar coupling:** Tripwire touches Laminar in four places. Moving all trace reads into the poller would cut that to two.
-:::
+  :::

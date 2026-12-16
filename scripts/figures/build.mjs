@@ -32,6 +32,10 @@ const FIGURES = {
   'aws-ecs': 'awsEcs', 'aws-laminar': 'awsLaminar', 'aws-postgres': 'awsPostgres', 'aws-entry': 'awsEntry',
   'prompt-runs': 'promptRuns',
   'flags-to-clusters': 'figB',
+  'poller-wait': 'pollerWait', 'poller-filters': 'pollerFilters',
+  'poller-checks': 'pollerChecks',
+  'runner-proof': 'runnerProof', 'runner-context': 'runnerContext',
+  'notifier-repeats': 'notifierRepeats',
 };
 
 const out = new URL('src/figures/', root);

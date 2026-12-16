@@ -35,6 +35,7 @@ const FIGURES = {
   'aws-ecs': 'awsEcs', 'aws-laminar': 'awsLaminar', 'aws-postgres': 'awsPostgres', 'aws-entry': 'awsEntry',
   'prompt-runs': 'promptRuns',
   'flags-to-clusters': 'figB',
+  'park-bot': 'parkBot', 'park-bot-fails': 'parkBotFails', 'park-bot-test': 'parkBotTest',
 };
 
 const out = new URL('src/figures/', root);

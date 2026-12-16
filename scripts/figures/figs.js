@@ -244,9 +244,9 @@ const FIGS = (() => {
   }
 
   // ======================= Background: Figures 1 and 4 (animated) =======================
-  // Figure A, after the trace definition: one trace hides a failure, monitoring sees nothing wrong,
-  // and it's one of more traces than a team can read. Figure B, after the LLM-as-a-judge paragraph:
-  // an LLM judge flags some of those traces (too many, many repeats), and Clusters group them.
+  // Figure A, the silent failure: ParkBot books the wrong park and monitoring sees nothing
+  // wrong. Figure B, after the LLM-as-a-judge paragraph:
+  // an LLM judge flags some traces (too many, many repeats), and Clusters group them.
   // No counts on purpose: our benchmark traffic is synthetic and dirtier than production.
   const bgHelpers = (D) => {
     const { c } = D;
@@ -262,10 +262,7 @@ const FIGS = (() => {
       for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
         const fade = r < rows - 5 ? 1 : Math.max(0.08, 1 - (r - (rows - 6)) / 6);
         const tx = x0 + q * (ts + tg), ty = y0 + r * (ts + tg);
-        const rv = o.reveal ? o.reveal(r, q) : 1;
-        if (rv <= 0) continue;
-        out += `<g opacity="${(fade * (o.dim || 1) * rv).toFixed(3)}"><rect x="${tx}" y="${ty}" width="${ts}" height="${ts}" rx="2" fill="${c.bg}" stroke="${c.outLine}" stroke-width="0.8"/>`
-          + (o.checks ? check(tx, ty, ts, o.checks, 1.1) : '') + '</g>';
+        out += `<g opacity="${(fade * (o.dim || 1)).toFixed(3)}"><rect x="${tx}" y="${ty}" width="${ts}" height="${ts}" rx="2" fill="${c.bg}" stroke="${c.outLine}" stroke-width="0.8"/></g>`;
       }
       return out;
     };
@@ -291,49 +288,49 @@ const FIGS = (() => {
     return { anim, t, clamp, ease, P, G, lerp, ghost };
   };
 
-  const FIGA = { END: 8.7, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
+  const FIGA = { END: 5.8, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
   function figA(k, m, o = {}) {
-    const D = surface(k, m, 640, 368, 'Three panels. One trace: the visitor asks to book Yellowstone for July 16; the app books a campsite for July 16, but it is saved for July 17; the reply says the visitor is booked for July 16, which looks right to the visitor. Monitoring: the same trace passes every check: request succeeded, normal latency, no errors. Traces: a grid of traces that runs off the panel, every one passing monitoring, more than a team can read.');
+    const D = surface(k, m, 640, 368, 'Two panels. One ParkBot request: Alice asks for a site in Yellowstone; ParkBot searches for a campsite, but books one in Yosemite; it replies that her Yosemite site is reserved. Monitoring: the same request passes every check: request succeeded, normal latency, no errors.');
     const { c, st } = D;
     const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
-    const PWS = [250, 165, 145], GAP = 20, Y = 10, PH = 300;
-    const X = [20, 20 + PWS[0] + GAP, 20 + PWS[0] + PWS[1] + 2 * GAP];
-    const T = [0, 2.9, 5.7]; // when each panel starts
-    X.forEach((x, i) => G(P(T[i], 0.3), () => H.panel(x, Y, PWS[i], PH)));
-    X.slice(0, 2).forEach((x, i) => G(P(T[i + 1], 0.3), () => H.chevron(x + PWS[i] + GAP / 2, Y + PH / 2)));
+    const PWS = [320, 260], GAP = 20, Y = 10, PH = 300;
+    const X = [20, 20 + PWS[0] + GAP];
+    const T = [0, 2.9]; // when each panel starts
+    G(P(T[1], 0.3), () => H.panel(X[1], Y, PWS[1], PH));
+    G(P(T[1], 0.3), () => H.chevron(X[0] + PWS[0] + GAP / 2, Y + PH / 2));
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
 
-    // 1. One trace, told in plain words (the page hasn't defined tool calls or results yet): the request,
-    // what the app does, what got saved (the wrong night), and the reply, in order on one line.
+    // 1. One request, told in plain words (the page hasn't defined traces or tool calls yet): the message,
+    // what ParkBot does, what it books (the wrong park), and the reply, in order on one line.
     {
-      const x = X[0], lx = x + 26, sx = x + 42;
-      const steps = [Y + 40, Y + 100, Y + 154, Y + 212], ST = [0.4, 0.9, 1.4, 2.0];
+      const x = X[0], lx = x + 34, sx = x + 50;
+      G(P(T[0], 0.3), () => parkBotWindow(D, x, Y, PWS[0], PH));
+      const steps = [Y + 74, Y + 134, Y + 190, Y + 250], ST = [0.4, 0.9, 1.4, 2.0];
       const lp = P(0.4, 1.6);
       if (lp > 0) D.raw(`<line x1="${lx}" y1="${steps[0]}" x2="${lx}" y2="${(steps[0] + (steps[3] - steps[0]) * lp).toFixed(1)}" stroke="${c.outLine}" stroke-width="2"/>`);
       steps.forEach((sy, i) => G(P(ST[i], 0.25), () => D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${i === 2 ? c.bad : c.dim}"/>`)));
       G(P(ST[0]), () => {
         D.rect(sx, steps[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
-        t(sx + 11, steps[0] + 4, 'Book Yellowstone for July 16', { fill: c.bubbleText });
+        t(sx + 11, steps[0] + 4, 'Book me a site in Yellowstone.', { fill: c.bubbleText });
       });
-      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Books a campsite for July 16', { size: 12.5 }));
+      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Searches for a campsite', { size: 12.5 }));
       G(P(ST[2]), () => {
-        D.rect(sx - 4, steps[2] - 14, 150, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
-        t(sx + 8, steps[2] + 5, 'Saved for July 17', { size: 13, fill: c.bad, weight: 700 });
+        D.rect(sx - 4, steps[2] - 14, 182, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(sx + 8, steps[2] + 5, 'Books a site in Yosemite', { size: 13, fill: c.bad, weight: 700 });
       });
       G(P(ST[3]), () => {
-        D.rect(sx, steps[3] - 14, 172, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
-        t(sx + 11, steps[3] + 4, `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!`, { raw: true, keepSpaces: true });
+        D.rect(sx, steps[3] - 14, 246, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+        t(sx + 11, steps[3] + 4, `All set! Your ${D.span('Yosemite', { fill: c.bad, weight: 700 })} site is reserved.`, { raw: true, keepSpaces: true });
       });
-      G(P(ST[3] + 0.4), () => t(sx, steps[3] + 40, 'Looks right to the visitor', { size: 11.5, fill: c.dim }));
     }
 
-    // 2. Monitoring: the same trace (small) passes every check.
+    // 2. Monitoring: the same request (small) passes every check.
     {
-      const x = X[1], w = PWS[1];
+      const w = 190, x = X[1] + (PWS[1] - w) / 2; // the contents, centered in the panel
       A.ghost(T[1], 0.8, [X[0], Y, PWS[0], PH], [x + 12, Y + 16, w - 24, 110]);
       D.raw(`<g${A.anim && A.t < T[1] + 0.8 ? ' opacity="0"' : ''}>`);
       D.rect(x + 12, Y + 16, w - 24, 110, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
-      t(x + 22, Y + 34, 'same trace', { size: 11, fill: c.dim, weight: 600 });
+      t(x + 22, Y + 34, 'same request', { size: 11, fill: c.dim, weight: 600 });
       const lx = x + 28, rows = [Y + 56, Y + 74, Y + 92, Y + 110];
       D.raw(`<line x1="${lx}" y1="${rows[0]}" x2="${lx}" y2="${rows[3]}" stroke="${c.outLine}" stroke-width="1.5"/>`);
       rows.forEach((ry, i) => {
@@ -349,23 +346,14 @@ const FIGS = (() => {
       }));
     }
 
-    // 3. Traces: this one is one of many, and every one passes.
-    {
-      const x = X[2], w = PWS[2], cols = 9, ts = 11, tg = 3, gw = cols * ts + (cols - 1) * tg, gx = x + (w - gw) / 2, gy = Y + 16;
-      const [br, bq] = [3, 4]; // the tile this trace becomes
-      A.ghost(T[2], 0.8, [X[1] + 12, Y + 16, PWS[1] - 24, 110], [gx + bq * (ts + tg), gy + br * (ts + tg), ts, ts]);
-      D.raw(H.grid(gx, gy, cols, 20, ts, tg, { checks: H.green, reveal: (r, q) => P(T[2] + 0.8 + Math.hypot(r - br, q - bq) * 0.08, 0.25) }));
-    }
-
     const cy = Y + PH + 26;
-    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PWS[0] / 2, cy, 'One trace', 'A wrong date, hidden inside'));
+    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PWS[0] / 2, cy, 'One request', 'Booked in the wrong park'));
     G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PWS[1] / 2, cy, 'Monitoring', 'Sees nothing wrong'));
-    G(P(T[2] + 0.2, 0.4), () => H.caption(X[2] + PWS[2] / 2, cy, 'Traces', 'More than a team can read'));
     return D.svg();
   }
 
   function figB(k, m, o = {}) {
-    const D = surface(k, m, 640, 300, 'Two panels. Flagged by an LLM judge: the same grid of traces, with some of them flagged in three colors and shapes, one per kind of problem: too many to read, and many repeats. Grouped: the same flags grouped into three groups, one per kind of problem, each ring sized by how often it happens.');
+    const D = surface(k, m, 640, 300, 'Two panels. Flagged by an LLM judge: a grid of traces, with some of them flagged in three colors and shapes, one per kind of problem: too many to read, and many repeats. Grouped: the same flags grouped into three groups, one per kind of problem, each ring sized by how often it happens.');
     const { c } = D;
     const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
     const PW = 290, GAP = 20, X = [20, 20 + PW + GAP], Y = 10, PH = 236;
@@ -421,6 +409,121 @@ const FIGS = (() => {
 
     G(P(0.2, 0.4), () => H.caption(X[0] + PW / 2, Y + PH + 26, 'Flagged by an LLM judge', 'Too many to read, and many repeats'));
     G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PW / 2, Y + PH + 26, 'Grouped', 'A short list of distinct problems'));
+    return D.svg();
+  }
+
+  // A ParkBot chat window: the card and its green header. Shared by the two ParkBot figures.
+  function parkBotWindow(D, x, y, w, h) {
+    D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.5, r: 12, shadow: true });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#2b7a3a"/>`);
+    D.raw(`<polygon points="${x + 14},${y + 24} ${x + 21},${y + 9} ${x + 28},${y + 24}" fill="#ffffff"/>`);
+    D.t(x + 36, y + 22, 'ParkBot', { anchor: 'start', size: 13, weight: 700, fill: '#ffffff' });
+  }
+
+  // A two-line message in a ParkBot chat. Lines may hold D.span() parts.
+  const PARKBOT_BUBBLE_H = 44;
+  function parkBotBubble(D, x, y, w, lines, fill, color) {
+    D.rect(x, y, w, PARKBOT_BUBBLE_H, { fill, r: 10 });
+    lines.forEach((line, i) => D.t(x + 11, y + 18 + i * 15, line, { anchor: 'start', size: 11.5, fill: color, raw: true, keepSpaces: true }));
+  }
+
+  // What a chat-based LLM application looks like to a visitor: a park website, muted, with its chatbot
+  // open in the corner. Nothing goes wrong yet.
+  function parkBot(k, m) {
+    const D = surface(k, m, 640, 316, 'A national park website showing a Yellowstone page, with a chat window called ParkBot open in the bottom right corner. The visitor asks which Yellowstone campgrounds are open in July. ParkBot replies that Madison and Grant Village are both open and offers to book one.');
+    const { c, st } = D;
+    const dark = lum(c.bg) < 0.2;
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o });
+    const shape = (points, fill) => D.raw(`<polygon points="${points}" fill="${fill}"/>`);
+
+    // The website, in quiet colors so the chat stands out.
+    {
+      const X = 20, Y = 10, W = 600, HT = 288;
+      D.rect(X, Y, W, HT, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.2, r: 12, shadow: true });
+      [0, 1, 2].forEach((i) => D.raw(`<circle cx="${X + 18 + i * 13}" cy="${Y + 15}" r="4" fill="${c.outLine}"/>`));
+      D.rect(X + 64, Y + 7, 220, 16, { fill: c.bg, r: 8 });
+      t(X + 74, Y + 18.5, 'nationalparks.example/yellowstone', { size: 9.5, fill: c.dim });
+      D.raw(`<line x1="${X}" y1="${Y + 30}" x2="${X + W}" y2="${Y + 30}" stroke="${c.outLine}" stroke-width="1.2"/>`);
+      const [sky, sun, far, near, ground] = dark
+        ? ['#232b38', '#4a4f58', '#303b4a', '#2a3a38', '#24332c']
+        : ['#e6edf2', '#f7ecd2', '#c9d5dd', '#b4c6bd', '#a3b9a8'];
+      const hx = X + 16, hy = Y + 44, hw = W - 32, hh = 128, base = hy + hh;
+      D.rect(hx, hy, hw, hh, { fill: sky, r: 0 });
+      D.raw(`<circle cx="${hx + 226}" cy="${hy + 34}" r="15" fill="${sun}"/>`);
+      shape(`${hx},${base} ${hx},${hy + 78} ${hx + 70},${hy + 28} ${hx + 128},${hy + 76} ${hx + 188},${hy + 42} ${hx + 280},${hy + 92} ${hx + 400},${hy + 30} ${hx + hw},${hy + 84} ${hx + hw},${base}`, far);
+      shape(`${hx},${base} ${hx},${hy + 104} ${hx + 110},${hy + 74} ${hx + 230},${hy + 106} ${hx + 360},${hy + 78} ${hx + hw},${hy + 108} ${hx + hw},${base}`, near);
+      [[24, 30], [48, 38], [74, 28], [236, 32], [260, 40], [286, 30]].forEach(([tx, th]) => shape(`${hx + tx - th * 0.3},${base - 8} ${hx + tx},${base - 8 - th} ${hx + tx + th * 0.3},${base - 8}`, ground));
+      D.rect(hx, base - 10, hw, 10, { fill: ground, r: 0 });
+      t(hx, base + 32, 'Yellowstone', { size: 19, weight: 700 });
+      [276, 258, 284, 190].forEach((lw, i) => D.rect(hx, base + 48 + i * 15, lw, 6, { fill: c.outLine, r: 3 }));
+    }
+
+    // The chat: one exchange that finds information and offers to book.
+    const x = 336, y = 82, w = 268, h = 200, pad = 12;
+    {
+      parkBotWindow(D, x, y, w, h);
+      D.rect(x + pad, y + h - 38, w - 2 * pad, 26, { fill: 'none', stroke: c.outLine, sw: 1.2, r: 13 });
+      t(x + pad + 12, y + h - 21, 'Ask ParkBot…', { size: 11, fill: c.dim });
+    }
+    const messages = [
+      { who: 'visitor', top: 44, width: 184, lines: ['Which Yellowstone', 'campgrounds are open in July?'] },
+      { who: 'bot', top: 96, width: 198, lines: ['Madison and Grant Village are', 'both open. Want me to book one?'] },
+    ];
+    for (const { who, top, width, lines } of messages) {
+      const mine = who === 'visitor', bx = mine ? x + w - pad - width : x + pad;
+      D.rect(bx, y + top, width, 14 + lines.length * 15, { fill: mine ? c.bubble : c.bg, r: 10 });
+      lines.forEach((line, i) => t(bx + 11, y + top + 18 + i * 15, line, { fill: mine ? c.bubbleText : c.text }));
+    }
+    return D.svg();
+  }
+
+  // The three ways ParkBot frustrates Alice, one short chat each, with the wrong part of the reply in red.
+  function parkBotFails(k, m) {
+    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: the visitor says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. Makes things up: she asks how to get to Old Faithful; ParkBot tells her to take the park monorail, which doesn’t exist. Books it wrong: she asks for a site in Yellowstone; ParkBot says she is booked in Yosemite.');
+    const { c, st } = D;
+    const wrong = (words) => D.span(words, { fill: c.bad, weight: 700 });
+    const chats = [
+      { caption: 'Repeats herself', asks: ['I’m bringing an RV,', 'like I said.'], askWidth: 130, replies: ['Got it! Will you be', wrong('in a tent or an RV?')], replyWidth: 142 },
+      { caption: 'Makes things up', asks: ['How do I get to', 'Old Faithful?'], askWidth: 108, replies: ['Just take the', wrong('park monorail!')], replyWidth: 114 },
+      { caption: 'Books it wrong', asks: ['Book me a site', 'in Yellowstone.'], askWidth: 110, replies: ['Done! You’re booked', `in ${wrong('Yosemite')}.`], replyWidth: 138 },
+    ];
+    const y = 10, w = 190, h = 162, gap = 15, pad = 12;
+    chats.forEach(({ caption, asks, askWidth, replies, replyWidth }, i) => {
+      const x = 20 + i * (w + gap);
+      parkBotWindow(D, x, y, w, h);
+      parkBotBubble(D, x + w - pad - askWidth, y + 48, askWidth, asks, c.bubble, c.bubbleText);
+      parkBotBubble(D, x + pad, y + 102, replyWidth, replies, c.bg, c.text);
+      D.t(x + w / 2, y + h + 28, caption, { size: 14, weight: st.weight });
+    });
+    return D.svg();
+  }
+
+  // Why testing didn't catch it: the same message gets a right reply in Jack's test and a wrong one for Alice.
+  function parkBotTest(k, m) {
+    const D = surface(k, m, 640, 244, 'The same message sent to ParkBot twice: book me a site in Yellowstone. Jack, before launch: ParkBot replies, you’re booked in Yellowstone, and the test passes. Alice, after launch: ParkBot replies, your Yosemite site is reserved, which is the wrong park.');
+    const { c, st } = D;
+    const { green, check } = bgHelpers(D);
+    const y = 34, w = 220, h = 162, pad = 12, askWidth = 110, askY = y + 48;
+    const chats = [
+      { x: 30, who: 'Jack, before launch', reply: (park) => ['Done! You’re booked', `in ${park('Yellowstone')}.`], replyWidth: 138, result: 'Test passed', color: green, passed: true },
+      { x: 390, who: 'Alice, after launch', reply: (park) => [`All set! Your ${park('Yosemite')}`, 'site is reserved.'], replyWidth: 150, result: 'Wrong park', color: c.bad, passed: false },
+    ];
+    for (const { x, who, reply, replyWidth, result, color, passed } of chats) {
+      const middle = x + w / 2, resultY = y + h + 28;
+      D.t(middle, 20, who, { size: 14, weight: st.weight });
+      parkBotWindow(D, x, y, w, h);
+      parkBotBubble(D, x + w - pad - askWidth, askY, askWidth, ['Book me a site', 'in Yellowstone.'], c.bubble, c.bubbleText);
+      parkBotBubble(D, x + pad, y + 102, replyWidth, reply((name) => D.span(name, { fill: color, weight: 700 })), c.bg, c.text);
+      const iconX = middle - 48;
+      D.raw(`<circle cx="${iconX}" cy="${resultY - 5}" r="10" fill="${color}" opacity=".14"/>`);
+      D.raw(passed ? check(iconX - 9, resultY - 14, 18, color, 2.2)
+        : `<path d="M${iconX - 4},${resultY - 9} l8,8 m0,-8 l-8,8" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`);
+      D.t(iconX + 17, resultY, result, { anchor: 'start', size: 13, weight: 600, fill: color });
+    }
+    // Ties the two identical messages together.
+    const tieY = askY + PARKBOT_BUBBLE_H / 2, [jack, alice] = chats;
+    D.raw(`<line x1="${jack.x + w + 10}" y1="${tieY}" x2="${alice.x - 10}" y2="${tieY}" stroke="${c.line}" stroke-width="1.6" stroke-dasharray="5 5"/>`);
+    D.t((jack.x + w + alice.x) / 2, tieY - 10, 'same message', { size: 12.5, fill: c.dim });
     return D.svg();
   }
 
@@ -1209,5 +1312,5 @@ const FIGS = (() => {
     }
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
 })();

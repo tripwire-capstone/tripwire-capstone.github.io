@@ -10,7 +10,6 @@
 import { readFileSync } from 'node:fs';
 
 const FIG_DIR = new URL('../figures/', import.meta.url);
-const CONTROLS = '<div class="loop-controls"><button type="button" data-anim="prev" aria-label="Previous step">‹ Back</button><button type="button" data-anim="toggle">Pause</button><button type="button" data-anim="next" aria-label="Next step">Next ›</button><span data-anim-step aria-live="polite">Step 1 of 7</span></div>';
 const CARDS = {
   tradeoff: { label: 'Trade-off', icon: '<path d="M12 3v18M5 21h14M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>' },
   limitation: { label: 'Limitations', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>' },
@@ -29,9 +28,7 @@ const zoomable = (svg) => {
 
 function figure(name) {
   const read = (mode) => readFileSync(new URL(`${name}.${mode}.svg`, FIG_DIR), 'utf8');
-  const anim = name === 'closed-loop'; // the animation has its own controls, so no zoom
-  const wrap = anim ? (x) => x : zoomable;
-  return html(`<div class="tw-fig${anim ? ' tw-fig--anim' : ''}"><div class="tw-fig__light">${wrap(read('light'))}</div><div class="tw-fig__dark">${wrap(read('dark'))}</div>${anim ? CONTROLS + '<script src="/figures/loop.js" defer></script>' : ''}</div>`);
+  return html(`<div class="tw-fig"><div class="tw-fig__light">${zoomable(read('light'))}</div><div class="tw-fig__dark">${zoomable(read('dark'))}</div></div>`);
 }
 
 const textOf = (node) => (node.children || []).map((c) => (c.type === 'text' ? c.value : textOf(c))).join('');

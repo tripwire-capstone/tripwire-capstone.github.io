@@ -12,6 +12,15 @@
 @keyframes tw-flow { to { stroke-dashoffset: -17; } }
 @media (prefers-reduced-motion: reduce) { .tw-fig .flowline { animation: none; } }
 
+/* Closed-loop animation controls */
+.loop-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+.loop-controls button {
+  font: inherit; font-size: var(--sl-text-sm); min-height: 2.5rem; padding: 0 1rem; cursor: pointer;
+  border-radius: 0.5rem; border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-black); color: var(--sl-color-white);
+}
+.loop-controls button:hover { border-color: var(--sl-color-gray-3); }
+.loop-controls span { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); margin-left: 0.25rem; }
+
 /* Cards: trade-offs, limitations, key numbers */
 .tw-card {
   margin: 1.25rem 0; padding: 1rem 1.25rem; border-radius: 12px;
@@ -34,7 +43,9 @@
 .tw-card--keynumbers li strong { display: block; font-size: var(--sl-text-2xl); line-height: 1.2; color: var(--tw-card-accent); }
 .tw-card__estimate { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); border: 1px dashed var(--sl-color-gray-4); border-radius: 6px; padding: 0.25rem 0.5rem; }
 /* Starlight spaces out sibling elements in page content; not inside these rows. */
+.sl-markdown-content .loop-controls > *,
 .sl-markdown-content .tw-fig > * { margin-top: 0; }
+.sl-markdown-content .tw-fig > .loop-controls { margin-top: 0.75rem; }
 
 /* A section's trade-off cards, grouped */
 .tw-cards { margin-top: 1.5rem; }

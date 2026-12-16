@@ -8,6 +8,8 @@ const AWS_ICONS = {"ecsTask": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDo
 const SLACK_MARK = "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCA0MDAgNDAwIj4KICA8IS0tIEdlbmVyYXRvcjogQWRvYmUgSWxsdXN0cmF0b3IgMzAuNC4wLCBTVkcgRXhwb3J0IFBsdWctSW4gLiBTVkcgVmVyc2lvbjogMi4xLjQgQnVpbGQgMjI2KSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6ICM0MWI2NTg7CiAgICAgIH0KCiAgICAgIC5zdDEgewogICAgICAgIGZpbGw6ICMwMGIzZmY7CiAgICAgIH0KCiAgICAgIC5zdDIgewogICAgICAgIGZpbGw6ICNlMzA2NmE7CiAgICAgIH0KCiAgICAgIC5zdDMgewogICAgICAgIGZpbGw6ICNmY2MwMDM7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MiIgZD0iTTg0LjAzOSwyNTIuNzY5YzAsMjMuMTI3LTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMlMwLDI3NS44OTYsMCwyNTIuNzY5czE4Ljg5My00Mi4wMiw0Mi4wMi00Mi4wMmg0Mi4wMnY0Mi4wMloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDIiIGQ9Ik0xMDUuMjEyLDI1Mi43NjljMC0yMy4xMjcsMTguODkzLTQyLjAyLDQyLjAyLTQyLjAyczQyLjAyLDE4Ljg5Myw0Mi4wMiw0Mi4wMnYxMDUuMjEyYzAsMjMuMTI3LTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMnMtNDIuMDItMTguODkzLTQyLjAyLTQyLjAyYzAsMCwwLTEwNS4yMTIsMC0xMDUuMjEyWiIvPgogIDwvZz4KICA8Zz4KICAgIDxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0xNDcuMjMxLDg0LjAzOWMtMjMuMTI3LDAtNDIuMDItMTguODkzLTQyLjAyLTQyLjAyUzEyNC4xMDQsMCwxNDcuMjMxLDBzNDIuMDIsMTguODkzLDQyLjAyLDQyLjAydjQyLjAyaC00Mi4wMloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0xNDcuMjMxLDEwNS4yMTJjMjMuMTI3LDAsNDIuMDIsMTguODkzLDQyLjAyLDQyLjAycy0xOC44OTMsNDIuMDItNDIuMDIsNDIuMDJINDIuMDJjLTIzLjEyNywwLTQyLjAyLTE4Ljg5My00Mi4wMi00Mi4wMnMxOC44OTMtNDIuMDIsNDIuMDItNDIuMDJjMCwwLDEwNS4yMTIsMCwxMDUuMjEyLDBaIi8+CiAgPC9nPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MCIgZD0iTTMxNS45NjEsMTQ3LjIzMWMwLTIzLjEyNywxOC44OTMtNDIuMDIsNDIuMDItNDIuMDJzNDIuMDIsMTguODkzLDQyLjAyLDQyLjAyLTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMmgtNDIuMDJ2LTQyLjAyWiIvPgogICAgPHBhdGggY2xhc3M9InN0MCIgZD0iTTI5NC43ODgsMTQ3LjIzMWMwLDIzLjEyNy0xOC44OTMsNDIuMDItNDIuMDIsNDIuMDJzLTQyLjAyLTE4Ljg5My00Mi4wMi00Mi4wMlY0Mi4wMmMwLTIzLjEyNywxOC44OTMtNDIuMDIsNDIuMDItNDIuMDJzNDIuMDIsMTguODkzLDQyLjAyLDQyLjAydjEwNS4yMTJaIi8+CiAgPC9nPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MyIgZD0iTTI1Mi43NjksMzE1Ljk2MWMyMy4xMjcsMCw0Mi4wMiwxOC44OTMsNDIuMDIsNDIuMDJzLTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMi00Mi4wMi0xOC44OTMtNDIuMDItNDIuMDJ2LTQyLjAyaDQyLjAyWiIvPgogICAgPHBhdGggY2xhc3M9InN0MyIgZD0iTTI1Mi43NjksMjk0Ljc4OGMtMjMuMTI3LDAtNDIuMDItMTguODkzLTQyLjAyLTQyLjAyczE4Ljg5My00Mi4wMiw0Mi4wMi00Mi4wMmgxMDUuMjEyYzIzLjEyNywwLDQyLjAyLDE4Ljg5Myw0Mi4wMiw0Mi4wMnMtMTguODkzLDQyLjAyLTQyLjAyLDQyLjAyaC0xMDUuMjEyWiIvPgogIDwvZz4KPC9zdmc+";
 // Case-study figures, drawn from data in any style and mode.
 // A style is a table of tokens per mode plus a few switches; no figure names a color or font.
+// The Model Context Protocol logo, a 24 x 24 path (from the simple-icons npm package).
+const MCP_MARK = 'M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245';
 const FIGS = (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const DOTS_L = ['#2563eb', '#db2777', '#0891b2', '#7c3aed'], DOTS_D = ['#60a5fa', '#f472b6', '#22d3ee', '#a78bfa'];
@@ -883,6 +885,58 @@ const FIGS = (() => {
   }
 
   // ======================= 6. Closed loop =======================
+  // The loop at a glance: a group of traces, then two cards, in a ring. The first card is Tripwire itself (TRIPWIRE_LOGO comes from build.mjs).
+  function closedLoop(k, m) {
+    const D = surface(k, m, 640, 416, 'The closed loop. Traces arrive, and Tripwire surfaces silent failures. In the codebase, connected over MCP, the cause is found and fixed: one line of code is replaced. Then new traces arrive, and the loop repeats.');
+    const { c, st } = D;
+    // Everything sits on one circle: the traces at 12 o'clock, Tripwire just above 4, the fix just above 8. Each arrow is a
+    // piece of that circle. Angles are in degrees, clockwise from 3 o'clock.
+    const centerX = 320, centerY = 230, radius = 170, w = 200, h = 100;
+    const onCircle = (angle, distance = radius) => [centerX + distance * Math.cos(angle * Math.PI / 180), centerY + distance * Math.sin(angle * Math.PI / 180)].map((value) => value.toFixed(1)).join(',');
+    const arc = (from, to, color) => {
+      const headStart = to - 5;
+      D.raw(`<path d="M${onCircle(from)} A${radius},${radius} 0 0 1 ${onCircle(headStart + 0.5)}" fill="none" stroke="${color}" stroke-width="3.5"/>`);
+      D.raw(`<polygon class="head" points="${onCircle(to)} ${onCircle(headStart, radius - 8.5)} ${onCircle(headStart, radius + 8.5)}" fill="${color}"/>`);
+    };
+    arc(-50, 2.4, c.flow.traces);
+    arc(40.3, 138, c.flow.clusters);
+    arc(176.6, 230, c.line);
+    const cardY = centerY + 60 - h / 2, rightX = centerX + 159 - w / 2, leftX = centerX - 159 - w / 2;
+    // A trace: the whole request as the top bar, the LLM and tool calls inside it staggered below.
+    // Each bar is [offset, width] in a 50-wide tile interior; the tiles differ a little, as real traces do.
+    const traceTiles = [
+      [205, 10, [[0, 50], [4, 16], [20, 12], [32, 18]]],
+      [285, 10, [[0, 50], [4, 24], [28, 8], [36, 14]]],
+      [365, 10, [[0, 50], [4, 10], [14, 22], [36, 14]]],
+      [245, 64, [[0, 50], [4, 12], [16, 26], [42, 8]]],
+      [325, 64, [[0, 50], [4, 20], [24, 14], [38, 12]]],
+    ];
+    const [tileFill] = c.hues.traces;
+    traceTiles.forEach(([x, y, bars]) => {
+      D.rect(x, y, 70, 44, { fill: tileFill, r: 8, shadow: true });
+      bars.forEach(([offset, width], index) => D.rect(x + 10 + offset, y + 8 + index * 8, width, 4.5, { fill: index ? 'rgba(255,255,255,.72)' : '#ffffff', r: 2.25 }));
+    });
+    D.t(320, 134, 'Traces', { size: 17, weight: st.weight });
+    D.rect(rightX, cardY, w, h, { fill: c.out, stroke: c.flow.clusters, sw: 2, shadow: true });
+    D.raw(`<image href="${TRIPWIRE_LOGO[m]}" x="${rightX + 18}" y="${cardY + 12}" width="166" height="48"/>`);
+    D.t(rightX + w / 2, cardY + 83, 'surfaces silent failures', { size: 14.5, weight: 600 });
+    // The codebase: a code window showing a one-line fix.
+    const removed = m === 'dark' ? '#f87171' : '#e11d48', added = m === 'dark' ? '#3fb950' : '#2b7a3a';
+    D.rect(leftX, cardY, w, h, { fill: c.out, stroke: c.line, sw: 2, shadow: true });
+    [0, 1, 2].forEach((index) => D.raw(`<circle cx="${leftX + 18 + index * 10}" cy="${cardY + 14}" r="3" fill="${c.line}"/>`));
+    const codeLines = [[62, c.outLine], [112, removed], [98, added], [74, c.outLine]];
+    codeLines.forEach(([width, color], index) => D.rect(leftX + 46, cardY + 24 + index * 11, width, 6, { fill: color, r: 3 }));
+    D.raw(`<path d="M${leftX + 30},${cardY + 38} h8" stroke="${removed}" stroke-width="2.2" stroke-linecap="round"/><path d="M${leftX + 30},${cardY + 49} h8 m-4,-4 v8" fill="none" stroke="${added}" stroke-width="2.2" stroke-linecap="round"/>`);
+    D.t(leftX + w / 2, cardY + 87, 'Cause found and fixed', { size: 14.5, weight: 600 });
+    // MCP, a badge on the window's top left corner: how the coding agent reads the failures from Tripwire.
+    const badgeX = leftX - 24, badgeY = cardY - 21;
+    D.rect(badgeX, badgeY, 78, 29, { fill: c.bg, stroke: c.line, sw: 2, r: 14.5 });
+    D.raw(`<path transform="translate(${badgeX + 11},${badgeY + 6.5}) scale(.667)" d="${MCP_MARK}" fill="${c.text}"/>`);
+    D.t(badgeX + 32, badgeY + 19.3, 'MCP', { anchor: 'start', size: 13.5, weight: 700 });
+    return D.svg();
+  }
+
+  // ---- the earlier six-card version and its animation (not used on the page) ----
   // Loop geometry, shared by the static figure and its animation: six cards in two columns,
   // going clockwise (top row left to right, down the right column, back along the bottom, up the left).
   const LOOP = { cw: 250, ch: 54, xs: [145, 495], ys: [40, 140, 240] };
@@ -1159,7 +1213,7 @@ const FIGS = (() => {
     }
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
 })();
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";

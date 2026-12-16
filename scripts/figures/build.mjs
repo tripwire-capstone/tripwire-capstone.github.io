@@ -12,7 +12,10 @@ const style = process.argv[2] || 'vivid';
 const here = new URL('.', import.meta.url);
 const root = new URL('../../', import.meta.url);
 const source = readFileSync(new URL('figs.js', here), 'utf8');
-const sandbox = { performance, Math, JSON, window: {}, document: {} };
+// The site's own logos, embedded in the closed-loop figure: the dark-on-light one and the white one.
+const logo = (file) => `data:image/png;base64,${readFileSync(new URL(`src/assets/${file}`, root)).toString('base64')}`;
+const TRIPWIRE_LOGO = { light: logo('tripwire-logo-color.png'), dark: logo('tripwire-logo-white.png') };
+const sandbox = { TRIPWIRE_LOGO, performance, Math, JSON, window: {}, document: {} };
 vm.createContext(sandbox);
 vm.runInContext(source + '\nthis.FIGS = FIGS;', sandbox);
 const FIGS = sandbox.FIGS;
@@ -23,7 +26,7 @@ if (!FIGS.STYLES[style]) throw new Error(`Unknown style "${style}". Styles: ${Ob
 
 // name in the Markdown (::figure{name="..."}) -> drawing function in figs.js
 const FIGURES = {
-  'silent-failure': 'figA', 'closed-loop': 'loopAnim', 'system-map': 'systemMap',
+  'silent-failure': 'figA', 'closed-loop': 'closedLoop', 'system-map': 'systemMap',
   poller: 'poller', runner: 'runner', 'clusterer-prepare': 'prepare', 'clusterer-group': 'group', notifier: 'notifier',
   aws: 'aws', benchmark: 'bench', 'purity-completeness': 'purity',
   'scores-chart': 'scoresChart', 'bug-turns': 'bugChart',

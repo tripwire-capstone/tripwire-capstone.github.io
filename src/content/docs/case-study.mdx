@@ -21,35 +21,45 @@ import mcpClusterImage from '../../assets/mcp-preview/03_mcp.png';
 
 ## Introduction
 
-**Tripwire is an open-source, self-hosted service that detects silent failures in chat-based LLM applications.**
-
-Tripwire analyzes each incoming trace: one user message, the LLM and tool calls the LLM application makes, and its reply. As traces come in, Tripwire surfaces silent failures, such as the LLM application ignoring the rules in its system prompt, confidently giving wrong answers, making the wrong tool call, or otherwise leaving the user frustrated.
-
-A list of flagged traces can still overwhelm small teams, given the volume of traces LLM applications produce. Tripwire takes the next step and cuts down that review work by grouping similar failures into Clusters. Instead of 200 flagged traces, for example, the team sees a handful of distinct problems with how often each one is happening. Tripwire uses a UI, Slack alert system, and an MCP server to alert the developer of these silent failures. The Tripwire CLI walks a team through a short setup and deploys everything into their own AWS account, so their traces are stored on infrastructure they control.
+Tripwire is an open-source, self-hosted service that **detects silent failures** in chat-based LLM applications. It analyzes incoming traces, surfaces silent failures within them, and **groups related failures** together. Tripwire uses a UI, Slack alert system, and an MCP server to alert the team of silent failures in production. The Tripwire deployment CLI guides the team in deploying Tripwire into their AWS account for easy self-hosting. 
 
 ## Background
 
-### Difficulties with LLM Applications
+### Silent Failures
 
-LLM applications differ from traditional software in their susceptibility to fail without throwing an exception or timing out, such as by confidently giving incorrect information or ignoring instructions. The user's request goes through, and they get a response back from the LLM application with normal latency and an empty error log. In such scenarios the user still receives a faulty response despite operational metrics looking normal.
+LLM applications can fail without throwing an exception or timing out. They confidently give wrong answers or ignore instructions, while latency and error logs look normal.
 
 ::figure{name="silent-failure"}
 
-**Figure 1:** A silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and nothing in the logs shows it.
+**Figure 1:** One trace with a silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and traditional monitoring sees nothing wrong.
 
-Catching this behavior is difficult because the Large Language Models (LLMs) behind LLM applications are non-deterministic. Sending the same prompt to an LLM twice doesn't guarantee the same response or behavior. The wording in the response will most likely differ, so a failure can show up in one response and not the next. If the same inputs don't produce the same outputs, how can a developer be sure that changes to the codebase actually reduce bugs? Beyond that, how can the developer determine the exact place in the codebase causing the issue?
+The Large Language Models (LLMs) behind LLM applications are also non-deterministic. Sending the same prompt twice doesn't guarantee the same response or behavior.
 
-Plain-language responses make LLM output difficult to check with deterministic code. Developers can force the output into a fixed format, but this does not ensure that its content is correct. Traditional tests compare a function's return value to an expected result. However, LLM output varies, so there's no single expected result to compare against. Telling a correct reply from a wrong one requires understanding what it says. In practice, this relies largely on developers reading responses manually or using a technique known as LLM-as-a-judge.
+::figure{name="prompt-runs"}
 
-### Difficulties with Traces
+**Figure 2:** The same request, sent three times, gets three different replies.
 
-A chat-based LLM application's actions are recorded as traces, which are needed for the debugging process. Tripwire adopts [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace)'s definition: a trace is the complete record of everything that happens between a user's prompt and the final response. This includes every step, tool call, and inputs and outputs taken by the LLM application. Tripwire expects each trace to cover one turn, which is one user message, the LLM and tool calls the LLM application makes, and its reply. A session groups all of the traces of one specific chat conversation.
+Plain-language responses make LLM output difficult to check with deterministic code. Traditional tests compare a function's return value to an expected result, but there's no single expected reply to compare against.
+
+{/* OPEN: Figure 3 (tests only catch the failures someone thought of) still to be decided. */}
+
+Telling a correct reply from a wrong one requires understanding what it says. In practice, this relies largely on developers reading responses manually or using a technique known as LLM-as-a-judge.
+
+### Too Many Traces
+
+A chat-based LLM application's actions are recorded as traces, which are needed for the debugging process. Tripwire adopts [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace)'s definition: a trace is the complete record of everything that happens between a user's prompt and the final response. For Tripwire, a trace is one turn: one user message, the LLM and tool calls the application makes, and its reply.
+
+{/* REVIEW: candidate to cut (offline vs online evals), per team decision Dec 15. */}
 
 Teams check their LLM applications with offline evals and online evals (also called monitoring). Offline evals work like unit tests for an LLM application. A team takes a set of example inputs and defines what a good response looks like for each one. This method only covers cases the team thought to include, however. Online evals check traces from real traffic. Monitoring real production traces allows teams to catch cases they previously didn't consider.
 
-AI observability platforms such as Braintrust and Laminar make it easy to collect production traces. However, this may leave teams with more than they can read. As Laminar's own team [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." [Husain and Shankar](https://hamel.dev/blog/posts/evals-faq/#q-how-much-of-my-development-budget-should-i-allocate-to-evals), for example, report spending "60-80% of our development time on error analysis and evaluation" in their projects.
+Production apps produce more traces than a team can read. As Laminar's own team [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from."
 
-A team can streamline this process by automating monitoring through an LLM-as-a-judge approach. Instead of developers reading every trace, an LLM reads and grades them. Doing so still creates an over-abundance of flags with many describing the same underlying failure. Some observability platforms are beginning to go further with this, grouping similarly flagged failures into a handful of distinct problems.
+Having an LLM grade each trace helps, but it flags the same underlying failure many times over. Some observability platforms are beginning to go further, grouping similarly flagged failures into a handful of distinct problems.
+
+::figure{name="flags-to-clusters"}
+
+**Figure 3:** Flagged traces, grouped.
 
 ## Existing Solutions
 
@@ -90,7 +100,7 @@ Tripwire borrows two terms from Laminar and Raindrop. A Signal ([Laminar](https:
 
 ::figure{name="terms"}
 
-**Figure 2:** The four terms, with one wrong-date booking as the example.
+**Figure 4:** The four terms, with one wrong-date booking as the example.
 
 A developer begins by writing a Signal, which runs on each new trace. For example, a team could create a "User Friction" Signal from Tripwire's built-in Friction Detector template, which gives the instruction "Analyze this session for signs of user frustration or friction. Look for confusion, repeated attempts, or poor user experience." As traces come in, an LLM judge reads each one against this instruction and records each failure it finds in that trace as one or more events, with each event holding a short description, a severity level, and the offending parts of the trace.
 
@@ -150,7 +160,7 @@ Tripwire also provides an MCP server that gives teams the opportunity to ask the
 
 ::figure{name="closed-loop"}
 
-**Figure 3:** The closed loop, followed through with one wrong-date booking. Pause to stop on a step, or use Back and Next to go one step at a time.
+**Figure 5:** The closed loop, followed through with one wrong-date booking. Pause to stop on a step, or use Back and Next to go one step at a time.
 
 ## How We Built Tripwire
 
@@ -219,7 +229,7 @@ Tripwire's backend runs as five services: four workers, background programs that
 
 ::figure{name="system-map"}
 
-**Figure 4:** Tripwire's services: four workers, in the order a trace moves through them, and the API, all sharing one database.
+**Figure 6:** Tripwire's services: four workers, in the order a trace moves through them, and the API, all sharing one database.
 
 ### Poller
 
@@ -227,7 +237,7 @@ The poller is a background service that brings traces from Laminar into Tripwire
 
 ::figure{name="poller"}
 
-**Figure 5:** The poller: from finished traces in Laminar to pending runs in the database.
+**Figure 7:** The poller: from finished traces in Laminar to pending runs in the database.
 
 Each trace must sit for 15 seconds after it ends before the poller takes it. The reason for this is that Laminar's SDK, the library a developer adds to their LLM application's code to record traces, sends a trace's steps in batches. As a result, some steps can reach Laminar after a trace has ended. In order for the judge to see the whole trace, the 15-second wait is crucial. Together with polling, however, it means traces take 15 to 25 seconds to reach Tripwire.
 
@@ -245,7 +255,7 @@ The runner evaluates a trace in three main parts. First, it fetches the trace's 
 
 ::figure{name="runner"}
 
-**Figure 6:** The runner: judging a run, and the statuses a run goes through.
+**Figure 8:** The runner: judging a run, and the statuses a run goes through.
 
 Before anything is saved, though, the judge must cite evidence from the trace. As a result, every saved finding can be quickly checked by a person. The problem with this is that some real issues may get dropped, since the judge can still mislabel or leave out its evidence.
 
@@ -267,7 +277,7 @@ By embedding summaries instead of the judge's findings, the summary text is gene
 
 ::figure{name="clusterer-prepare"}
 
-**Figure 7:** Preparing an event, shown with one real event from a benchmark run.
+**Figure 9:** Preparing an event, shown with one real event from a benchmark run.
 
 **Grouping events**
 
@@ -275,7 +285,7 @@ After events are embedded, the clusterer adds events to existing Clusters if the
 
 ::figure{name="clusterer-group"}
 
-**Figure 8:** Grouping events: join the nearest Cluster, or wait in the pool.
+**Figure 10:** Grouping events: join the nearest Cluster, or wait in the pool.
 
 Tripwire adds incoming events to existing Clusters first instead of re-clustering every pass to keep Clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two Clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-do-we-know-it-works), the wrong-date bug was split almost evenly across two Issues Clusters, formed two minutes apart:
 
@@ -302,7 +312,7 @@ The notifier is a background service that sends Slack alerts. Every 15 seconds, 
 
 ::figure{name="notifier"}
 
-**Figure 9:** The notifier: which Clusters and critical events trigger a Slack alert.
+**Figure 11:** The notifier: which Clusters and critical events trigger a Slack alert.
 
 Skipping repeats keeps Slack from filling up with alerts about the same problem. As a result, important alerts are less likely to get missed. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 
@@ -394,7 +404,7 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ::figure{name="aws-ecs"}
 
-**Figure 10:** One Tripwire image, run as five services on ECS on Fargate.
+**Figure 12:** One Tripwire image, run as five services on ECS on Fargate.
 
 ### Inheriting Laminar
 
@@ -404,7 +414,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ::figure{name="aws-laminar"}
 
-**Figure 11:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
+**Figure 13:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
 
 ### Shared PostgreSQL on RDS
 
@@ -412,7 +422,7 @@ Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both ou
 
 ::figure{name="aws-postgres"}
 
-**Figure 12:** Tripwire and Laminar share one RDS instance, each with its own database.
+**Figure 14:** Tripwire and Laminar share one RDS instance, each with its own database.
 
 ### Supporting Services
 
@@ -422,7 +432,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-**Figure 13:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
+**Figure 15:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
 
 ## Challenges
 
@@ -434,20 +444,21 @@ We didn't have access to a live chat-based LLM application in production with re
 
 ::figure{name="benchmark"}
 
-**Figure 14:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
+**Figure 16:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
 
 The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's Clusters matched the planted bugs. Matching can go wrong in two ways: (1) a Cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my Cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my Cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all Cluster, completeness is always perfect. With a few small Clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
 
 ::figure{name="purity-completeness"}
 
-**Figure 15:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
+**Figure 17:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
 
-Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar rate of planted-bug detection. However, Laminar had a clear lead on the party-size bug, for which both systems had the lowest detection rate (see Table 2). Both scored similarly high on purity, around 0.9, meaning that roughly 9 in 10 turns in a Cluster shared the same bug. But completeness scores differed considerably (0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32 for the Issues Signal, see Figure 16), largely because Tripwire tends to group most of the turns it flags, unlike Laminar. Of the turns with a planted bug, Tripwire flagged and grouped 71% as Issues, against Laminar's 42% (see Figure 17).
+Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 18 and 19).
 
-:::keynumbers{words="40"}
+:::keynumbers
 - **About equal** share of planted-bug turns flagged by each system
 - **71% vs 42%** of planted-bug turns flagged and grouped as Issues, Tripwire vs Laminar
-- **0.74 vs 0.32** completeness for Issues; purity about 0.9 for both
+- **3 in 4** of a bug's turns kept together in one Cluster by Tripwire, vs 1 in 3 by Laminar (completeness 0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32)
+- **9 in 10** turns in a Cluster share the same bug, for both systems (purity about 0.9)
 :::
 
 | Planted bug | What goes wrong | Flagged by Tripwire | Flagged by Laminar |
@@ -461,20 +472,18 @@ Across 8 runs of 100 conversations each, both Tripwire and Laminar had a similar
 
 ::figure{name="scores-chart"}
 
-**Figure 16:** Purity and completeness, averaged over 8 park-traffic runs.
+**Figure 18:** Purity and completeness, averaged over 8 park-traffic runs.
 
 ::figure{name="bug-turns"}
 
-**Figure 17:** Where the bug turns go, for the Issues Signal.
+**Figure 19:** Where the bug turns go, for the Issues Signal.
 
-While Tripwire scored well against these metrics, it was tuned on earlier runs of the same traffic generator. The 8 runs that we used for scoring were not used for tuning, but came from the same generator, giving Tripwire a home advantage. We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, used only as a source of more realistic traffic. Neither system was tuned on it. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
+We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, which neither system was tuned on. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 
-These results have some known limitations. They're based on one simulated LLM application with four planted bugs, not real user traffic. Additionally, the synthetic traffic we generated had an unrealistically high failure rate compared with chat-based LLM applications in production. Finally, Tripwire flagged more of the turns with no planted bug as Issues (37% vs 29%). Because the scores only count turns with a planted bug, these extra flags didn't lower Tripwire's scores.
-
-:::limitation[Where these results fall short]{words="115"}
+:::limitation[Where these results fall short]
 - One simulated LLM application with four planted bugs, not real user traffic.
 - A failure rate far higher than in production.
-- A home advantage: Tripwire was tuned on earlier runs of the same traffic generator.
+- A home advantage: Tripwire was tuned on earlier runs from the same traffic generator. The scored runs weren't used for tuning.
 - Extra flags: Tripwire flagged more turns with no planted bug as Issues (37% vs 29%), which the scores don't count.
 :::
 

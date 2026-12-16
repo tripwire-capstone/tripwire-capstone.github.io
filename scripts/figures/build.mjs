@@ -1,6 +1,7 @@
 // Draws the case study's figures as SVG files, one light and one dark version each.
 //   node scripts/figures/build.mjs vivid      (or: plain, app, bold, color)
-// Writes src/figures/<name>.<light|dark>.svg and public/figures/loop.js (the closed-loop animation),
+// Writes src/figures/<name>.<light|dark>.svg and public/figures/loop.js (the closed-loop animation and the
+// players for Figures 1 and 4),
 // and clears Astro's caches of rendered Markdown so the new figures show up.
 // The figures themselves are described in figs.js; a style is a table of colors and fonts there,
 // so switching every figure to another style is this one command.
@@ -22,13 +23,15 @@ if (!FIGS.STYLES[style]) throw new Error(`Unknown style "${style}". Styles: ${Ob
 
 // name in the Markdown (::figure{name="..."}) -> drawing function in figs.js
 const FIGURES = {
-  'silent-failure': 'silentFailure', 'closed-loop': 'loopAnim', 'system-map': 'systemMap',
+  'silent-failure': 'figA', 'closed-loop': 'loopAnim', 'system-map': 'systemMap',
   poller: 'poller', runner: 'runner', 'clusterer-prepare': 'prepare', 'clusterer-group': 'group', notifier: 'notifier',
   aws: 'aws', benchmark: 'bench', 'purity-completeness': 'purity',
   'scores-chart': 'scoresChart', 'bug-turns': 'bugChart',
   // Added after the others, so their gradient ids (numbered in drawing order) stay the same.
   terms: 'terms',
   'aws-ecs': 'awsEcs', 'aws-laminar': 'awsLaminar', 'aws-postgres': 'awsPostgres', 'aws-entry': 'awsEntry',
+  'prompt-runs': 'promptRuns',
+  'flags-to-clusters': 'figB',
 };
 
 const out = new URL('src/figures/', root);
@@ -45,7 +48,10 @@ for (const [name, fn] of Object.entries(FIGURES)) {
   }
 }
 mkdirSync(new URL('public/figures/', root), { recursive: true });
-writeFileSync(new URL('public/figures/loop.js', root), `// Built by scripts/figures/build.mjs (${style} style). Drives the closed-loop animation.\n${source}\nFIGS.startLoops();\n`);
+// loop.js holds all of figs.js, so the page can draw animation frames. Several figures load it, so it
+// runs once per page (the guard) and keeps its names to itself (the function around it).
+const players = `FIGS.STYLES[${JSON.stringify(style)}].light.bg = ${JSON.stringify(PAGE.light)};\nFIGS.STYLES[${JSON.stringify(style)}].dark.bg = ${JSON.stringify(PAGE.dark)};\nFIGS.startLoops();\nFIGS.startPlayers({ style: ${JSON.stringify(style)} });`;
+writeFileSync(new URL('public/figures/loop.js', root), `// Built by scripts/figures/build.mjs (${style} style). Drives the closed-loop animation and the players for Figures 1 and 4.\n(() => {\nif (window.__twFigs) return;\nwindow.__twFigs = true;\n${source}\n${players}\n})();\n`);
 // Astro caches rendered Markdown by the Markdown's own text, so it wouldn't notice new SVGs.
 // Clear that cache (the dev server keeps it in .astro/, builds in node_modules/.astro/) so the next
 // dev server or build picks up these figures. Restart a running dev server afterwards.

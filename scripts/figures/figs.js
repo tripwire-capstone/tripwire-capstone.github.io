@@ -69,7 +69,7 @@ const FIGS = (() => {
     const twLabel = st.solid || st.grad ? c.twText : (st.accentLabel ? c.twText : c.text);
     const subOn = st.solid || st.grad ? c.twText : c.dim;
     const lineCol = (flow) => (flow && c.flow ? c.flow[flow] : c.line);
-    const T = (x, y, str, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.anchor || 'middle'}" font-size="${o.size || 15}" font-weight="${o.weight || 400}" fill="${o.fill || c.text}"${o.mono ? ` font-family='${st.mono}'` : ''}${o.opacity ? ` opacity="${o.opacity}"` : ''}${o.halo ? ` stroke="${c.bg}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"` : ''}>${o.raw ? str : esc(str)}</text>`;
+    const T = (x, y, str, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.anchor || 'middle'}" font-size="${o.size || 15}" font-weight="${o.weight || 400}" fill="${o.fill || c.text}"${o.mono ? ` font-family='${st.mono}'` : ''}${o.opacity ? ` opacity="${o.opacity}"` : ''}${o.keepSpaces ? ' xml:space="preserve"' : ''}${o.halo ? ` stroke="${c.bg}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"` : ''}>${o.raw ? str : esc(str)}</text>`;
     const D = {
       st, c,
       t(x, y, str, o) { s += T(x, y, str, o); },
@@ -241,44 +241,213 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  // ======================= 2. Existing figures =======================
-  function silentFailure(k, m) {
-    const D = surface(k, m, 640, 404, 'A visitor asks a park booking assistant to book a campsite at Yellowstone for Friday night, July 16, 2027. The assistant says it is booked for July 16. The booking tool’s result shows July 17. Monitoring sees a successful request, normal latency and an empty error log.');
+  // ======================= Background: Figures 1 and 4 (animated) =======================
+  // Figure A, after the trace definition: one trace hides a failure, monitoring sees nothing wrong,
+  // and it's one of more traces than a team can read. Figure B, after the LLM-as-a-judge paragraph:
+  // an LLM judge flags some of those traces (too many, many repeats), and Clusters group them.
+  // No counts on purpose: our benchmark traffic is synthetic and dirtier than production.
+  const bgHelpers = (D) => {
+    const { c } = D;
+    const green = lum(c.bg) < 0.2 ? '#3fb950' : '#2b7a3a';
+    const PCOL = c.bugs ? [c.bugs[0], c.bugs[2], c.bugs[3]] : [c.dots[1], c.dots[2], c.dots[3]];
+    const mark = (x, y, r, k2) => k2 === 0 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${PCOL[0]}"/>`
+      : k2 === 1 ? `<rect x="${(x - r * 0.9).toFixed(1)}" y="${(y - r * 0.9).toFixed(1)}" width="${(r * 1.8).toFixed(2)}" height="${(r * 1.8).toFixed(2)}" rx="${(r * 0.35).toFixed(2)}" fill="${PCOL[1]}"/>`
+      : `<polygon points="${x.toFixed(1)},${(y - r * 1.25).toFixed(1)} ${(x + r * 1.25).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + r * 1.25).toFixed(1)} ${(x - r * 1.25).toFixed(1)},${y.toFixed(1)}" fill="${PCOL[2]}"/>`;
+    const check = (x, y, s, col, sw = 1.2) => `<polyline points="${x + s * 0.25},${y + s * 0.53} ${x + s * 0.43},${y + s * 0.71} ${x + s * 0.76},${y + s * 0.33}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // A grid of traces that runs off the bottom of its panel: there's always more.
+    const grid = (x0, y0, cols, rows, ts, tg, o = {}) => {
+      let out = '';
+      for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+        const fade = r < rows - 5 ? 1 : Math.max(0.08, 1 - (r - (rows - 6)) / 6);
+        const tx = x0 + q * (ts + tg), ty = y0 + r * (ts + tg);
+        const rv = o.reveal ? o.reveal(r, q) : 1;
+        if (rv <= 0) continue;
+        out += `<g opacity="${(fade * (o.dim || 1) * rv).toFixed(3)}"><rect x="${tx}" y="${ty}" width="${ts}" height="${ts}" rx="2" fill="${c.bg}" stroke="${c.outLine}" stroke-width="0.8"/>`
+          + (o.checks ? check(tx, ty, ts, o.checks, 1.1) : '') + '</g>';
+      }
+      return out;
+    };
+    const panel = (x, y, w, h) => D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: D.st.solid ? 2 : 1.2, r: 12, shadow: true });
+    const chevron = (mx, cy) => D.raw(`<polyline points="${mx - 3},${cy - 7} ${mx + 3.5},${cy} ${mx - 3},${cy + 7}" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    const caption = (cx, y, h, sub) => { D.t(cx, y, h, { size: 14, weight: D.st.weight }); D.t(cx, y + 18, sub, { size: 12, fill: c.dim }); };
+    return { green, PCOL, mark, check, grid, panel, chevron, caption };
+  };
+  // Animation helpers: o.t = seconds into the animation; no o.t = the finished, static figure.
+  const animKit = (D, o) => {
+    const anim = o.t != null, t = anim ? o.t : 1e9;
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    const ease = (f) => (f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2);
+    const P = (t0, d = 0.35) => ease(clamp((t - t0) / d));
+    const G = (p, fn) => { if (p <= 0) return; D.raw(p >= 1 ? '<g>' : `<g opacity="${p.toFixed(3)}">`); fn(); D.raw('</g>'); };
+    const lerp = (a, b, f) => a + (b - a) * f;
+    const ghost = (t0, dur, a, b) => {
+      if (!anim || t < t0 || t > t0 + dur) return;
+      const f = ease(clamp((t - t0) / dur)), r = [0, 1, 2, 3].map((i) => lerp(a[i], b[i], f));
+      D.rect(r[0], r[1], r[2], r[3], { fill: D.c.out, stroke: D.c.outLine, sw: 1.2, r: lerp(12, 2, f) });
+      D.rect(r[0] + r[2] * 0.3, r[1] + r[3] * 0.5, r[2] * 0.4, Math.max(1.5, r[3] * 0.05), { fill: D.c.bad, r: 1 });
+    };
+    return { anim, t, clamp, ease, P, G, lerp, ghost };
+  };
+
+  const FIGA = { END: 8.7, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
+  function figA(k, m, o = {}) {
+    const D = surface(k, m, 640, 368, 'Three panels. One trace: the visitor asks to book Yellowstone for July 16; the app books a campsite for July 16, but it is saved for July 17; the reply says the visitor is booked for July 16, which looks right to the visitor. Monitoring: the same trace passes every check: request succeeded, normal latency, no errors. Traces: a grid of traces that runs off the panel, every one passing monitoring, more than a team can read.');
     const { c, st } = D;
-    const head = (x, y, s) => D.t(x, y, s, { anchor: 'start', size: 12.5, weight: 600, fill: c.dim });
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const PWS = [250, 165, 145], GAP = 20, Y = 10, PH = 300;
+    const X = [20, 20 + PWS[0] + GAP, 20 + PWS[0] + PWS[1] + 2 * GAP];
+    const T = [0, 2.9, 5.7]; // when each panel starts
+    X.forEach((x, i) => G(P(T[i], 0.3), () => H.panel(x, Y, PWS[i], PH)));
+    X.slice(0, 2).forEach((x, i) => G(P(T[i + 1], 0.3), () => H.chevron(x + PWS[i] + GAP / 2, Y + PH / 2)));
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
-    head(20, 24, 'What the visitor sees');
-    D.rect(20, 36, 310, 254, { fill: c.bg, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
-    t(36, 60, 'Park trip assistant', { size: 14, weight: st.weight });
-    D.raw(`<line x1="20" y1="74" x2="330" y2="74" stroke="${c.outLine}" stroke-width="1.2"/>`);
-    D.rect(108, 88, 210, 66, { fill: c.bubble, r: 12 });
-    t(120, 108, 'Can you book a campsite at', { fill: c.bubbleText });
-    t(120, 126, 'Yellowstone for Friday night,', { fill: c.bubbleText });
-    t(120, 144, 'July 16, 2027? Two of us.', { fill: c.bubbleText });
-    D.rect(32, 166, 230, 88, { fill: c.out, stroke: st.solid ? c.outLine : 'none', sw: 1.5, r: 12 });
-    t(44, 186, 'You’re all set! Your campsite');
-    t(44, 204, 'at Yellowstone is booked for');
-    t(44, 222, `${D.span('July 16, 2027', { fill: c.bad, weight: 700 })}.`, { raw: true });
-    t(44, 240, 'Confirmation number: NPS-48213');
-    t(36, 272, 'Looks right to the visitor.', { fill: c.dim });
-    head(350, 24, 'What the trace shows');
-    D.rect(350, 36, 270, 254, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
-    const mono = { mono: true };
-    t(366, 60, 'tool call', { size: 11.5, fill: c.dim, weight: 600 });
-    t(366, 80, 'book_campsite', { ...mono, weight: 700 });
-    t(380, 98, 'park: "yellowstone"', mono);
-    t(380, 116, 'date: "2027-07-16"', mono);
-    t(380, 134, 'party_size: 2', mono);
-    t(366, 162, 'tool result', { size: 11.5, fill: c.dim, weight: 600 });
-    t(380, 182, 'status: "confirmed"', mono);
-    D.rect(373, 188, 146, 20, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 5 });
-    t(380, 202, 'date: "2027-07-17"', { ...mono, fill: c.bad, weight: 700 });
-    t(380, 220, 'confirmation: "NPS-48213"', mono);
-    t(366, 254, 'The booking was saved for', { fill: c.dim });
-    t(366, 272, 'the next night.', { fill: c.dim });
-    D.raw(`<line x1="20" y1="312" x2="620" y2="312" stroke="${c.outLine}" stroke-width="1.2"/>`);
-    head(20, 340, 'What monitoring sees');
-    ['✓ request succeeded', '✓ normal latency', '✓ empty error log'].forEach((l, i) => D.pill(110 + i * 210, 372, l, { w: 170, h: 28, size: 12, fill: c.bg }));
+
+    // 1. One trace, told in plain words (the page hasn't defined tool calls or results yet): the request,
+    // what the app does, what got saved (the wrong night), and the reply, in order on one line.
+    {
+      const x = X[0], lx = x + 26, sx = x + 42;
+      const steps = [Y + 40, Y + 100, Y + 154, Y + 212], ST = [0.4, 0.9, 1.4, 2.0];
+      const lp = P(0.4, 1.6);
+      if (lp > 0) D.raw(`<line x1="${lx}" y1="${steps[0]}" x2="${lx}" y2="${(steps[0] + (steps[3] - steps[0]) * lp).toFixed(1)}" stroke="${c.outLine}" stroke-width="2"/>`);
+      steps.forEach((sy, i) => G(P(ST[i], 0.25), () => D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${i === 2 ? c.bad : c.dim}"/>`)));
+      G(P(ST[0]), () => {
+        D.rect(sx, steps[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
+        t(sx + 11, steps[0] + 4, 'Book Yellowstone for July 16', { fill: c.bubbleText });
+      });
+      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Books a campsite for July 16', { size: 12.5 }));
+      G(P(ST[2]), () => {
+        D.rect(sx - 4, steps[2] - 14, 150, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(sx + 8, steps[2] + 5, 'Saved for July 17', { size: 13, fill: c.bad, weight: 700 });
+      });
+      G(P(ST[3]), () => {
+        D.rect(sx, steps[3] - 14, 172, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+        t(sx + 11, steps[3] + 4, `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!`, { raw: true, keepSpaces: true });
+      });
+      G(P(ST[3] + 0.4), () => t(sx, steps[3] + 40, 'Looks right to the visitor', { size: 11.5, fill: c.dim }));
+    }
+
+    // 2. Monitoring: the same trace (small) passes every check.
+    {
+      const x = X[1], w = PWS[1];
+      A.ghost(T[1], 0.8, [X[0], Y, PWS[0], PH], [x + 12, Y + 16, w - 24, 110]);
+      D.raw(`<g${A.anim && A.t < T[1] + 0.8 ? ' opacity="0"' : ''}>`);
+      D.rect(x + 12, Y + 16, w - 24, 110, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      t(x + 22, Y + 34, 'same trace', { size: 11, fill: c.dim, weight: 600 });
+      const lx = x + 28, rows = [Y + 56, Y + 74, Y + 92, Y + 110];
+      D.raw(`<line x1="${lx}" y1="${rows[0]}" x2="${lx}" y2="${rows[3]}" stroke="${c.outLine}" stroke-width="1.5"/>`);
+      rows.forEach((ry, i) => {
+        D.raw(`<circle cx="${lx}" cy="${ry}" r="3" fill="${i === 2 ? c.bad : c.dim}"/>`);
+        const col = i === 0 ? c.bubble : i === 2 ? c.bad : c.dim, bw = [70, 60, 52, 80][i];
+        D.rect(lx + 12, ry - 3, bw, 6, { fill: col, r: 3 });
+      });
+      D.raw('</g>');
+      ['Request succeeded', 'Normal latency', 'No errors'].forEach((l, i) => G(P(T[1] + 1.1 + i * 0.45, 0.3), () => {
+        const ry = Y + 166 + i * 42;
+        D.raw(`<circle cx="${x + 26}" cy="${ry}" r="11" fill="${H.green}" opacity=".14"/>` + H.check(x + 16, ry - 10, 20, H.green, 2.2));
+        t(x + 44, ry + 4, l, { size: 12 });
+      }));
+    }
+
+    // 3. Traces: this one is one of many, and every one passes.
+    {
+      const x = X[2], w = PWS[2], cols = 9, ts = 11, tg = 3, gw = cols * ts + (cols - 1) * tg, gx = x + (w - gw) / 2, gy = Y + 16;
+      const [br, bq] = [3, 4]; // the tile this trace becomes
+      A.ghost(T[2], 0.8, [X[1] + 12, Y + 16, PWS[1] - 24, 110], [gx + bq * (ts + tg), gy + br * (ts + tg), ts, ts]);
+      D.raw(H.grid(gx, gy, cols, 20, ts, tg, { checks: H.green, reveal: (r, q) => P(T[2] + 0.8 + Math.hypot(r - br, q - bq) * 0.08, 0.25) }));
+    }
+
+    const cy = Y + PH + 26;
+    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PWS[0] / 2, cy, 'One trace', 'A wrong date, hidden inside'));
+    G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PWS[1] / 2, cy, 'Monitoring', 'Sees nothing wrong'));
+    G(P(T[2] + 0.2, 0.4), () => H.caption(X[2] + PWS[2] / 2, cy, 'Traces', 'More than a team can read'));
+    return D.svg();
+  }
+
+  function figB(k, m, o = {}) {
+    const D = surface(k, m, 640, 300, 'Two panels. Flagged by an LLM judge: the same grid of traces, with some of them flagged in three colors and shapes, one per kind of problem: too many to read, and many repeats. Grouped: the same flags grouped into three groups, one per kind of problem, each ring sized by how often it happens.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const PW = 290, GAP = 20, X = [20, 20 + PW + GAP], Y = 10, PH = 236;
+    const T = [0, 2.4];
+    X.forEach((x, i) => G(P(T[i], 0.3), () => H.panel(x, Y, PW, PH)));
+    G(P(T[1], 0.3), () => H.chevron(X[0] + PW + GAP / 2, Y + PH / 2));
+
+    // 1. The grid of traces from Figure A, dimmed; the judge's flags in color, one color and shape per problem.
+    const cols = 19, rows = 15, ts = 11, tg = 3, gw = cols * ts + (cols - 1) * tg, gx = X[0] + (PW - gw) / 2, gy = Y + 16;
+    G(P(0.1, 0.4), () => D.raw(H.grid(gx, gy, cols, rows, ts, tg, { dim: 0.6 })));
+    // Pseudo-random flags (fixed seed), about 1 trace in 14; problems in roughly 45/33/22 shares.
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const flags = [];
+    for (let i = 0; i < cols * rows; i++) if (rnd() < 0.075) flags.push([i, rnd() < 0.45 ? 0 : rnd() < 0.6 ? 1 : 2]);
+    // While animating, flags light up gray and take their problem's color as they fly into the rings.
+    const fly = (j) => (A.anim ? A.ease(A.clamp((A.t - (T[1] + 0.4 + j * 0.07)) / 0.7)) : 1);
+    const flagAt = (x, y, r, j, p, fade) => {
+      const k2 = fly(j);
+      return (k2 < 1 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c.dim}" opacity="${((1 - k2) * fade).toFixed(3)}"/>` : '')
+        + (k2 > 0 ? `<g opacity="${(k2 * fade).toFixed(3)}">${H.mark(x, y, r, p)}</g>` : '');
+    };
+    const pos = (i) => [gx + (i % cols) * (ts + tg) + ts / 2, gy + Math.floor(i / cols) * (ts + tg) + ts / 2];
+    let out = '';
+    flags.forEach(([i, p], j) => {
+      const r = Math.floor(i / cols), fade = r < rows - 5 ? 1 : Math.max(0.08, 1 - (r - (rows - 6)) / 6);
+      const pp = P(0.6 + j * 0.07, 0.25);
+      if (pp > 0) out += flagAt(...pos(i), 3.8 * pp, j, p, fade);
+    });
+    D.raw(out);
+
+    // 2. Clusters: the same flags, grouped; a ring's size shows how often its problem happens. Unnamed on
+    // purpose (the page hasn't introduced any specific problems yet).
+    const n = [0, 1, 2].map((p) => flags.filter((f) => f[1] === p).length);
+    const radii = n.map((v) => Math.round(18 + 7 * Math.sqrt(v)));
+    const x = X[1], spots = [[x + 100, Y + 80], [x + 205, Y + 122], [x + 115, Y + 168]];
+    const pr = P(T[1] + 0.1, 0.35);
+    radii.forEach((r, p) => {
+      const [cx, cy] = spots[p];
+      if (pr > 0) D.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${H.PCOL[p]}" fill-opacity="${(0.1 * pr).toFixed(3)}" stroke="${H.PCOL[p]}" stroke-width="1.6" opacity="${pr.toFixed(3)}"/>`);
+    });
+    const seen = [0, 0, 0];
+    out = '';
+    flags.forEach(([i, p], j) => {
+      const r = radii[p], [cx, cy] = spots[p], s2 = seen[p]++;
+      const a = s2 * 2.39996, rr = (r - 10) * Math.sqrt((s2 + 0.5) / n[p]);
+      const f = fly(j);
+      if (f <= 0) return;
+      const [fx, fy] = pos(i), tx = cx + rr * Math.cos(a), ty = cy + rr * Math.sin(a);
+      out += flagAt(A.lerp(fx, tx, f), A.lerp(fy, ty, f), 3.6, j, p, 1);
+    });
+    D.raw(out);
+
+    G(P(0.2, 0.4), () => H.caption(X[0] + PW / 2, Y + PH + 26, 'Flagged by an LLM judge', 'Too many to read, and many repeats'));
+    G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PW / 2, Y + PH + 26, 'Grouped', 'A short list of distinct problems'));
+    return D.svg();
+  }
+
+  // One request sent three times gets three different replies: the same booking worded two ways, and a
+  // question instead of a booking.
+  function promptRuns(k, m) {
+    const D = surface(k, m, 640, 296, 'The same request, book Yellowstone for July 16, is sent to an LLM application three times. Run 1 replies that the campsite is booked for July 16. Run 2 asks how many people will be camping. Run 3 replies that it reserved a Yellowstone campsite for the night of July 16.');
+    const { c, st } = D;
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const runs = [
+      ['You’re all set! Your campsite is booked', ['for ', 'July 16', '.']],
+      ['Happy to help with your Yellowstone trip!', ['', 'How many people', ' will be camping?']],
+      ['Done! I reserved a Yellowstone campsite', ['for the night of ', 'July 16', '.']],
+    ];
+    const cardX = 300, cardW = 320, cardH = 80, cardY = (i) => 16 + i * 92, midY = cardY(1) + cardH / 2;
+    runs.forEach((run, i) => {
+      const y = cardY(i) + cardH / 2;
+      D.edge(i === 1 ? [[222, y], [cardX - 4, y]] : [[222, midY], [256, midY], [256, y], [cardX - 4, y]]);
+    });
+    D.rect(20, midY - 32, 202, 64, { fill: c.bubble, r: 12 });
+    ['Book Yellowstone', 'for July 16'].forEach((line, i) => t(36, midY - 4 + i * 20, line, { size: 13, fill: c.bubbleText }));
+    runs.forEach(([first, [before, bold, after]], i) => {
+      const y = cardY(i);
+      D.rect(cardX, y, cardW, cardH, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.5, shadow: true });
+      t(cardX + 16, y + 22, `Run ${i + 1}`, { size: 11.5, weight: 600, fill: c.dim });
+      t(cardX + 16, y + 44, first);
+      // Plain text around the bold part, with xml:space="preserve": some SVG renderers drop a space at a <tspan> edge.
+      t(cardX + 16, y + 62, `${esc(before)}${D.span(bold, { weight: 700 })}${esc(after)}`, { raw: true, keepSpaces: true });
+    });
     return D.svg();
   }
 
@@ -910,5 +1079,41 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, silentFailure, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
+  // ---- Players for the animated Background figures (Figures A and B) ----
+  // Each .tw-fig[data-anim-fig] plays once when it's half in view (src/plugins/figures.mjs adds the
+  // attribute and a Replay button), drawing frames for the current theme, then puts its static SVGs back.
+  // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
+  const ANIM = { figA: FIGA, figB: FIGB };
+  function startPlayers(site) {
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const fig of document.querySelectorAll('.tw-fig[data-anim-fig]')) {
+      const fn = fig.dataset.animFig, cfg = ANIM[fn];
+      if (!cfg || fig.dataset.animBound) continue;
+      fig.dataset.animBound = '1';
+      const boxes = { light: fig.querySelector('.tw-fig__light'), dark: fig.querySelector('.tw-fig__dark') };
+      const original = { light: boxes.light.innerHTML, dark: boxes.dark.innerHTML };
+      const restore = () => { boxes.light.innerHTML = original.light; boxes.dark.innerHTML = original.dark; };
+      let t = 0, last = null, raf = 0;
+      const draw = () => {
+        const mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        // Same finishing touches build.mjs gives the static SVGs: the page's font, sized to the column.
+        boxes[mode].innerHTML = FIGS[fn](site.style, mode, { t }).replace(/font-family='[^']*' style="display:block;width:100%;height:auto"/, 'class="tw-fig__svg" style="font-family:var(--sl-font, system-ui, sans-serif);display:block;width:100%;height:auto"');
+      };
+      const tick = (now) => {
+        if (last != null) t += ((now - last) / 1000) * cfg.RATE;
+        last = now;
+        if (t >= cfg.END) { raf = 0; restore(); return; }
+        draw();
+        raf = requestAnimationFrame(tick);
+      };
+      const play = () => { cancelAnimationFrame(raf); restore(); t = 0; last = null; raf = requestAnimationFrame(tick); };
+      const replay = fig.querySelector('[data-replay]');
+      if (replay) replay.addEventListener('click', () => { if (!reduce) play(); });
+      if (reduce || !('IntersectionObserver' in window)) continue;
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(); } }, { threshold: 0.5 });
+      io.observe(fig);
+    }
+  }
+
+  return { STYLES, startLoops, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
 })();

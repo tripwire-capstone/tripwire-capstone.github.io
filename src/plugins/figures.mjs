@@ -27,11 +27,21 @@ const zoomable = (svg) => {
   return `<starlight-image-zoom-zoomable>${svg}<button aria-label="Zoom image: ${label}" class="starlight-image-zoom-control"><svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><use href="#starlight-image-zoom-icon-zoom"></use></svg></button></starlight-image-zoom-zoomable>`;
 };
 
+// Figures set on a card of their own, so they stand out from the page (.tw-fig--card in figures.css).
+const CARD_FIGURES = ['silent-failure', 'prompt-runs', 'flags-to-clusters'];
+// Figures that play an animation once they scroll into view (FIGS.startPlayers in scripts/figures/figs.js):
+// figure name -> drawing function. Their static SVGs stay in the page for no-JS, print and reduced motion.
+const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB' };
+const REPLAY = '<div class="loop-controls"><button type="button" data-replay>Replay</button></div>';
+const LOOP_SCRIPT = '<script src="/figures/loop.js" defer></script>';
+
 function figure(name) {
   const read = (mode) => readFileSync(new URL(`${name}.${mode}.svg`, FIG_DIR), 'utf8');
   const anim = name === 'closed-loop'; // the animation has its own controls, so no zoom
   const wrap = anim ? (x) => x : zoomable;
-  return html(`<div class="tw-fig${anim ? ' tw-fig--anim' : ''}"><div class="tw-fig__light">${wrap(read('light'))}</div><div class="tw-fig__dark">${wrap(read('dark'))}</div>${anim ? CONTROLS + '<script src="/figures/loop.js" defer></script>' : ''}</div>`);
+  const played = PLAYED[name];
+  const extra = anim ? CONTROLS + LOOP_SCRIPT : played ? REPLAY + LOOP_SCRIPT : '';
+  return html(`<div class="tw-fig${anim ? ' tw-fig--anim' : ''}${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}"${played ? ` data-anim-fig="${played}"` : ''}><div class="tw-fig__light">${wrap(read('light'))}</div><div class="tw-fig__dark">${wrap(read('dark'))}</div>${extra}</div>`);
 }
 
 const textOf = (node) => (node.children || []).map((c) => (c.type === 'text' ? c.value : textOf(c))).join('');

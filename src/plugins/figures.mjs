@@ -27,7 +27,7 @@ const zoomable = (svg) => {
 };
 
 // Figures set on a card of their own, so they stand out from the page (.tw-fig--card in figures.css).
-const CARD_FIGURES = ['silent-failure', 'prompt-runs', 'flags-to-clusters'];
+const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'silent-failure', 'prompt-runs', 'flags-to-clusters'];
 // Figures that play an animation once they scroll into view (FIGS.startPlayers in scripts/figures/figs.js):
 // figure name -> drawing function. Their static SVGs stay in the page for no-JS, print and reduced motion.
 const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB' };

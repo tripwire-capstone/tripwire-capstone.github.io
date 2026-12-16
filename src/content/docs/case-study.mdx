@@ -25,25 +25,31 @@ Tripwire is an open-source, self-hosted service that **detects silent failures**
 
 ## Background
 
+### LLM Based Applications
+
+Let's imagine a regular online user, Alice, is looking to book a date to visit her favorite park on a national park website. In the corner of her eye she spots ParkBot, a new AI chatbot introduced by the website's dev team to help users find information about parks and assist in booking. 
+
+::figure{name="park-bot"}
+
+As she uses ParkBot she begins getting frustrated with it. At times she finds she needs to repeat herself, at others it seems to make up information, and most frustrating to Alice, she notices on occasion the chatbot makes mistakes in booking.
+
+::figure{name="park-bot-fails"}
+
+An exasperated Alice closes the website and asks herself: How did the developers of the website let something so broken go live?
+
 ### Silent Failures
 
-LLM applications can fail without throwing an exception or timing out. They confidently give wrong answers or ignore instructions, while latency and error logs look normal.
+Developer and team lead Jack did set up tests for ParkBot before launch. The problem lies in handling Large Language Models (LLMs), such as the one ParkBot is built on. Sending an LLM the same prompt twice doesn't guarantee the same response. A booking request that passed Jack's test could still fail Alice.
+
+::figure{name="park-bot-test"}
+
+Jack set up monitoring for ParkBot as it served live users, but it struggled to catch the frustrating failures Alice encountered. ParkBot replied with low latency, the request succeeded, and nothing crashed. This is a silent failure: an LLM application gives a wrong answer or ignores an instruction while monitoring looks normal.
 
 ::figure{name="silent-failure"}
 
-**Figure 1:** One trace with a silent failure: the booking was saved for July 17, but the assistant told the visitor July 16, and traditional monitoring sees nothing wrong.
+**Figure 1:** ParkBot booked Alice in the wrong park, but Jack's monitoring sees nothing wrong.
 
-The Large Language Models (LLMs) behind LLM applications are also non-deterministic. Sending the same prompt twice doesn't guarantee the same response or behavior.
-
-::figure{name="prompt-runs"}
-
-**Figure 2:** The same request, sent three times, gets three different replies.
-
-Plain-language responses make LLM output difficult to check with deterministic code. Traditional tests compare a function's return value to an expected result, but there's no single expected reply to compare against.
-
-{/* OPEN: Figure 3 (tests only catch the failures someone thought of) still to be decided. */}
-
-Telling a correct reply from a wrong one requires understanding what it says. In practice, this relies largely on developers reading responses manually or using a technique known as LLM-as-a-judge.
+Telling a correct reply from a wrong one requires understanding what it says. Jack has to take a look at what ParkBot actually did.
 
 ### Too Many Traces
 
@@ -77,14 +83,6 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 :::caution[Draft]
 The cells follow what this page says elsewhere. Check each one against the vendor's docs before publishing.
 :::
-
-### Open Source Solutions
-
-Laminar is an open-source tracing platform for both chat-based LLM applications and AI agents. Its Signals feature lets a team describe a problem in plain language. Laminar then checks every trace for it, groups the matching events and sends Slack or email alerts. Laminar is open core, however: the self-hosted open-source version leaves out Signals, event Clusters and Slack alerts.
-
-### Managed Services
-
-Raindrop is a managed service built specifically for monitoring LLM applications and AI agents. It uses small trained classifiers to detect problems such as task failures, user frustration and refusals. It then groups them into issues and alerts the team. It's one of the more complete products in this space, and its newer releases aim to propose and check fixes automatically. It's a closed, hosted platform, so a team's conversations are sent to and stored by Raindrop.
 
 ## Introducing Tripwire
 

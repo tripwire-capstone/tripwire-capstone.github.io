@@ -474,8 +474,6 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ## Challenges
 
-A standalone LLM-monitoring product has to run on infrastructure it doesn't control, prove its judgments are good when there is no answer key, and get a new team from nothing to useful traces.
-
 ### How Do We Know It Works?
 
 We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and Clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and Cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive _(not written yet)_.

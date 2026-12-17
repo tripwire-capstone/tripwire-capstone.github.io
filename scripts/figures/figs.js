@@ -4,6 +4,8 @@ const AWS_ICONS = {"ecsTask": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDo
 const SLACK_MARK = "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCA0MDAgNDAwIj4KICA8IS0tIEdlbmVyYXRvcjogQWRvYmUgSWxsdXN0cmF0b3IgMzAuNC4wLCBTVkcgRXhwb3J0IFBsdWctSW4gLiBTVkcgVmVyc2lvbjogMi4xLjQgQnVpbGQgMjI2KSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6ICM0MWI2NTg7CiAgICAgIH0KCiAgICAgIC5zdDEgewogICAgICAgIGZpbGw6ICMwMGIzZmY7CiAgICAgIH0KCiAgICAgIC5zdDIgewogICAgICAgIGZpbGw6ICNlMzA2NmE7CiAgICAgIH0KCiAgICAgIC5zdDMgewogICAgICAgIGZpbGw6ICNmY2MwMDM7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MiIgZD0iTTg0LjAzOSwyNTIuNzY5YzAsMjMuMTI3LTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMlMwLDI3NS44OTYsMCwyNTIuNzY5czE4Ljg5My00Mi4wMiw0Mi4wMi00Mi4wMmg0Mi4wMnY0Mi4wMloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDIiIGQ9Ik0xMDUuMjEyLDI1Mi43NjljMC0yMy4xMjcsMTguODkzLTQyLjAyLDQyLjAyLTQyLjAyczQyLjAyLDE4Ljg5Myw0Mi4wMiw0Mi4wMnYxMDUuMjEyYzAsMjMuMTI3LTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMnMtNDIuMDItMTguODkzLTQyLjAyLTQyLjAyYzAsMCwwLTEwNS4yMTIsMC0xMDUuMjEyWiIvPgogIDwvZz4KICA8Zz4KICAgIDxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0xNDcuMjMxLDg0LjAzOWMtMjMuMTI3LDAtNDIuMDItMTguODkzLTQyLjAyLTQyLjAyUzEyNC4xMDQsMCwxNDcuMjMxLDBzNDIuMDIsMTguODkzLDQyLjAyLDQyLjAydjQyLjAyaC00Mi4wMloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik0xNDcuMjMxLDEwNS4yMTJjMjMuMTI3LDAsNDIuMDIsMTguODkzLDQyLjAyLDQyLjAycy0xOC44OTMsNDIuMDItNDIuMDIsNDIuMDJINDIuMDJjLTIzLjEyNywwLTQyLjAyLTE4Ljg5My00Mi4wMi00Mi4wMnMxOC44OTMtNDIuMDIsNDIuMDItNDIuMDJjMCwwLDEwNS4yMTIsMCwxMDUuMjEyLDBaIi8+CiAgPC9nPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MCIgZD0iTTMxNS45NjEsMTQ3LjIzMWMwLTIzLjEyNywxOC44OTMtNDIuMDIsNDIuMDItNDIuMDJzNDIuMDIsMTguODkzLDQyLjAyLDQyLjAyLTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMmgtNDIuMDJ2LTQyLjAyWiIvPgogICAgPHBhdGggY2xhc3M9InN0MCIgZD0iTTI5NC43ODgsMTQ3LjIzMWMwLDIzLjEyNy0xOC44OTMsNDIuMDItNDIuMDIsNDIuMDJzLTQyLjAyLTE4Ljg5My00Mi4wMi00Mi4wMlY0Mi4wMmMwLTIzLjEyNywxOC44OTMtNDIuMDIsNDIuMDItNDIuMDJzNDIuMDIsMTguODkzLDQyLjAyLDQyLjAydjEwNS4yMTJaIi8+CiAgPC9nPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MyIgZD0iTTI1Mi43NjksMzE1Ljk2MWMyMy4xMjcsMCw0Mi4wMiwxOC44OTMsNDIuMDIsNDIuMDJzLTE4Ljg5Myw0Mi4wMi00Mi4wMiw0Mi4wMi00Mi4wMi0xOC44OTMtNDIuMDItNDIuMDJ2LTQyLjAyaDQyLjAyWiIvPgogICAgPHBhdGggY2xhc3M9InN0MyIgZD0iTTI1Mi43NjksMjk0Ljc4OGMtMjMuMTI3LDAtNDIuMDItMTguODkzLTQyLjAyLTQyLjAyczE4Ljg5My00Mi4wMiw0Mi4wMi00Mi4wMmgxMDUuMjEyYzIzLjEyNywwLDQyLjAyLDE4Ljg5Myw0Mi4wMiw0Mi4wMnMtMTguODkzLDQyLjAyLTQyLjAyLDQyLjAyaC0xMDUuMjEyWiIvPgogIDwvZz4KPC9zdmc+";
 // Case-study figures, drawn from data in any style and mode.
 // A style is a table of tokens per mode plus a few switches; no figure names a color or font.
+// The Model Context Protocol logo, a 24 x 24 path (from the simple-icons npm package).
+const MCP_MARK = 'M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245';
 const FIGS = (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const DOTS_L = ['#2563eb', '#db2777', '#0891b2', '#7c3aed'], DOTS_D = ['#60a5fa', '#f472b6', '#22d3ee', '#a78bfa'];
@@ -242,9 +244,9 @@ const FIGS = (() => {
   }
 
   // ======================= Background: Figures 1 and 4 (animated) =======================
-  // Figure A, after the trace definition: one trace hides a failure, monitoring sees nothing wrong,
-  // and it's one of more traces than a team can read. Figure B, after the LLM-as-a-judge paragraph:
-  // an LLM judge flags some of those traces (too many, many repeats), and Clusters group them.
+  // Figure A, the silent failure: ParkBot books the wrong park and monitoring sees nothing
+  // wrong. Figure B, after the LLM-as-a-judge paragraph:
+  // an LLM judge flags some traces (too many, many repeats), and Clusters group them.
   // No counts on purpose: our benchmark traffic is synthetic and dirtier than production.
   const bgHelpers = (D) => {
     const { c } = D;
@@ -260,10 +262,7 @@ const FIGS = (() => {
       for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
         const fade = r < rows - 5 ? 1 : Math.max(0.08, 1 - (r - (rows - 6)) / 6);
         const tx = x0 + q * (ts + tg), ty = y0 + r * (ts + tg);
-        const rv = o.reveal ? o.reveal(r, q) : 1;
-        if (rv <= 0) continue;
-        out += `<g opacity="${(fade * (o.dim || 1) * rv).toFixed(3)}"><rect x="${tx}" y="${ty}" width="${ts}" height="${ts}" rx="2" fill="${c.bg}" stroke="${c.outLine}" stroke-width="0.8"/>`
-          + (o.checks ? check(tx, ty, ts, o.checks, 1.1) : '') + '</g>';
+        out += `<g opacity="${(fade * (o.dim || 1)).toFixed(3)}"><rect x="${tx}" y="${ty}" width="${ts}" height="${ts}" rx="2" fill="${c.bg}" stroke="${c.outLine}" stroke-width="0.8"/></g>`;
       }
       return out;
     };
@@ -289,49 +288,49 @@ const FIGS = (() => {
     return { anim, t, clamp, ease, P, G, lerp, ghost };
   };
 
-  const FIGA = { END: 8.7, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
+  const FIGA = { END: 5.8, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
   function figA(k, m, o = {}) {
-    const D = surface(k, m, 640, 368, 'Three panels. One trace: the visitor asks to book Yellowstone for July 16; the app books a campsite for July 16, but it is saved for July 17; the reply says the visitor is booked for July 16, which looks right to the visitor. Monitoring: the same trace passes every check: request succeeded, normal latency, no errors. Traces: a grid of traces that runs off the panel, every one passing monitoring, more than a team can read.');
+    const D = surface(k, m, 640, 368, 'Two panels. One ParkBot request: Alice asks for a site in Yellowstone; ParkBot searches for a campsite, but books one in Yosemite; it replies that her Yosemite site is reserved. Monitoring: the same request passes every check: request succeeded, normal latency, no errors.');
     const { c, st } = D;
     const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
-    const PWS = [250, 165, 145], GAP = 20, Y = 10, PH = 300;
-    const X = [20, 20 + PWS[0] + GAP, 20 + PWS[0] + PWS[1] + 2 * GAP];
-    const T = [0, 2.9, 5.7]; // when each panel starts
-    X.forEach((x, i) => G(P(T[i], 0.3), () => H.panel(x, Y, PWS[i], PH)));
-    X.slice(0, 2).forEach((x, i) => G(P(T[i + 1], 0.3), () => H.chevron(x + PWS[i] + GAP / 2, Y + PH / 2)));
+    const PWS = [320, 260], GAP = 20, Y = 10, PH = 300;
+    const X = [20, 20 + PWS[0] + GAP];
+    const T = [0, 2.9]; // when each panel starts
+    G(P(T[1], 0.3), () => H.panel(X[1], Y, PWS[1], PH));
+    G(P(T[1], 0.3), () => H.chevron(X[0] + PWS[0] + GAP / 2, Y + PH / 2));
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
 
-    // 1. One trace, told in plain words (the page hasn't defined tool calls or results yet): the request,
-    // what the app does, what got saved (the wrong night), and the reply, in order on one line.
+    // 1. One request, told in plain words (the page hasn't defined traces or tool calls yet): the message,
+    // what ParkBot does, what it books (the wrong park), and the reply, in order on one line.
     {
-      const x = X[0], lx = x + 26, sx = x + 42;
-      const steps = [Y + 40, Y + 100, Y + 154, Y + 212], ST = [0.4, 0.9, 1.4, 2.0];
+      const x = X[0], lx = x + 34, sx = x + 50;
+      G(P(T[0], 0.3), () => parkBotWindow(D, x, Y, PWS[0], PH));
+      const steps = [Y + 74, Y + 134, Y + 190, Y + 250], ST = [0.4, 0.9, 1.4, 2.0];
       const lp = P(0.4, 1.6);
       if (lp > 0) D.raw(`<line x1="${lx}" y1="${steps[0]}" x2="${lx}" y2="${(steps[0] + (steps[3] - steps[0]) * lp).toFixed(1)}" stroke="${c.outLine}" stroke-width="2"/>`);
       steps.forEach((sy, i) => G(P(ST[i], 0.25), () => D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${i === 2 ? c.bad : c.dim}"/>`)));
       G(P(ST[0]), () => {
         D.rect(sx, steps[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
-        t(sx + 11, steps[0] + 4, 'Book Yellowstone for July 16', { fill: c.bubbleText });
+        t(sx + 11, steps[0] + 4, 'Book me a site in Yellowstone.', { fill: c.bubbleText });
       });
-      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Books a campsite for July 16', { size: 12.5 }));
+      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Searches for a campsite', { size: 12.5 }));
       G(P(ST[2]), () => {
-        D.rect(sx - 4, steps[2] - 14, 150, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
-        t(sx + 8, steps[2] + 5, 'Saved for July 17', { size: 13, fill: c.bad, weight: 700 });
+        D.rect(sx - 4, steps[2] - 14, 182, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(sx + 8, steps[2] + 5, 'Books a site in Yosemite', { size: 13, fill: c.bad, weight: 700 });
       });
       G(P(ST[3]), () => {
-        D.rect(sx, steps[3] - 14, 172, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
-        t(sx + 11, steps[3] + 4, `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!`, { raw: true, keepSpaces: true });
+        D.rect(sx, steps[3] - 14, 246, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+        t(sx + 11, steps[3] + 4, `All set! Your ${D.span('Yosemite', { fill: c.bad, weight: 700 })} site is reserved.`, { raw: true, keepSpaces: true });
       });
-      G(P(ST[3] + 0.4), () => t(sx, steps[3] + 40, 'Looks right to the visitor', { size: 11.5, fill: c.dim }));
     }
 
-    // 2. Monitoring: the same trace (small) passes every check.
+    // 2. Monitoring: the same request (small) passes every check.
     {
-      const x = X[1], w = PWS[1];
+      const w = 190, x = X[1] + (PWS[1] - w) / 2; // the contents, centered in the panel
       A.ghost(T[1], 0.8, [X[0], Y, PWS[0], PH], [x + 12, Y + 16, w - 24, 110]);
       D.raw(`<g${A.anim && A.t < T[1] + 0.8 ? ' opacity="0"' : ''}>`);
       D.rect(x + 12, Y + 16, w - 24, 110, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
-      t(x + 22, Y + 34, 'same trace', { size: 11, fill: c.dim, weight: 600 });
+      t(x + 22, Y + 34, 'same request', { size: 11, fill: c.dim, weight: 600 });
       const lx = x + 28, rows = [Y + 56, Y + 74, Y + 92, Y + 110];
       D.raw(`<line x1="${lx}" y1="${rows[0]}" x2="${lx}" y2="${rows[3]}" stroke="${c.outLine}" stroke-width="1.5"/>`);
       rows.forEach((ry, i) => {
@@ -347,23 +346,14 @@ const FIGS = (() => {
       }));
     }
 
-    // 3. Traces: this one is one of many, and every one passes.
-    {
-      const x = X[2], w = PWS[2], cols = 9, ts = 11, tg = 3, gw = cols * ts + (cols - 1) * tg, gx = x + (w - gw) / 2, gy = Y + 16;
-      const [br, bq] = [3, 4]; // the tile this trace becomes
-      A.ghost(T[2], 0.8, [X[1] + 12, Y + 16, PWS[1] - 24, 110], [gx + bq * (ts + tg), gy + br * (ts + tg), ts, ts]);
-      D.raw(H.grid(gx, gy, cols, 20, ts, tg, { checks: H.green, reveal: (r, q) => P(T[2] + 0.8 + Math.hypot(r - br, q - bq) * 0.08, 0.25) }));
-    }
-
     const cy = Y + PH + 26;
-    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PWS[0] / 2, cy, 'One trace', 'A wrong date, hidden inside'));
+    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PWS[0] / 2, cy, 'One request', 'Booked in the wrong park'));
     G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PWS[1] / 2, cy, 'Monitoring', 'Sees nothing wrong'));
-    G(P(T[2] + 0.2, 0.4), () => H.caption(X[2] + PWS[2] / 2, cy, 'Traces', 'More than a team can read'));
     return D.svg();
   }
 
   function figB(k, m, o = {}) {
-    const D = surface(k, m, 640, 300, 'Two panels. Flagged by an LLM judge: the same grid of traces, with some of them flagged in three colors and shapes, one per kind of problem: too many to read, and many repeats. Grouped: the same flags grouped into three groups, one per kind of problem, each ring sized by how often it happens.');
+    const D = surface(k, m, 640, 300, 'Two panels. Flagged by an LLM judge: a grid of traces, with some of them flagged in three colors and shapes, one per kind of problem: too many to read, and many repeats. Grouped: the same flags grouped into three groups, one per kind of problem, each ring sized by how often it happens.');
     const { c } = D;
     const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
     const PW = 290, GAP = 20, X = [20, 20 + PW + GAP], Y = 10, PH = 236;
@@ -419,6 +409,121 @@ const FIGS = (() => {
 
     G(P(0.2, 0.4), () => H.caption(X[0] + PW / 2, Y + PH + 26, 'Flagged by an LLM judge', 'Too many to read, and many repeats'));
     G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PW / 2, Y + PH + 26, 'Grouped', 'A short list of distinct problems'));
+    return D.svg();
+  }
+
+  // A ParkBot chat window: the card and its green header. Shared by the two ParkBot figures.
+  function parkBotWindow(D, x, y, w, h) {
+    D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.5, r: 12, shadow: true });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#2b7a3a"/>`);
+    D.raw(`<polygon points="${x + 14},${y + 24} ${x + 21},${y + 9} ${x + 28},${y + 24}" fill="#ffffff"/>`);
+    D.t(x + 36, y + 22, 'ParkBot', { anchor: 'start', size: 13, weight: 700, fill: '#ffffff' });
+  }
+
+  // A two-line message in a ParkBot chat. Lines may hold D.span() parts.
+  const PARKBOT_BUBBLE_H = 44;
+  function parkBotBubble(D, x, y, w, lines, fill, color) {
+    D.rect(x, y, w, PARKBOT_BUBBLE_H, { fill, r: 10 });
+    lines.forEach((line, i) => D.t(x + 11, y + 18 + i * 15, line, { anchor: 'start', size: 11.5, fill: color, raw: true, keepSpaces: true }));
+  }
+
+  // What a chat-based LLM application looks like to a visitor: a park website, muted, with its chatbot
+  // open in the corner. Nothing goes wrong yet.
+  function parkBot(k, m) {
+    const D = surface(k, m, 640, 316, 'A national park website showing a Yellowstone page, with a chat window called ParkBot open in the bottom right corner. The visitor asks which Yellowstone campgrounds are open in July. ParkBot replies that Madison and Grant Village are both open and offers to book one.');
+    const { c, st } = D;
+    const dark = lum(c.bg) < 0.2;
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o });
+    const shape = (points, fill) => D.raw(`<polygon points="${points}" fill="${fill}"/>`);
+
+    // The website, in quiet colors so the chat stands out.
+    {
+      const X = 20, Y = 10, W = 600, HT = 288;
+      D.rect(X, Y, W, HT, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.2, r: 12, shadow: true });
+      [0, 1, 2].forEach((i) => D.raw(`<circle cx="${X + 18 + i * 13}" cy="${Y + 15}" r="4" fill="${c.outLine}"/>`));
+      D.rect(X + 64, Y + 7, 220, 16, { fill: c.bg, r: 8 });
+      t(X + 74, Y + 18.5, 'nationalparks.example/yellowstone', { size: 9.5, fill: c.dim });
+      D.raw(`<line x1="${X}" y1="${Y + 30}" x2="${X + W}" y2="${Y + 30}" stroke="${c.outLine}" stroke-width="1.2"/>`);
+      const [sky, sun, far, near, ground] = dark
+        ? ['#232b38', '#4a4f58', '#303b4a', '#2a3a38', '#24332c']
+        : ['#e6edf2', '#f7ecd2', '#c9d5dd', '#b4c6bd', '#a3b9a8'];
+      const hx = X + 16, hy = Y + 44, hw = W - 32, hh = 128, base = hy + hh;
+      D.rect(hx, hy, hw, hh, { fill: sky, r: 0 });
+      D.raw(`<circle cx="${hx + 226}" cy="${hy + 34}" r="15" fill="${sun}"/>`);
+      shape(`${hx},${base} ${hx},${hy + 78} ${hx + 70},${hy + 28} ${hx + 128},${hy + 76} ${hx + 188},${hy + 42} ${hx + 280},${hy + 92} ${hx + 400},${hy + 30} ${hx + hw},${hy + 84} ${hx + hw},${base}`, far);
+      shape(`${hx},${base} ${hx},${hy + 104} ${hx + 110},${hy + 74} ${hx + 230},${hy + 106} ${hx + 360},${hy + 78} ${hx + hw},${hy + 108} ${hx + hw},${base}`, near);
+      [[24, 30], [48, 38], [74, 28], [236, 32], [260, 40], [286, 30]].forEach(([tx, th]) => shape(`${hx + tx - th * 0.3},${base - 8} ${hx + tx},${base - 8 - th} ${hx + tx + th * 0.3},${base - 8}`, ground));
+      D.rect(hx, base - 10, hw, 10, { fill: ground, r: 0 });
+      t(hx, base + 32, 'Yellowstone', { size: 19, weight: 700 });
+      [276, 258, 284, 190].forEach((lw, i) => D.rect(hx, base + 48 + i * 15, lw, 6, { fill: c.outLine, r: 3 }));
+    }
+
+    // The chat: one exchange that finds information and offers to book.
+    const x = 336, y = 82, w = 268, h = 200, pad = 12;
+    {
+      parkBotWindow(D, x, y, w, h);
+      D.rect(x + pad, y + h - 38, w - 2 * pad, 26, { fill: 'none', stroke: c.outLine, sw: 1.2, r: 13 });
+      t(x + pad + 12, y + h - 21, 'Ask ParkBot…', { size: 11, fill: c.dim });
+    }
+    const messages = [
+      { who: 'visitor', top: 44, width: 184, lines: ['Which Yellowstone', 'campgrounds are open in July?'] },
+      { who: 'bot', top: 96, width: 198, lines: ['Madison and Grant Village are', 'both open. Want me to book one?'] },
+    ];
+    for (const { who, top, width, lines } of messages) {
+      const mine = who === 'visitor', bx = mine ? x + w - pad - width : x + pad;
+      D.rect(bx, y + top, width, 14 + lines.length * 15, { fill: mine ? c.bubble : c.bg, r: 10 });
+      lines.forEach((line, i) => t(bx + 11, y + top + 18 + i * 15, line, { fill: mine ? c.bubbleText : c.text }));
+    }
+    return D.svg();
+  }
+
+  // The three ways ParkBot frustrates Alice, one short chat each, with the wrong part of the reply in red.
+  function parkBotFails(k, m) {
+    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: the visitor says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. Makes things up: she asks how to get to Old Faithful; ParkBot tells her to take the park monorail, which doesn’t exist. Books it wrong: she asks for a site in Yellowstone; ParkBot says she is booked in Yosemite.');
+    const { c, st } = D;
+    const wrong = (words) => D.span(words, { fill: c.bad, weight: 700 });
+    const chats = [
+      { caption: 'Repeats herself', asks: ['I’m bringing an RV,', 'like I said.'], askWidth: 130, replies: ['Got it! Will you be', wrong('in a tent or an RV?')], replyWidth: 142 },
+      { caption: 'Makes things up', asks: ['How do I get to', 'Old Faithful?'], askWidth: 108, replies: ['Just take the', wrong('park monorail!')], replyWidth: 114 },
+      { caption: 'Books it wrong', asks: ['Book me a site', 'in Yellowstone.'], askWidth: 110, replies: ['Done! You’re booked', `in ${wrong('Yosemite')}.`], replyWidth: 138 },
+    ];
+    const y = 10, w = 190, h = 162, gap = 15, pad = 12;
+    chats.forEach(({ caption, asks, askWidth, replies, replyWidth }, i) => {
+      const x = 20 + i * (w + gap);
+      parkBotWindow(D, x, y, w, h);
+      parkBotBubble(D, x + w - pad - askWidth, y + 48, askWidth, asks, c.bubble, c.bubbleText);
+      parkBotBubble(D, x + pad, y + 102, replyWidth, replies, c.bg, c.text);
+      D.t(x + w / 2, y + h + 28, caption, { size: 14, weight: st.weight });
+    });
+    return D.svg();
+  }
+
+  // Why testing didn't catch it: the same message gets a right reply in Jack's test and a wrong one for Alice.
+  function parkBotTest(k, m) {
+    const D = surface(k, m, 640, 244, 'The same message sent to ParkBot twice: book me a site in Yellowstone. Jack, before launch: ParkBot replies, you’re booked in Yellowstone, and the test passes. Alice, after launch: ParkBot replies, your Yosemite site is reserved, which is the wrong park.');
+    const { c, st } = D;
+    const { green, check } = bgHelpers(D);
+    const y = 34, w = 220, h = 162, pad = 12, askWidth = 110, askY = y + 48;
+    const chats = [
+      { x: 30, who: 'Jack, before launch', reply: (park) => ['Done! You’re booked', `in ${park('Yellowstone')}.`], replyWidth: 138, result: 'Test passed', color: green, passed: true },
+      { x: 390, who: 'Alice, after launch', reply: (park) => [`All set! Your ${park('Yosemite')}`, 'site is reserved.'], replyWidth: 150, result: 'Wrong park', color: c.bad, passed: false },
+    ];
+    for (const { x, who, reply, replyWidth, result, color, passed } of chats) {
+      const middle = x + w / 2, resultY = y + h + 28;
+      D.t(middle, 20, who, { size: 14, weight: st.weight });
+      parkBotWindow(D, x, y, w, h);
+      parkBotBubble(D, x + w - pad - askWidth, askY, askWidth, ['Book me a site', 'in Yellowstone.'], c.bubble, c.bubbleText);
+      parkBotBubble(D, x + pad, y + 102, replyWidth, reply((name) => D.span(name, { fill: color, weight: 700 })), c.bg, c.text);
+      const iconX = middle - 48;
+      D.raw(`<circle cx="${iconX}" cy="${resultY - 5}" r="10" fill="${color}" opacity=".14"/>`);
+      D.raw(passed ? check(iconX - 9, resultY - 14, 18, color, 2.2)
+        : `<path d="M${iconX - 4},${resultY - 9} l8,8 m0,-8 l-8,8" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`);
+      D.t(iconX + 17, resultY, result, { anchor: 'start', size: 13, weight: 600, fill: color });
+    }
+    // Ties the two identical messages together.
+    const tieY = askY + PARKBOT_BUBBLE_H / 2, [jack, alice] = chats;
+    D.raw(`<line x1="${jack.x + w + 10}" y1="${tieY}" x2="${alice.x - 10}" y2="${tieY}" stroke="${c.line}" stroke-width="1.6" stroke-dasharray="5 5"/>`);
+    D.t((jack.x + w + alice.x) / 2, tieY - 10, 'same message', { size: 12.5, fill: c.dim });
     return D.svg();
   }
 
@@ -879,6 +984,58 @@ const FIGS = (() => {
   }
 
   // ======================= 6. Closed loop =======================
+  // The loop at a glance: a group of traces, then two cards, in a ring. The first card is Tripwire itself (TRIPWIRE_LOGO comes from build.mjs).
+  function closedLoop(k, m) {
+    const D = surface(k, m, 640, 416, 'The closed loop. Traces arrive, and Tripwire surfaces silent failures. In the codebase, connected over MCP, the cause is found and fixed: one line of code is replaced. Then new traces arrive, and the loop repeats.');
+    const { c, st } = D;
+    // Everything sits on one circle: the traces at 12 o'clock, Tripwire just above 4, the fix just above 8. Each arrow is a
+    // piece of that circle. Angles are in degrees, clockwise from 3 o'clock.
+    const centerX = 320, centerY = 230, radius = 170, w = 200, h = 100;
+    const onCircle = (angle, distance = radius) => [centerX + distance * Math.cos(angle * Math.PI / 180), centerY + distance * Math.sin(angle * Math.PI / 180)].map((value) => value.toFixed(1)).join(',');
+    const arc = (from, to, color) => {
+      const headStart = to - 5;
+      D.raw(`<path d="M${onCircle(from)} A${radius},${radius} 0 0 1 ${onCircle(headStart + 0.5)}" fill="none" stroke="${color}" stroke-width="3.5"/>`);
+      D.raw(`<polygon class="head" points="${onCircle(to)} ${onCircle(headStart, radius - 8.5)} ${onCircle(headStart, radius + 8.5)}" fill="${color}"/>`);
+    };
+    arc(-50, 2.4, c.flow.traces);
+    arc(40.3, 138, c.flow.clusters);
+    arc(176.6, 230, c.line);
+    const cardY = centerY + 60 - h / 2, rightX = centerX + 159 - w / 2, leftX = centerX - 159 - w / 2;
+    // A trace: the whole request as the top bar, the LLM and tool calls inside it staggered below.
+    // Each bar is [offset, width] in a 50-wide tile interior; the tiles differ a little, as real traces do.
+    const traceTiles = [
+      [205, 10, [[0, 50], [4, 16], [20, 12], [32, 18]]],
+      [285, 10, [[0, 50], [4, 24], [28, 8], [36, 14]]],
+      [365, 10, [[0, 50], [4, 10], [14, 22], [36, 14]]],
+      [245, 64, [[0, 50], [4, 12], [16, 26], [42, 8]]],
+      [325, 64, [[0, 50], [4, 20], [24, 14], [38, 12]]],
+    ];
+    const [tileFill] = c.hues.traces;
+    traceTiles.forEach(([x, y, bars]) => {
+      D.rect(x, y, 70, 44, { fill: tileFill, r: 8, shadow: true });
+      bars.forEach(([offset, width], index) => D.rect(x + 10 + offset, y + 8 + index * 8, width, 4.5, { fill: index ? 'rgba(255,255,255,.72)' : '#ffffff', r: 2.25 }));
+    });
+    D.t(320, 134, 'Traces', { size: 17, weight: st.weight });
+    D.rect(rightX, cardY, w, h, { fill: c.out, stroke: c.flow.clusters, sw: 2, shadow: true });
+    D.raw(`<image href="${TRIPWIRE_LOGO[m]}" x="${rightX + 18}" y="${cardY + 12}" width="166" height="48"/>`);
+    D.t(rightX + w / 2, cardY + 83, 'surfaces silent failures', { size: 14.5, weight: 600 });
+    // The codebase: a code window showing a one-line fix.
+    const removed = m === 'dark' ? '#f87171' : '#e11d48', added = m === 'dark' ? '#3fb950' : '#2b7a3a';
+    D.rect(leftX, cardY, w, h, { fill: c.out, stroke: c.line, sw: 2, shadow: true });
+    [0, 1, 2].forEach((index) => D.raw(`<circle cx="${leftX + 18 + index * 10}" cy="${cardY + 14}" r="3" fill="${c.line}"/>`));
+    const codeLines = [[62, c.outLine], [112, removed], [98, added], [74, c.outLine]];
+    codeLines.forEach(([width, color], index) => D.rect(leftX + 46, cardY + 24 + index * 11, width, 6, { fill: color, r: 3 }));
+    D.raw(`<path d="M${leftX + 30},${cardY + 38} h8" stroke="${removed}" stroke-width="2.2" stroke-linecap="round"/><path d="M${leftX + 30},${cardY + 49} h8 m-4,-4 v8" fill="none" stroke="${added}" stroke-width="2.2" stroke-linecap="round"/>`);
+    D.t(leftX + w / 2, cardY + 87, 'Cause found and fixed', { size: 14.5, weight: 600 });
+    // MCP, a badge on the window's top left corner: how the coding agent reads the failures from Tripwire.
+    const badgeX = leftX - 24, badgeY = cardY - 21;
+    D.rect(badgeX, badgeY, 78, 29, { fill: c.bg, stroke: c.line, sw: 2, r: 14.5 });
+    D.raw(`<path transform="translate(${badgeX + 11},${badgeY + 6.5}) scale(.667)" d="${MCP_MARK}" fill="${c.text}"/>`);
+    D.t(badgeX + 32, badgeY + 19.3, 'MCP', { anchor: 'start', size: 13.5, weight: 700 });
+    return D.svg();
+  }
+
+  // ---- the earlier six-card version and its animation (not used on the page) ----
   // Loop geometry, shared by the static figure and its animation: six cards in two columns,
   // going clockwise (top row left to right, down the right column, back along the bottom, up the left).
   const LOOP = { cw: 250, ch: 54, xs: [145, 495], ys: [40, 140, 240] };
@@ -1374,5 +1531,5 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, loopAnim, figA, figB, FIGA, FIGB, promptRuns, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats };
 })();

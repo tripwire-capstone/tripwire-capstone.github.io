@@ -6,6 +6,9 @@
 :root[data-theme='dark'] .tw-fig__light { display: none; }
 :root[data-theme='dark'] .tw-fig__dark { display: block; }
 .tw-fig svg { border-radius: 12px; }
+/* The click-to-zoom wrapper is inline-block, which leaves a gap under the figure. Animation frames are drawn
+   without it, so the figure would grow when its animation ends. */
+.tw-fig starlight-image-zoom-zoomable { display: block; }
 
 /* Vivid: data flowing along the arrows. */
 .tw-fig .flowline { animation: tw-flow 1.1s linear infinite; }

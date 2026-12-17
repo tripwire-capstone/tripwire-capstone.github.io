@@ -42,6 +42,7 @@ const FIGURES = {
   'notifier-repeats': 'notifierRepeats',
   'park-bot-trace': 'parkBotTrace',
   'park-bot-traces': 'parkBotTraces',
+  'step-signal': 'stepSignal', 'step-traces': 'stepTraces', 'step-judge': 'stepJudge', 'step-clusters': 'stepClusters',
 };
 
 const out = new URL('src/figures/', root);

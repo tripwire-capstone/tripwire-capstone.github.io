@@ -27,10 +27,10 @@ const zoomable = (svg) => {
 };
 
 // Figures set on a card of their own, so they stand out from the page (.tw-fig--card in figures.css).
-const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'park-bot-trace', 'park-bot-traces', 'silent-failure', 'prompt-runs', 'flags-to-clusters'];
+const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'park-bot-trace', 'park-bot-traces', 'step-signal', 'step-traces', 'step-judge', 'step-clusters', 'silent-failure', 'prompt-runs', 'flags-to-clusters'];
 // Figures that play an animation once they scroll into view (FIGS.startPlayers in scripts/figures/figs.js):
 // figure name -> drawing function. Their static SVGs stay in the page for no-JS, print and reduced motion.
-const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bot-traces': 'parkBotTraces' };
+const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bot-traces': 'parkBotTraces', 'step-signal': 'stepSignal', 'step-traces': 'stepTraces', 'step-judge': 'stepJudge', 'step-clusters': 'stepClusters' };
 // Animated figures whose opening frame matters too: figure name -> the still figure shown above it for readers who
 // won't see the animation (.tw-fig--still in figures.css).
 const STILLS = { 'park-bot-traces': 'park-bot-trace' };
@@ -40,7 +40,8 @@ const LOOP_SCRIPT = '<script src="/figures/loop.js" defer></script>';
 function figureHtml(name, modifier = '') {
   const read = (mode) => readFileSync(new URL(`${name}.${mode}.svg`, FIG_DIR), 'utf8');
   const played = PLAYED[name];
-  const extra = played ? REPLAY + LOOP_SCRIPT : '';
+  // The four "From Signals to Clusters" steps play with no Replay button.
+  const extra = played ? (name.startsWith('step-') ? '' : REPLAY) + LOOP_SCRIPT : '';
   return `<div class="tw-fig${modifier}${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}"${played ? ` data-anim-fig="${played}"` : ''}><div class="tw-fig__light">${zoomable(read('light'))}</div><div class="tw-fig__dark">${zoomable(read('dark'))}</div>${extra}</div>`;
 }
 const figure = (name) => html((STILLS[name] ? figureHtml(STILLS[name], ' tw-fig--still') : '') + figureHtml(name));
@@ -59,8 +60,10 @@ export function caseStudyFigures() {
     // the figure or table above it.
     paragraph(node) {
       const first = node.children?.[0];
-      if (first?.type !== 'strong' || !/^(Figure|Table) \d+:$/.test(textOf(first).trim())) return;
-      return { ...node, data: { ...node.data, hProperties: { ...node.data?.hProperties, class: 'tw-caption' } } };
+      if (first?.type !== 'strong' || !/^(Figure|Table) \d+[a-z]?:$/.test(textOf(first).trim())) return;
+      // A figure's caption also gets a rule under it, closing the figure off from the text that follows.
+      const cls = textOf(first).startsWith('Figure') ? 'tw-caption tw-caption--fig' : 'tw-caption';
+      return { ...node, data: { ...node.data, hProperties: { ...node.data?.hProperties, class: cls } } };
     },
     textDirective(node) {
       const mark = MARKS[node.name];

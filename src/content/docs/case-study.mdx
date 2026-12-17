@@ -116,7 +116,7 @@ Tripwire also provides an MCP server that gives teams the opportunity to ask the
 
 ### Laminar as the Trace Ingestion
 
-Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so, Tripwire first requires a way to receive and store traces at production volume, which is what an LLM observability platform provides. The option existed for us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage ([see Inheriting Laminar](#inheriting-laminar)).
+Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so, Tripwire first requires a way to receive and store traces at production volume. We could have built this from scratch, but that would have meant building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source trace ingestion and storage engine ([see Inheriting Laminar](#inheriting-laminar)).
 
 ### Tripwire's SDK
 

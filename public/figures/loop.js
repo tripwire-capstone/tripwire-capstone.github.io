@@ -1112,59 +1112,43 @@ const FIGS = (() => {
   }
 
   function poller(k, m) {
-    const D = surface(k, m, 640, 350, 'Every few seconds the poller reads finished traces, after a short wait, from trace ingestion and saves every trace to the database. For each Signal whose filters a trace passes, it also saves a pending run; a trace that passes no filters is not judged. The runner picks the runs up later.');
-    const dbTop = (x) => Math.round(264 - 14 * Math.sqrt(1 - ((x - 300) / 150) ** 2));
-    D.edge([[230, 54], [230, 112]], { flow: 'traces' });
-    D.label(238, 88, 'finished, after a short wait', { anchor: 'start', flow: 'traces' });
-    D.edge([[230, 170], [230, dbTop(230)]], { flow: 'traces' });
-    D.label(222, 216, 'every trace', { anchor: 'end', flow: 'traces' });
-    D.edge([[310, 141], [350, 141]], { flow: 'traces' });
-    D.edge([[430, 183], [430, dbTop(430)]], { flow: 'traces' });
-    D.label(438, 216, 'yes: a pending run', { anchor: 'start', flow: 'traces' });
-    D.edge([[510, 141], [545, 141]]);
-    D.t(551, 145, 'no: not judged', { anchor: 'start', size: 11.5, fill: D.c.dim });
-    D.edge([[450, 295], [490, 295]], { dash: '5 5' });
-    D.label(470, 285, 'later', { small: true });
-    D.box(160, 16, 140, 38, 'out', 'Trace ingestion', null, { size: 14 });
-    D.box(150, 112, 160, 58, 'tw', 'Poller', 'checks every few seconds', { size: 17.5, ssize: 12, hue: 'traces' });
-    D.diamond(430, 141, 160, 84, ['Passes a Signal’s', 'filters?'], { size: 12.5, lh: 17 });
-    D.cyl(150, 250, 300, 84, 'Database', null, 'core', 15);
-    D.box(490, 276, 110, 38, 'ghost', 'Runner', null, { size: 14 });
+    const D = surface(k, m, 640, 350, 'Periodically the poller asks Laminar for new traces and saves a short record of each trace to the database. For each Signal that is turned on, it also saves a run. The runner picks the runs up later.');
+    // One column, centred on the database: Laminar, the poller and the database share CX. The runner sits to the right,
+    // and the whole group is centred in the figure.
+    const CX = 245, dbTop = (x) => Math.round(264 - 14 * Math.sqrt(1 - ((x - CX) / 150) ** 2));
+    D.edge([[CX, 112], [CX, 54]], { flow: 'traces', dash: '10 7' }); // a request, not traces: still dashes
+    D.label(CX + 8, 88, 'asks for new traces', { anchor: 'start', flow: 'traces' });
+    // Both things the poller stores leave from its bottom edge, straight down into the database.
+    D.edge([[CX - 40, 170], [CX - 40, dbTop(CX - 40)]], { flow: 'traces' });
+    D.label(CX - 48, 216, 'stores a short record', { anchor: 'end', flow: 'traces' });
+    D.edge([[CX + 40, 170], [CX + 40, dbTop(CX + 40)]], { flow: 'traces' });
+    D.label(CX + 48, 216, 'a run for each Signal', { anchor: 'start', flow: 'traces' });
+    D.edge([[CX + 150, 295], [CX + 190, 295]], { dash: '5 5' });
+    D.label(CX + 170, 285, 'later', { small: true });
+    D.box(CX - 70, 16, 140, 38, 'out', 'Laminar', null, { size: 14 });
+    D.box(CX - 80, 112, 160, 58, 'tw', 'Poller', 'checks periodically', { size: 17.5, ssize: 12, hue: 'traces' });
+    D.cyl(CX - 150, 250, 300, 84, 'Database', null, 'core', 15);
+    D.box(CX + 190, 276, 110, 38, 'ghost', 'Runner', null, { size: 14 });
     return D.svg();
   }
 
-  // The runner's flow on top, a run's statuses below (one figure, one caption).
+  // The runner's flow: runs from the database, the trace from Laminar, the LLM judge, events back.
   function runner(k, m) {
-    const D = surface(k, m, 640, 540, 'The runner takes pending runs from the database, several at once. For each, it reads the trace’s steps from trace ingestion, asks the LLM judge and writes events back. A run goes from pending to running to done; on an error it goes back to pending and is retried; it is marked failed when it runs out of tries or cannot be retried.');
-    const { c } = D;
+    const D = surface(k, m, 640, 340, 'The runner takes runs from the database. For each, it reads the trace from Laminar, asks the LLM judge and writes events back to the database.');
     const dbTop = (x) => Math.round(250 - 14 * Math.sqrt(1 - ((x - 310) / 80) ** 2));
-    D.edge([[210, 54], [210, 103]], { flow: 'traces' });
-    D.label(202, 84, 'trace steps', { anchor: 'end', flow: 'traces' });
+    D.edge([[210, 103], [210, 54]], { flow: 'traces', dash: '10 7' }); // a request, not traces: still dashes
+    D.label(202, 84, 'reads the trace', { anchor: 'end', flow: 'traces' });
     D.edge([[425, 54], [425, 103]], { plain: true });
     D.label(433, 84, 'judge', { anchor: 'start' });
     D.edge([[280, dbTop(280)], [280, 186]], { flow: 'traces' });
-    D.label(272, 216, 'pending run', { anchor: 'end', flow: 'traces' });
+    D.label(272, 216, 'run', { anchor: 'end', flow: 'traces' });
     D.edge([[340, 186], [340, dbTop(340)]], { flow: 'events' });
     D.label(348, 216, 'events', { anchor: 'start', flow: 'events' });
-    D.box(140, 16, 140, 38, 'out', 'Trace ingestion', null, { size: 14 });
+    D.box(140, 16, 140, 38, 'out', 'Laminar', null, { size: 14 });
     D.box(380, 16, 90, 38, 'out', 'LLM', null, { size: 14 });
     D.stack(190, 110, 240, 76, 'events', 7);
-    D.box(190, 110, 240, 76, 'tw', 'Runner', 'several runs at once', { size: 17.5, ssize: 12, hue: 'events' });
+    D.box(190, 110, 240, 76, 'tw', 'Runner', null, { size: 17.5, hue: 'events' });
     D.cyl(230, 236, 160, 90, 'Database', null, 'core', 15);
-    const Y = 346;
-    D.raw(`<line x1="20" y1="${Y}" x2="620" y2="${Y}" stroke="${c.outLine}" stroke-width="1.2"/>`);
-    D.t(20, Y + 28, 'A run’s status', { anchor: 'start', size: 12.5, weight: 600, fill: c.dim });
-    D.edge([[156, Y + 94], [244, Y + 94]], { label: 'claimed', lx: 200, ly: Y + 84, small: true });
-    D.edge([[336, Y + 88], [430, Y + 55]]);
-    D.edge([[336, Y + 100], [430, Y + 133]]);
-    D.edge([[290, Y + 109], [290, Y + 154], [110, Y + 154], [110, Y + 109]], { dash: '5 5', label: 'error: retry later', lx: 200, ly: Y + 174, small: true });
-    const pill = { w: 92, h: 30, size: 12.5 };
-    D.pill(110, Y + 94, 'pending', { ...pill, fill: c.bg, stroke: c.tw });
-    D.pill(290, Y + 94, 'running', { ...pill, fill: c.bg, stroke: c.tw });
-    D.pill(480, Y + 49, 'done', { ...pill, fill: D.st.solid || D.st.grad ? c.tw : c.twFill, stroke: c.tw, color: D.st.solid || D.st.grad ? c.twText : c.text, weight: 600 });
-    D.pill(480, Y + 139, 'failed', { ...pill, fill: c.badFill, stroke: c.bad, color: c.bad, weight: 600 });
-    D.t(536, Y + 53, 'judged', { anchor: 'start', size: 12, fill: c.dim });
-    D.t(480, Y + 172, 'out of tries, or can’t retry', { size: 12, fill: c.dim });
     return D.svg();
   }
 
@@ -2548,27 +2532,63 @@ const FIGS = (() => {
   }
 
   // Who starts: Laminar never tells Tripwire about new traces, so the poller asks Laminar every 10 seconds.
-  function pollerChecks(k, m) {
-    const D = surface(k, m, 640, 128, 'How new traces reach Tripwire. Left: an arrow from Laminar to Tripwire, crossed out: Laminar does not tell Tripwire about new traces. Right: an arrow from the poller to Laminar, labelled periodically, with a check mark: the poller asks Laminar instead.');
-    const { c } = D;
-    const H = bgHelpers(D);
-    const Y = 54, BW = 84, BH = 44, mid = Y + BH / 2;
+  // Animated (FIGS.startPlayers): the app sends traces to Laminar, which stores them. Laminar doesn't tell
+  // Tripwire, so the poller asks it periodically, and the new traces come back to the poller.
+  // The static SVG is the finished frame, with dots flowing along the app's traces to Laminar.
+  const POLLER_CHECKS = { END: 5.2, RATE: 0.8 };
+  ANIM.pollerChecks = POLLER_CHECKS;
+  function pollerChecks(k, m, o = {}) {
+    const D = surface(k, m, 640, 204, 'How new traces reach Tripwire. Your app sends traces to Laminar, which stores them. Laminar does not tell Tripwire about new traces: that link is crossed out. Instead, the poller asks Laminar for new traces periodically, and the poller reads the new traces.');
+    const { c } = D, A = animKit(D, o), { P, G } = A, K = stepKit(D, A), H = bgHelpers(D);
+    const blue = K.hue('traces');
+    const Y = 70, BH = 48, mid = Y + BH / 2;
+    const APP = { x: 20, w: 116 }, LAM = { x: 252, w: 128 }, POL = { x: 504, w: 116 };
+    const right = (b) => b.x + b.w;
     D.t(20, 24, 'How new traces reach Tripwire', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    const head = (x, y, dir, col) => D.raw(`<polygon points="${x},${y} ${x - dir * 8},${y - 4.5} ${x - dir * 8},${y + 4.5}" fill="${col}"/>`);
+    // A stored trace: a small card with two lines on it.
+    const chip = (x, y, col = c.outLine) => {
+      D.rect(x, y, 30, 20, { fill: c.out, stroke: col, sw: 1.3, r: 4 });
+      D.rect(x + 6, y + 6, 18, 2.4, { fill: col, r: 1 });
+      D.rect(x + 6, y + 11.5, 12, 2.4, { fill: col, r: 1 });
+    };
 
-    // Laminar doesn't tell Tripwire
-    D.box(16, Y, BW, BH, 'out', 'Laminar', null, { size: 14 });
-    D.box(220, Y, BW, BH, 'tw', 'Tripwire', null, { size: 14, hue: 'core' });
-    D.edge([[16 + BW + 4, mid], [216, mid]], { dash: '5 5' });
-    crossIcon(D, 160, mid, c.bad, 7);
+    // The three services
+    G(P(0, 0.4), () => D.box(APP.x, Y, APP.w, BH, 'out', 'Your app', null, { size: 14 }));
+    G(P(0.1, 0.4), () => D.box(LAM.x, Y, LAM.w, BH, 'out', 'Laminar', null, { size: 14 }));
+    G(P(1.4, 0.4), () => D.box(POL.x, Y, POL.w, BH, 'tw', 'Poller', null, { size: 14, hue: 'traces' }));
 
-    D.raw(`<line x1="320" y1="${Y - 8}" x2="320" y2="${Y + BH + 8}" stroke="${c.outLine}" stroke-width="1.2"/>`);
+    // 1. The app sends traces, and Laminar stores them.
+    const a1 = [right(APP) + 4, mid], b1 = [LAM.x - 10, mid];
+    K.curve(a1, b1, c.line, P(0.4, 0.4), { w: 2, flow: blue });
+    G(P(0.7, 0.2), () => head(LAM.x - 3, mid, 1, c.line));
+    G(P(0.5, 0.3), () => K.label((a1[0] + b1[0]) / 2, mid - 10, 'sends traces'));
+    const CHIPS = [0, 1, 2].map((i) => ({ x: LAM.x + 10 + i * 38, y: Y + BH + 14, t: 0.9 + i * 0.4 }));
+    CHIPS.forEach(({ x, y, t }) => {
+      K.traveller(a1, b1, t, 0.5, blue, 4);
+      G(P(t + 0.5, 0.2), () => chip(x, y));
+    });
+    G(P(1.6, 0.3), () => K.label(LAM.x + LAM.w / 2, Y + BH + 54, 'stores traces'));
 
-    // So the poller asks, periodically
-    D.box(336, Y, BW, BH, 'tw', 'Poller', null, { size: 14, hue: 'traces' });
-    D.box(540, Y, BW, BH, 'out', 'Laminar', null, { size: 14 });
-    D.edge([[336 + BW + 4, mid], [536, mid]], { flow: 'traces' });
-    D.label(480, mid - 12, 'periodically', { flow: 'traces' });
-    D.raw(H.check(470, mid + 8, 20, H.green, 2.2));
+    // 2. Laminar doesn't tell Tripwire about them.
+    const top = mid - 12, bot = mid + 12, L = right(LAM) + 4, R = POL.x - 4, cx = (L + R) / 2;
+    K.curve([L, top], [R - 6, top], c.dim, P(2.0, 0.4), { dash: '0.045 0.045' });
+    G(P(2.3, 0.2), () => head(R, top, 1, c.dim));
+    G(P(2.5, 0.3), () => { crossIcon(D, cx, top, c.bad, 6); K.label(cx, top - 14, 'doesn’t notify', { fill: c.bad }); });
+
+    // 3. So the poller asks periodically, and the new traces come back.
+    K.curve([R, bot], [L + 6, bot], blue, P(3.0, 0.4), { w: 2 }); // a request, not traces: no moving dots
+    G(P(3.3, 0.2), () => head(L, bot, -1, blue));
+    G(P(3.2, 0.3), () => K.label(cx, bot + 22, 'asks periodically', { fill: blue }));
+    K.pulse(right(LAM), bot, 4, blue, 4.0);
+    // Copies of the stored traces fly to the poller; Laminar keeps its own.
+    const DEST = [0, 1, 2].map((i) => ({ x: POL.x + 4 + i * 38, y: Y + BH + 14 }));
+    CHIPS.forEach((ch, i) => {
+      const f = P(4.0 + i * 0.12, 0.6);
+      if (f > 0 && f < 1) chip(A.lerp(ch.x, DEST[i].x, f), A.lerp(ch.y, DEST[i].y, f), blue);
+      G(f >= 1 ? 1 : 0, () => chip(DEST[i].x, DEST[i].y, blue));
+    });
+    G(P(4.7, 0.3), () => { D.raw(H.check(POL.x + 14, Y + BH + 44, 16, H.green, 2)); K.label(POL.x + 36, Y + BH + 54, 'reads traces', { anchor: 'start' }); });
     return D.svg();
   }
 
@@ -2621,36 +2641,55 @@ const FIGS = (() => {
 
   // Signals are picked once, when the trace arrives: Issues judges Monday's booking;
   // Wrong Dates, added on Wednesday, was never connected to it.
-  function pollerFilters(k, m) {
+  // Animated (FIGS.startPlayers): on Monday the trace arrives, the poller checks it against the Signal and adds a run;
+  // on Wednesday a new Signal appears, too late: it gets no run. The static SVG is the finished frame.
+  const POLLER_FILTERS = { END: 4.4, RATE: 0.8 };
+  ANIM.pollerFilters = POLLER_FILTERS;
+  function pollerFilters(k, m, o = {}) {
     const D = surface(k, m, 640, 248, 'Which Signals judge a trace. On Monday a trace arrives, and a Signal gets a run to judge it. On Wednesday the team adds a new Signal. It is not connected to Monday’s trace, so it gets no run for it.');
-    const { c, st } = D;
+    const { c, st } = D, A = animKit(D, o), { P, G } = A, K = stepKit(D, A);
     const H = bgHelpers(D);
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
     const BX = 240, BW = 160, BH = 44, RX = 432;
     D.t(20, 24, 'Which Signals judge a trace', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
 
     // Monday: the trace arrives, and the Signals are picked
-    t(20, 58, 'Monday', { size: 14, weight: st.weight });
     const TX = 20, TY = 90, TW = 172, TH = 44;
-    D.box(TX, TY, TW, TH, 'out', 'Trace', null, { size: 13 });
-    D.group(222, 74, 398, 76, null);
-    t(408, 68, 'Checked on arrival', { size: 11.5, weight: 600, fill: c.group });
+    G(P(0, 0.4), () => {
+      t(20, 58, 'Monday', { size: 14, weight: st.weight });
+      D.box(TX, TY, TW, TH, 'out', 'Trace', null, { size: 13 });
+    });
+    G(P(0.5, 0.4), () => {
+      D.group(222, 74, 398, 76, null);
+      t(408, 68, 'Checked on arrival', { size: 11.5, weight: 600, fill: c.group });
+    });
 
     // Wednesday: a new Signal
-    t(222, 178, 'Wednesday', { size: 14, weight: st.weight });
+    G(P(2.4, 0.4), () => t(222, 178, 'Wednesday', { size: 14, weight: st.weight }));
     const rows = [
-      { y: 90, kind: 'tw', name: 'Signal', mark: 'run', head: 'run' },
-      { y: 190, kind: 'ghost', name: 'New Signal', mark: 'never', head: 'no run' },
+      { y: 90, kind: 'tw', name: 'Signal', mark: 'run', head: 'run', at: 0.6 },
+      { y: 190, kind: 'ghost', name: 'New Signal', mark: 'never', head: 'no run', at: 2.7 },
     ];
-    rows.forEach(({ y, kind, name, mark, head }) => {
+    rows.forEach(({ y, kind, name, mark, head, at }) => {
       const mid = y + BH / 2;
-      // The new Signal didn't exist when the booking arrived, so nothing connects them.
-      if (mark !== 'never') D.edge([[TX + TW + 2, mid], [BX - 2, mid]], { flow: 'traces' });
-      D.box(BX, y, BW, BH, kind, name, null, { size: 14, hue: 'core' });
-      D.edge([[BX + BW + 4, mid], [RX - 6, mid]], { plain: true });
-      if (mark === 'run') D.raw(H.check(RX, mid - 10, 20, H.green, 2.2));
-      else crossIcon(D, RX + 10, mid, c.bad);
-      t(RX + 26, mid + 4.5, head, { size: 13, weight: 700, fill: mark === 'never' ? c.bad : c.text });
+      // The new Signal didn't exist when the trace arrived, so nothing connects them.
+      if (mark !== 'never') {
+        const a = [TX + TW + 2, mid], b = [BX - 10, mid];
+        if (A.anim) {
+          K.curve(a, b, K.hue('traces'), P(at + 0.3, 0.4), { w: 2, dash: '0.09 0.07' });
+          G(P(at + 0.6, 0.2), () => D.raw(`<polygon points="${BX - 2},${mid} ${BX - 10},${mid - 4.5} ${BX - 10},${mid + 4.5}" fill="${K.hue('traces')}"/>`));
+          K.traveller(a, b, at + 0.4, 0.5, K.hue('traces'), 4);
+        } else D.edge([[TX + TW + 2, mid], [BX - 2, mid]], { flow: 'traces' });
+      }
+      G(P(at, 0.4), () => D.box(BX, y, BW, BH, kind, name, null, { size: 14, hue: 'core' }));
+      const done = at + (mark === 'run' ? 1.0 : 0.6);
+      G(P(done, 0.3), () => {
+        D.edge([[BX + BW + 4, mid], [RX - 6, mid]], { plain: true });
+        if (mark === 'run') D.raw(H.check(RX, mid - 10, 20, H.green, 2.2));
+        else crossIcon(D, RX + 10, mid, c.bad);
+        t(RX + 26, mid + 4.5, head, { size: 13, weight: 700, fill: mark === 'never' ? c.bad : c.text });
+      });
+      K.pulse(RX + 10, mid, 8, mark === 'run' ? H.green : c.bad, done + 0.2);
     });
     return D.svg();
   }
@@ -2741,12 +2780,12 @@ const FIGS = (() => {
 
   // ======================= Notifier: only the first critical event in a Cluster alerts
   function notifierRepeats(k, m) {
-    const D = surface(k, m, 640, 222, 'Why repeats are skipped. Three critical events are in the Wrong booking date Cluster. The first triggers a Slack alert; the two later ones are skipped as repeats.');
+    const D = surface(k, m, 640, 222, 'Repeats are skipped. Three critical events are in the same Cluster. The first triggers a Slack alert; the two later ones are skipped as repeats.');
     const { c } = D;
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
-    D.t(20, 24, 'Why repeats are skipped', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    D.t(20, 24, 'Repeats are skipped', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
     D.group(20, 58, 260, 150, null);
-    t(34, 52, '“Wrong booking date” Cluster', { size: 11.5, weight: 600, fill: c.group });
+    t(150, 52, 'One Cluster', { size: 11.5, weight: 600, fill: c.group, anchor: 'middle' });
     const BX = 40, BW = 200, BH = 34;
     [{ y: 72, name: 'First critical event', first: true },
      { y: 116, name: 'Later critical event' },

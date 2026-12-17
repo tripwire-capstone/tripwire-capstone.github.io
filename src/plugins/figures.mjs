@@ -34,7 +34,8 @@ const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'park-bot-t
 const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bot-traces': 'parkBotTraces',
   'step-signal': 'stepSignal', 'step-traces': 'stepTraces', 'step-judge': 'stepJudge', 'step-clusters': 'stepClusters',
   'bots-visit': 'figBots', 'plant-bug': 'figPlant', 'grade-tripwire': 'figCompare',
-  'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin' };
+  'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
+  'poller-checks': 'pollerChecks' };
 // Animated figures whose opening frame matters too: figure name -> the still figure shown above it for readers who
 // won't see the animation (.tw-fig--still in figures.css).
 const STILLS = {};

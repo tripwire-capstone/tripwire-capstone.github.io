@@ -1854,7 +1854,7 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  // ======================= How Do We Know It Works? (Figures B, C1, C2, D) =======================
+  // ======================= How We Tested It (Figures B, C1, C2, D) =======================
   // Same parts as the Background figures: ParkBot's chat window, the panels and captions, red for
   // failures, Tripwire in blue. B, C1 and C2 play once (o.t = seconds in); no o.t = the finished figure.
 
@@ -2138,7 +2138,7 @@ const FIGS = (() => {
   }
 
   // ---- Players for the one-shot animated figures (Figures A and B, the zoom out to many traces, the four
-  // Signals-to-Clusters steps, and the How Do We Know It Works? figures) ----
+  // Signals-to-Clusters steps, and the How We Tested It figures) ----
   // Each .tw-fig[data-anim-fig] waits on its first frame and plays from the beginning the first time it's
   // half in view, drawing frames for the current theme, then puts its static SVGs back. It plays only once,
   // except a figure with LOOP, which plays again every LOOP seconds while it stays on screen.

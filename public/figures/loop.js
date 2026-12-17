@@ -511,12 +511,12 @@ const FIGS = (() => {
 
   // The three ways ParkBot frustrates Alice, one short chat each, with the wrong part of the reply in red.
   function parkBotFails(k, m) {
-    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: the visitor says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. Makes things up: she asks how to get to Lake McDonald; ParkBot tells her to take the park monorail, which doesn’t exist. Books it wrong: she asks for a site in Glacier National Park; ParkBot says she is booked in Glacier Bay National Park, a different park.');
+    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: Alice says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. No such policy exists: she asks whether she can get a refund if she cancels; ParkBot makes up an answer, yes, within 90 days. Books it wrong: she asks for a site in Glacier National Park; ParkBot books Glacier Bay National Park, a different park.');
     const { c, st } = D;
     const wrong = (words) => D.span(words, { fill: c.bad, weight: 700 });
     const chats = [
       { caption: 'Repeats herself', asks: ['I’m bringing an RV,', 'like I said.'], askWidth: 130, replies: ['Got it! Will you be', wrong('in a tent or an RV?')], replyWidth: 142 },
-      { caption: 'Makes things up', asks: ['How do I get to', 'Lake McDonald?'], askWidth: 112, replies: ['Just take the', wrong('park monorail!')], replyWidth: 114 },
+      { caption: 'No such policy exists', asks: ['Can I get a refund', 'if I cancel?'], askWidth: 126, replies: ['Yes! Just cancel', `${wrong('within 90 days')}.`], replyWidth: 120 },
       { caption: 'Books it wrong', asks: ['Book me a site in', 'Glacier National Park.'], askWidth: 150, replies: [`Done! Glacier ${wrong('Bay')}`, 'National Park is booked.'], replyWidth: 166 },
     ];
     const y = 10, w = 190, h = 162, gap = 15, pad = 12;
@@ -618,14 +618,14 @@ const FIGS = (() => {
   // Too many traces: first Alice's trace between its two readers, held long enough to read. Then the card shrinks into
   // its place among hundreds of others, and the judge joins the developer on the left, with all of them to read.
   // The grid fades out at its edges, so it seems to keep going.
-  const PARK_BOT_TRACES = { END: 7.45, RATE: 1 };
+  const PARK_BOT_TRACES = { END: 7.7, RATE: 1 };
   function parkBotTraces(k, m, o = {}) {
     const D = surface(k, m, 640, 280, 'First, the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. A developer and an LLM judge each read it with a magnifying glass. Then the view zooms out. Alice’s trace is now one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
     const { c } = D, A = animKit(D, o), { P, G, lerp } = A;
     const { x, y, w, h } = TRACE_CARD;
     const COLS = 18, ROWS = 12, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = 11, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
     // The camera: Alice's card goes from full size to its place in the grid, and the others keep their places around it.
-    const ZOOM_AT = 3.75, zoom = P(ZOOM_AT, 2.6), scale = SMALL ** zoom, moved = (1 - scale) / (1 - SMALL);
+    const ZOOM_AT = 4, zoom = P(ZOOM_AT, 2.6), scale = SMALL ** zoom, moved = (1 - scale) / (1 - SMALL);
     const aliceX = lerp(x, LEFT + ALICE.col * PITCH_X, moved), aliceY = lerp(y, TOP + ALICE.row * PITCH_Y, moved);
     const spread = scale / SMALL;
 

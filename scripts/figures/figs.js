@@ -290,7 +290,7 @@ const FIGS = (() => {
 
   const FIGA = { END: 5.8, RATE: 0.7 }, FIGB = { END: 5.6, RATE: 0.7 };
   function figA(k, m, o = {}) {
-    const D = surface(k, m, 640, 368, 'Two panels. One ParkBot request: Alice asks for a site in Yellowstone; ParkBot searches for a campsite, but books one in Yosemite; it replies that her Yosemite site is reserved. Monitoring: the same request passes every check: request succeeded, normal latency, no errors.');
+    const D = surface(k, m, 640, 368, 'Two panels. One ParkBot request: Alice asks for a site in Glacier National Park; ParkBot searches for a campsite, but books one in Glacier Bay National Park, a different park; it replies that she is booked in Glacier Bay National Park. Monitoring: the same request passes every check: request succeeded, normal latency, no errors.');
     const { c, st } = D;
     const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
     const PWS = [320, 260], GAP = 20, Y = 10, PH = 300;
@@ -310,19 +310,19 @@ const FIGS = (() => {
       if (lp > 0) D.raw(`<line x1="${lx}" y1="${steps[0]}" x2="${lx}" y2="${(steps[0] + (steps[3] - steps[0]) * lp).toFixed(1)}" stroke="${c.outLine}" stroke-width="2"/>`);
       steps.forEach((sy, i) => G(P(ST[i], 0.25), () => D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${i === 2 ? c.bad : c.dim}"/>`)));
       G(P(ST[0]), () => {
-        D.rect(sx, steps[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
-        t(sx + 11, steps[0] + 4, 'Book me a site in Yellowstone.', { fill: c.bubbleText });
-        senderIcon(D, 'user', sx, steps[0] - 14, 194);
+        D.rect(sx, steps[0] - 14, 250, 28, { fill: c.bubble, r: 9 });
+        t(sx + 11, steps[0] + 4, 'Book me a site in Glacier National Park.', { fill: c.bubbleText });
+        senderIcon(D, 'user', sx, steps[0] - 14, 250);
       });
       G(P(ST[1]), () => t(sx, steps[1] + 4, 'Searching for campsites...', { size: 12.5 }));
       G(P(ST[2]), () => {
-        D.rect(sx - 4, steps[2] - 14, 232, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
-        t(sx + 8, steps[2] + 5, 'Booking campsite in Yosemite...', { size: 13, fill: c.bad, weight: 700 });
+        D.rect(sx - 4, steps[2] - 23, 212, 46, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        ['Booking campsite in', 'Glacier Bay National Park...'].forEach((line, i) => t(sx + 8, steps[2] - 4 + i * 17, line, { size: 13, fill: c.bad, weight: 700 }));
       });
       G(P(ST[3]), () => {
-        D.rect(sx, steps[3] - 14, 246, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
-        t(sx + 11, steps[3] + 4, `All set! Your ${D.span('Yosemite', { fill: c.bad, weight: 700 })} site is reserved.`, { raw: true, keepSpaces: true });
-        senderIcon(D, 'bot', sx, steps[3] - 14, 246);
+        D.rect(sx, steps[3] - 14, 184, 44, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+        ['All set! You’re booked in', `Glacier ${D.span('Bay', { fill: c.bad, weight: 700 })} National Park.`].forEach((line, i) => t(sx + 11, steps[3] + 4 + i * 15, line, { raw: true, keepSpaces: true }));
+        senderIcon(D, 'bot', sx, steps[3] - 14, 184);
       });
     }
 
@@ -457,7 +457,7 @@ const FIGS = (() => {
   // What a chat-based LLM application looks like to a visitor: a park website, muted, with its chatbot
   // open in the corner. Nothing goes wrong yet.
   function parkBot(k, m) {
-    const D = surface(k, m, 640, 316, 'A national park website showing a Yellowstone page, with a chat window called ParkBot open in the bottom right corner. The visitor asks which Yellowstone campgrounds are open in July. ParkBot replies that Madison and Grant Village are both open and offers to book one.');
+    const D = surface(k, m, 640, 316, 'A national park website showing a Glacier National Park page, with a chat window called ParkBot open in the bottom right corner. The visitor asks which Glacier National Park campgrounds are open in July. ParkBot replies that Apgar and Many Glacier are both open and offers to book one.');
     const { c, st } = D;
     const dark = lum(c.bg) < 0.2;
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o });
@@ -469,7 +469,7 @@ const FIGS = (() => {
       D.rect(X, Y, W, HT, { fill: c.out, stroke: c.outLine, sw: st.solid ? 2 : 1.2, r: 12, shadow: true });
       [0, 1, 2].forEach((i) => D.raw(`<circle cx="${X + 18 + i * 13}" cy="${Y + 15}" r="4" fill="${c.outLine}"/>`));
       D.rect(X + 64, Y + 7, 220, 16, { fill: c.bg, r: 8 });
-      t(X + 74, Y + 18.5, 'nationalparks.example/yellowstone', { size: 9.5, fill: c.dim });
+      t(X + 74, Y + 18.5, 'nationalparks.example/glacier', { size: 9.5, fill: c.dim });
       D.raw(`<line x1="${X}" y1="${Y + 30}" x2="${X + W}" y2="${Y + 30}" stroke="${c.outLine}" stroke-width="1.2"/>`);
       const [sky, sun, far, near, ground] = dark
         ? ['#232b38', '#4a4f58', '#303b4a', '#2a3a38', '#24332c']
@@ -481,7 +481,7 @@ const FIGS = (() => {
       shape(`${hx},${base} ${hx},${hy + 104} ${hx + 110},${hy + 74} ${hx + 230},${hy + 106} ${hx + 360},${hy + 78} ${hx + hw},${hy + 108} ${hx + hw},${base}`, near);
       [[24, 30], [48, 38], [74, 28], [236, 32], [260, 40], [286, 30]].forEach(([tx, th]) => shape(`${hx + tx - th * 0.3},${base - 8} ${hx + tx},${base - 8 - th} ${hx + tx + th * 0.3},${base - 8}`, ground));
       D.rect(hx, base - 10, hw, 10, { fill: ground, r: 0 });
-      t(hx, base + 32, 'Yellowstone', { size: 19, weight: 700 });
+      t(hx, base + 32, 'Glacier National Park', { size: 19, weight: 700 });
       [276, 258, 284, 190].forEach((lw, i) => D.rect(hx, base + 48 + i * 15, lw, 6, { fill: c.outLine, r: 3 }));
     }
 
@@ -493,8 +493,8 @@ const FIGS = (() => {
       t(x + pad + 12, y + h - 21, 'Ask ParkBot…', { size: 11, fill: c.dim });
     }
     const messages = [
-      { who: 'user', top: 46, width: 194, lines: ['Which Yellowstone', 'campgrounds are open in July?'] },
-      { who: 'bot', top: 100, width: 208, lines: ['Madison and Grant Village are', 'both open. Want me to book one?'] },
+      { who: 'user', top: 46, width: 194, lines: ['Which Glacier National Park', 'campgrounds are open in July?'] },
+      { who: 'bot', top: 100, width: 208, lines: ['Apgar and Many Glacier are', 'both open. Want me to book one?'] },
     ];
     for (const { who, top, width, lines } of messages) {
       const mine = who === 'user', bx = mine ? x + w - pad - width : x + pad;
@@ -507,13 +507,13 @@ const FIGS = (() => {
 
   // The three ways ParkBot frustrates Alice, one short chat each, with the wrong part of the reply in red.
   function parkBotFails(k, m) {
-    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: the visitor says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. Makes things up: she asks how to get to Old Faithful; ParkBot tells her to take the park monorail, which doesn’t exist. Books it wrong: she asks for a site in Yellowstone; ParkBot says she is booked in Yosemite.');
+    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: the visitor says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. Makes things up: she asks how to get to Lake McDonald; ParkBot tells her to take the park monorail, which doesn’t exist. Books it wrong: she asks for a site in Glacier National Park; ParkBot says she is booked in Glacier Bay National Park, a different park.');
     const { c, st } = D;
     const wrong = (words) => D.span(words, { fill: c.bad, weight: 700 });
     const chats = [
       { caption: 'Repeats herself', asks: ['I’m bringing an RV,', 'like I said.'], askWidth: 130, replies: ['Got it! Will you be', wrong('in a tent or an RV?')], replyWidth: 142 },
-      { caption: 'Makes things up', asks: ['How do I get to', 'Old Faithful?'], askWidth: 108, replies: ['Just take the', wrong('park monorail!')], replyWidth: 114 },
-      { caption: 'Books it wrong', asks: ['Book me a site', 'in Yellowstone.'], askWidth: 110, replies: ['Done! You’re booked', `in ${wrong('Yosemite')}.`], replyWidth: 138 },
+      { caption: 'Makes things up', asks: ['How do I get to', 'Lake McDonald?'], askWidth: 112, replies: ['Just take the', wrong('park monorail!')], replyWidth: 114 },
+      { caption: 'Books it wrong', asks: ['Book me a site in', 'Glacier National Park.'], askWidth: 150, replies: [`Done! Glacier ${wrong('Bay')}`, 'National Park is booked.'], replyWidth: 166 },
     ];
     const y = 10, w = 190, h = 162, gap = 15, pad = 12;
     chats.forEach(({ caption, asks, askWidth, replies, replyWidth }, i) => {
@@ -528,19 +528,19 @@ const FIGS = (() => {
 
   // Why testing didn't catch it: the same message gets a right reply in the developer's test and a wrong one for Alice.
   function parkBotTest(k, m) {
-    const D = surface(k, m, 640, 244, 'The same message sent to ParkBot twice: book me a site in Yellowstone. The developer, before launch: ParkBot replies, you’re booked in Yellowstone, and the test passes. Alice, after launch: ParkBot replies, your Yosemite site is reserved, which is the wrong park.');
+    const D = surface(k, m, 640, 244, 'The same message sent to ParkBot twice: book me a site in Glacier National Park. The developer, before launch: ParkBot replies, you’re booked in Glacier National Park, and the test passes. Alice, after launch: ParkBot replies, you’re booked in Glacier Bay National Park, which is the wrong park.');
     const { c, st } = D;
     const { green, check } = bgHelpers(D);
-    const y = 34, w = 220, h = 162, pad = 12, askWidth = 110, askY = y + 48;
+    const y = 34, w = 220, h = 162, pad = 12, askWidth = 150, askY = y + 48;
     const chats = [
-      { x: 30, who: 'The developer, before launch', reply: (park) => ['Done! You’re booked', `in ${park('Yellowstone')}.`], replyWidth: 138, result: 'Test passed', color: green, passed: true },
-      { x: 390, who: 'Alice, after launch', reply: (park) => [`All set! Your ${park('Yosemite')}`, 'site is reserved.'], replyWidth: 150, result: 'Wrong park', color: c.bad, passed: false },
+      { x: 30, who: 'The developer, before launch', reply: (park) => ['Done! You’re booked in', `${park('Glacier National Park')}.`], replyWidth: 162, result: 'Test passed', color: green, passed: true },
+      { x: 390, who: 'Alice, after launch', reply: (park) => ['All set! You’re booked in', `Glacier ${park('Bay')} National Park.`], replyWidth: 180, result: 'Wrong park', color: c.bad, passed: false },
     ];
     for (const { x, who, reply, replyWidth, result, color, passed } of chats) {
       const middle = x + w / 2, resultY = y + h + 28;
       D.t(middle, 20, who, { size: 14, weight: st.weight });
       parkBotWindow(D, x, y, w, h);
-      parkBotBubble(D, 'user', x + w - pad - askWidth, askY, askWidth, ['Book me a site', 'in Yellowstone.']);
+      parkBotBubble(D, 'user', x + w - pad - askWidth, askY, askWidth, ['Book me a site in', 'Glacier National Park.']);
       parkBotBubble(D, 'bot', x + pad, y + 102, replyWidth, reply((name) => D.span(name, { fill: color, weight: 700 })));
       const iconX = middle - 48;
       D.raw(`<circle cx="${iconX}" cy="${resultY - 5}" r="10" fill="${color}" opacity=".14"/>`);
@@ -561,19 +561,19 @@ const FIGS = (() => {
   function traceCard(D) {
     const { c } = D;
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
-    const park = D.span('Yosemite', { weight: 700 });
+    const park = `Glacier ${D.span('Bay', { weight: 700 })} National Park`;
     const { x, y, w, h } = TRACE_CARD, iconX = x + 30, left = x + 56, cardW = 250;
     D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.5, r: 12, shadow: true });
     D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#475569"/>`);
     t(left, y + 22, 'Trace', { size: 13, weight: 700, fill: '#ffffff' });
 
     // One line through the steps, as in Figure A.
-    D.raw(`<line x1="${iconX}" y1="72" x2="${iconX}" y2="232" stroke="${c.outLine}" stroke-width="2"/>`);
-    chatIcon(D, 'user', iconX, 72, 13);
-    chatIcon(D, 'bot', iconX, 232, 13);
+    D.raw(`<line x1="${iconX}" y1="68" x2="${iconX}" y2="222" stroke="${c.outLine}" stroke-width="2"/>`);
+    chatIcon(D, 'user', iconX, 68, 13);
+    chatIcon(D, 'bot', iconX, 222, 13);
 
-    D.rect(left, 58, 194, 28, { fill: c.bubble, r: 9 });
-    t(left + 12, 76, 'Book me a site in Yellowstone.', { fill: c.bubbleText });
+    D.rect(left, 54, 250, 28, { fill: c.bubble, r: 9 });
+    t(left + 12, 72, 'Book me a site in Glacier National Park.', { fill: c.bubbleText });
 
     // Tool calls are faded: they happen inside ParkBot, and Alice never sees them.
     const toolCall = (top, name, details) => {
@@ -585,11 +585,11 @@ const FIGS = (() => {
       t(left + 12, top + 36, details, { raw: true, keepSpaces: true });
       D.raw('</g>');
     };
-    toolCall(102, 'Search campsites', 'Park: Yellowstone · 12 sites open');
-    toolCall(156, 'Book campsite', `Park: ${park}`);
+    toolCall(94, 'Search campsites', 'Glacier National Park · 12 sites open');
+    toolCall(146, 'Book campsite', park);
 
-    D.rect(left, 218, 246, 28, { fill: c.bg, r: 9 });
-    t(left + 12, 236, `All set! Your ${park} site is reserved.`, { raw: true, keepSpaces: true });
+    D.rect(left, 200, 184, 44, { fill: c.bg, r: 9 });
+    ['All set! You’re booked in', `${park}.`].forEach((line, i) => t(left + 12, 218 + i * 15, line, { raw: true, keepSpaces: true }));
   }
   // Someone reading traces: an icon holding a magnifying glass out to one side (1 = right, -1 = left).
   function traceReader(D, kind, label, cx, side, cy = 142) {
@@ -604,7 +604,7 @@ const FIGS = (() => {
 
   // Alice's trace and its two readers, one on each side: the developer and an LLM judge.
   function parkBotTrace(k, m) {
-    const D = surface(k, m, 640, 280, 'The trace of Alice’s booking, in order. Alice’s message: book me a site in Yellowstone. ParkBot’s actions: it searches campsites with the park set to Yellowstone and finds 12 sites open, then books a campsite with the park set to Yosemite. ParkBot’s reply: all set, your Yosemite site is reserved. On the left, a developer, drawn as code brackets, holds a magnifying glass up to the trace. On the right, an LLM judge, drawn as a set of scales, does the same.');
+    const D = surface(k, m, 640, 280, 'The trace of Alice’s booking, in order. Alice’s message: book me a site in Glacier National Park. ParkBot’s actions: it searches campsites with the park set to Glacier National Park and finds 12 sites open, then books a campsite with the park set to Glacier Bay National Park. ParkBot’s reply: all set, you’re booked in Glacier Bay National Park. On the left, a developer, drawn as code brackets, holds a magnifying glass up to the trace. On the right, an LLM judge, drawn as a set of scales, does the same.');
     traceCard(D);
     traceReader(D, 'developer', 'Developer', 76, 1);
     traceReader(D, 'judge', 'LLM judge', 564, -1);
@@ -616,7 +616,7 @@ const FIGS = (() => {
   // The grid fades out at its edges, so it seems to keep going.
   const PARK_BOT_TRACES = { END: 7.45, RATE: 1 };
   function parkBotTraces(k, m, o = {}) {
-    const D = surface(k, m, 640, 280, 'First, the trace of Alice’s booking, in order: her message, book me a site in Yellowstone; ParkBot searches campsites in Yellowstone, then books a campsite in Yosemite; its reply, your Yosemite site is reserved. A developer and an LLM judge each read it with a magnifying glass. Then the view zooms out. Alice’s trace is now one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
+    const D = surface(k, m, 640, 280, 'First, the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. A developer and an LLM judge each read it with a magnifying glass. Then the view zooms out. Alice’s trace is now one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
     const { c } = D, A = animKit(D, o), { P, G, lerp } = A;
     const { x, y, w, h } = TRACE_CARD;
     const COLS = 18, ROWS = 12, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = 11, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
@@ -629,7 +629,7 @@ const FIGS = (() => {
     const smallCards = (cards) => {
       const n = (v) => +v.toFixed(scale < 0.2 ? 2 : 1);
       const at = (cx, cy, dx, dy) => `M${n(cx + dx * scale)} ${n(cy + dy * scale)}`;
-      const rowsY = [62, 115, 169, 222];
+      const rowsY = [58, 107, 159, 212];
       const path = (fn, attrs) => D.raw(`<path d="${cards.map(fn).join('')}" ${attrs}/>`);
       const line = (color, width) => `fill="none" stroke="${color}" stroke-width="${n(width * scale)}" stroke-linecap="round"`;
       path(({ cx, cy }) => `${at(cx, cy, 0, 0)}h${n(w * scale)}v${n(h * scale)}h${n(-w * scale)}z`, `fill="${c.out}" stroke="${c.outLine}" stroke-width="${n(Math.max(0.8, 6 * scale))}" stroke-linejoin="round"`);
@@ -664,7 +664,7 @@ const FIGS = (() => {
 
     // Alice's trace: the full card while it's big enough to read, then a small one like the rest.
     const detail = A.clamp((scale - 0.25) / 0.25);
-    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [194, 220, 220, 220] }]);
+    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [220, 220, 220, 170] }]);
     G(detail, () => {
       D.raw(`<g transform="translate(${aliceX.toFixed(2)} ${aliceY.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-x} ${-y})">`);
       traceCard(D);

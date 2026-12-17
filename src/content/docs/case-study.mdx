@@ -5,10 +5,6 @@ description: How we built Tripwire, from the problem it solves to the decisions 
 
 import ImageCarousel from "../../components/ImageCarousel.astro";
 import { Tabs, TabItem } from "@astrojs/starlight/components";
-import installImage from "../../assets/cli-preview/installing_commands.png";
-import initImage from "../../assets/cli-preview/tripwire_init.png";
-import deployImage from "../../assets/cli-preview/tripwire_deploy.png";
-import destroyImage from "../../assets/cli-preview/tripwire_destroy.png";
 import homeImage from "../../assets/dashboard-preview/tripwire_homepage.png";
 import signalsImage from "../../assets/dashboard-preview/tripwire_all_signals.png";
 import signalImage from "../../assets/dashboard-preview/tripwire_clusters.png";
@@ -49,7 +45,7 @@ The developer also set up monitoring to watch ParkBot's live traffic after launc
 
 **Figure 1:** Alice asked for Glacier National Park, in Montana. ParkBot booked Glacier Bay National Park, in Alaska, but the developer's monitoring sees nothing wrong.
 
-If ParkBot's actions can change with each request, passing tests don't guarantee a good reply, and monitoring looks normal even when it fails, then how might a developer understand what went wrong?
+If ParkBot's actions can change with each request, passing tests don't guarantee a good reply, and monitoring looks normal even when it fails, then how might a developer understand **when** something went wrong and **why**?
 
 ### Too Many Traces
 
@@ -407,40 +403,9 @@ All three tools are read-only. They give the agent and developer the context the
 
 ## Infrastructure
 
-Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account using Terraform.
+Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account.
 
-<ImageCarousel
-  label="Setting up Tripwire with the CLI"
-  slides={[
-    {
-      image: installImage,
-      alt: "Terminal installing the Tripwire CLI",
-      title: "Install the CLI",
-      caption: "Installing the Tripwire CLI.",
-    },
-    {
-      image: initImage,
-      alt: "Terminal output of tripwire init asking for the AWS region, domain and alert email",
-      title: "tripwire init",
-      caption:
-        "tripwire init checks the AWS account and asks for a region, domain and email.",
-    },
-    {
-      image: deployImage,
-      alt: "Terminal output of tripwire deploy showing the cost estimate and grouped progress",
-      title: "tripwire deploy",
-      caption:
-        "tripwire deploy shows the cost and time up front, then builds everything in grouped steps.",
-    },
-    {
-      image: destroyImage,
-      alt: "Terminal output of tripwire destroy listing what it deletes, asking to type delete, then removing each part",
-      title: "tripwire destroy",
-      caption:
-        "tripwire destroy removes all of Tripwire from the team's AWS account.",
-    },
-  ]}
-/>
+::figure{name="cli-commands"}
 
 ### ECS on Fargate
 
@@ -452,7 +417,7 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ### Inheriting Laminar
 
-Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes Laminar and its components. Laminar itself consists of its own codebase backed by four third-party services. Laminar ships its codebase as two separate images, one for its app-server and one for its frontend. Since Tripwire already runs on ECS on Fargate, we run Laminar's two images as two more ECS services.
+Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes Laminar and its components. Laminar itself consists of its own codebase backed by four third-party services. Since Tripwire already runs on ECS on Fargate, we run Laminar's codebase as two more ECS services.
 
 Three of those third-party services are ClickHouse, Quickwit, and Valkey. These run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
 

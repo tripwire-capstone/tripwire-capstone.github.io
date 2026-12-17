@@ -748,6 +748,364 @@ const FIGS = (() => {
     return D.svg();
   }
 
+  // ======================= From Signals to Clusters: four steps, animated =======================
+  // Light and rounded, after the Kairos case study's figures: each person keeps one soft color (Alice blue,
+  // Bob pink, John green), labels are small and monospaced, chat bubbles carry the speaker's name, and dots
+  // keep flowing along the connections. Each figure also builds itself once when it scrolls into view
+  // (FIGS.startPlayers); the static SVG is the finished frame, with the flowing dots.
+  const stepKit = (D, A) => {
+    const { c, st } = D;
+    const dark = lum(c.bg) < 0.2;
+    const hue = (h) => (c.hues ? c.hues[h][0] : c.tw);
+    // [fill, stroke/ink] per person, and a tint for any hue.
+    const PEOPLE = dark
+      ? { Alice: ['#1e2b47', '#86a8ff'], Bob: ['#3b2030', '#f38bb5'], John: ['#1b3428', '#6fd39a'], team: ['#2a2c33', '#a0a2a9'] }
+      : { Alice: ['#e1eaff', '#3d6ad6'], Bob: ['#fde4ee', '#c8467c'], John: ['#ddf3e5', '#2d8a52'], team: ['#ecebe7', '#6b6258'] };
+    const label = (x, y, s, o = {}) => D.t(x, y, s, { size: 11, fill: c.dim, mono: true, anchor: o.anchor || 'middle', ...o });
+    const avatar = (x, y, r, who, o = {}) => {
+      const [f, s] = PEOPLE[who] || PEOPLE.team;
+      D.raw(`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="1.5"/>`);
+      if (o.letter !== false && who !== 'team' && PEOPLE[who]) D.t(x, y + r * 0.36, who[0], { size: Math.round(r * 0.95), weight: 700, fill: s });
+    };
+    const ring = (x, y, r, col, o = {}) => D.raw(`<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" fill-opacity="${o.op ?? (dark ? 0.16 : 0.1)}" stroke="${col}" stroke-width="1.5"/>`);
+    // Curves that leave and arrive horizontally (or vertically with o.v); p draws them on.
+    const ctrl = (a, b, v) => (v ? [[a[0], (a[1] + b[1]) / 2], [b[0], (a[1] + b[1]) / 2]] : [[(a[0] + b[0]) / 2, a[1]], [(a[0] + b[0]) / 2, b[1]]]);
+    const pathD = (a, b, v) => { const [c1, c2] = ctrl(a, b, v); return `M${a} C${c1} ${c2} ${b}`; };
+    const curve = (a, b, col, p = 1, o = {}) => {
+      if (p <= 0) return;
+      const dash = p < 1 ? ` stroke-dasharray="1" stroke-dashoffset="${(1 - p).toFixed(3)}"` : (o.dash ? ` stroke-dasharray="${o.dash}"` : '');
+      D.raw(`<path d="${pathD(a, b, o.v)}" pathLength="1" fill="none" stroke="${col}" stroke-width="${o.w || 1.5}" stroke-linecap="round"${dash}/>`);
+      // In the finished frame, dots keep flowing along it (SMIL, so no script is needed).
+      if (o.flow && !A.anim) for (let i = 0; i < (o.n || 2); i++) D.raw(`<circle class="tw-flowdot" r="3.2" fill="${o.flow}"><animateMotion dur="${o.dur || 1.8}s" begin="${(-(o.dur || 1.8) * i / (o.n || 2)).toFixed(2)}s" repeatCount="indefinite" path="${pathD(a, b, o.v)}"/></circle>`);
+    };
+    const at = (a, b, f, v) => {
+      const [c1, c2] = ctrl(a, b, v), u = 1 - f;
+      return [0, 1].map((i) => u * u * u * a[i] + 3 * u * u * f * c1[i] + 3 * u * f * f * c2[i] + f * f * f * b[i]);
+    };
+    const traveller = (a, b, t0, d, col, r = 3.5, v) => {
+      if (!A.anim) return;
+      const f = A.clamp((A.t - t0) / d);
+      if (f <= 0 || f >= 1) return;
+      const [x, y] = at(a, b, A.ease(f), v);
+      D.raw(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}"/>`);
+    };
+    // A dot at constant speed along the curve (by arc length, as SMIL's animateMotion moves the flowing dots).
+    const glide = (a, b, t0, d, col, r = 3.2, v) => {
+      if (!A.anim) return;
+      const f = (A.t - t0) / d;
+      if (f <= 0 || f >= 1) return;
+      const pts = [];
+      for (let i = 0; i <= 40; i++) pts.push(at(a, b, i / 40, v));
+      const segs = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]));
+      let want = f * segs.reduce((x, y) => x + y, 0), i = 0;
+      while (i < segs.length - 1 && want > segs[i]) want -= segs[i++];
+      const g = segs[i] ? want / segs[i] : 0, x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * g, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * g;
+      D.raw(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}"/>`);
+    };
+    const typed = (s, t0, d) => (A.anim ? s.slice(0, Math.round(s.length * A.clamp((A.t - t0) / d))) : s);
+    const pulse = (x, y, r, col, t0) => {
+      const f = A.anim ? A.clamp((A.t - t0) / 0.6) : 0;
+      if (f > 0 && f < 1) D.raw(`<circle cx="${x}" cy="${y}" r="${r + 16 * f}" fill="none" stroke="${col}" stroke-width="1.5" opacity="${(1 - f).toFixed(2)}"/>`);
+    };
+    return { dark, hue, PEOPLE, label, avatar, ring, curve, at, traveller, glide, typed, pulse };
+  };
+  const STEPS = { signal: { END: 5.6, RATE: 0.8 }, traces: { END: 5.02, RATE: 0.8 }, judge: { END: 4.6, RATE: 0.8 }, clusters: { END: 3.9, RATE: 0.8 } };
+
+  // Step 1: the team writes a plain-language Signal, and it's saved in Tripwire.
+  // ---- Figures 4 to 7: Jack's story, in the style of the ParkBot figures (Background) ----
+  // Each is three app windows in a row with a label under each, drawn in over a few seconds.
+  const STORY = { y: 10, w: 190, h: 176, gap: 15, pad: 12, PARK: '#2b7a3a', TW: '#d9622b', JUDGE: '#4b5260', ALERT: '#5b3b8c', STAR: '#e0a526', TRACE: '#c43c3c' };
+  function storyKit(D, A, opt = {}) {
+    const { c, st } = D, { P, G } = A, { y, w, pad } = STORY, h = opt.h || STORY.h;
+    const xs = [0, 1, 2].map((i) => 20 + i * (w + STORY.gap));
+    const t = (x, yy, str, o = {}) => D.t(x, yy, str, { anchor: 'start', size: 11, ...o });
+    // Tripwire's shoe (TRIPWIRE_SHOE, the favicon's artwork, from build.mjs), in white on a header of colour `bg`.
+    const shoe = (sx, sy, size, bg) => `<svg x="${sx}" y="${sy}" width="${size}" height="${size * 0.606}" viewBox="46 350 452 274">${TRIPWIRE_SHOE
+      .replace(/#1D1B1F|#F26833/g, '#ffffff').replace(/#FCE7D6/g, bg)}</svg>`;
+    // An app window like ParkBot's: a coloured header with an icon and a title.
+    const frame = (x, title, fill, icon, fw = w) => {
+      const w = fw;
+      D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.5, r: 12, shadow: true });
+      D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="${fill}"/>`);
+      const ix = x + 21, iy = y + 17;
+      D.raw(icon === 'park' ? `<g transform="translate(${x + 11} ${y + 7}) scale(0.8)" fill="#ffffff">${ROBOT}</g>`
+        : icon === 'judge' ? `<circle cx="${ix}" cy="${iy}" r="6.5" fill="none" stroke="#ffffff" stroke-width="2"/><circle cx="${ix}" cy="${iy}" r="2.2" fill="#ffffff"/>`
+        : icon === 'slack' ? `<rect x="${x + 10}" y="${y + 7}" width="21" height="21" rx="5" fill="#ffffff"/><image href="${SLACK_MARK}" x="${x + 13}" y="${y + 10}" width="15" height="15"/>`
+        : icon === 'hash' ? `<text x="${ix}" y="${iy + 5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">#</text>`
+        : shoe(x + 10, y + 10.5, 22, fill));
+      D.t(x + 36, y + 22, title, { anchor: 'start', size: 13, weight: 700, fill: '#ffffff' });
+    };
+    const caption = (x, str, t0, fw = w) => G(P(t0, 0.3), () => D.t(x + fw / 2, y + h + 28, str, { size: 14, weight: st.weight }));
+    const card = (x, yy, hh) => D.rect(x + pad, yy, w - 2 * pad, hh, { fill: c.bg, r: 9 });
+    const small = (x, yy, str) => t(x, yy, str, { size: 9.5, fill: c.dim, weight: 600 });
+    // A two-line chat message, as in the ParkBot figures: the visitor's on the right, ParkBot's on the left.
+    const bubble = (x, yy, width, lines, mine, size = 11.5) => {
+      const bx = mine ? x + w - pad - width : x + pad;
+      D.rect(bx, yy, width, PARKBOT_BUBBLE_H, { fill: mine ? c.bubble : c.bg, r: 10 });
+      lines.forEach((line, i) => D.t(bx + 11, yy + 18 + i * 15, line, { anchor: 'start', size, fill: mine ? c.bubbleText : c.text, raw: true, keepSpaces: true }));
+    };
+    return { xs, t, frame, caption, card, small, bubble, ...STORY, h };
+  }
+
+  // Figure 4: user feedback piles up, Jack's team installs Tripwire, and Jack turns the complaints into a Signal.
+  function stepSignal(k, m, o = {}) {
+    const D = surface(k, m, 640, 236, 'Three panels. User feedback: ParkBot’s users send complaints, saying: terrible booking experience; booked me for incorrect dates; said max 6 guests, your site says 8 is the max. The team installs Tripwire: the ParkBot project shows as receiving traces, for Jack and his team. Jack writes a Signal: a new Signal named Issues, described as spot errors, loops, hallucinations and wrong tool usage, then saved.');
+    const { c } = D, A = animKit(D, o), { P, G } = A, K = stepKit(D, A), H = bgHelpers(D), S = storyKit(D, A);
+    const { y, w, pad, xs, t } = S;
+    // 1. User feedback piles up, echoing what went wrong for Alice.
+    G(P(0, 0.3), () => S.frame(xs[0], 'ParkBot', S.PARK, 'park'));
+    // Three complaints, each marked with a red alert: a bad booking, and the wrong dates and the guest limit that Tripwire finds later.
+    let ry = y + 44;
+    [['“Terrible booking', 'experience.”'], ['“Booked me for incorrect', 'dates ><”'], ['“Said max 6 guests. Your', 'site says 8 is the max.”']].forEach((lines, i) => {
+      const top = ry, hh = 10 + lines.length * 13;
+      ry += hh + 5;
+      G(P(0.3 + 0.25 * i, 0.3), () => {
+        S.card(xs[0], top, hh);
+        D.raw(`<circle cx="${xs[0] + pad + 14}" cy="${top + 11.5}" r="6.5" fill="${S.TRACE}"/>`);
+        t(xs[0] + pad + 14, top + 15, '!', { size: 9, weight: 700, fill: '#ffffff', anchor: 'middle' });
+        lines.forEach((line, j) => t(xs[0] + pad + 27, top + 15 + j * 13, line, { size: 10 }));
+      });
+    });
+    S.caption(xs[0], 'User feedback', 0.3);
+    // 2. The team installs Tripwire, and ParkBot's traces start coming in.
+    const x2 = xs[1];
+    G(P(1.5, 0.3), () => {
+      S.frame(x2, 'Tripwire', S.TW);
+      S.small(x2 + pad, y + 56, 'PROJECTS');
+      S.card(x2, y + 64, 44);
+      t(x2 + pad + 10, y + 82, 'ParkBot', { size: 12, weight: 700 });
+    });
+    G(P(2.0, 0.3), () => {
+      D.raw(`<circle cx="${x2 + pad + 14}" cy="${y + 96}" r="3.5" fill="${H.green}"/>`);
+      t(x2 + pad + 22, y + 99.5, 'Receiving traces', { size: 10.5, fill: H.green, weight: 600 });
+    });
+    K.pulse(x2 + pad + 14, y + 96, 3.5, H.green, 2.1);
+    G(P(1.7, 0.3), () => {
+      S.small(x2 + pad, y + 132, 'TEAM');
+      [0, 1, 2, 3].forEach((i) => {
+        const cx = x2 + pad + 12 + i * 20;
+        D.raw(`<circle cx="${cx}" cy="${y + 152}" r="10" fill="${i ? c.outLine : c.bubble}" stroke="${c.out}" stroke-width="2"/>`);
+        if (!i) D.t(cx, y + 156, 'J', { size: 10.5, weight: 700, fill: c.bubbleText });
+      });
+      t(x2 + pad + 90, y + 156, 'Jack + team', { size: 10.5, fill: c.dim });
+    });
+    S.caption(x2, 'Team installs Tripwire', 1.8);
+    // 3. Jack turns the complaints into his first Signal.
+    const x3 = xs[2], fx = x3 + pad, fw = w - 2 * pad;
+    G(P(2.7, 0.3), () => {
+      S.frame(x3, 'New Signal', S.TW);
+      S.small(fx, y + 52, 'NAME');
+      D.rect(fx, y + 58, fw, 24, { fill: c.bg, stroke: c.outLine, sw: 1, r: 7 });
+      S.small(fx, y + 98, 'DESCRIPTION');
+      D.rect(fx, y + 104, fw, 48, { fill: c.bg, stroke: c.outLine, sw: 1, r: 7 });
+    });
+    const name = K.typed('Issues', 3.0, 0.4);
+    if (name) t(fx + 9, y + 74, name, { size: 11.5, weight: 700 });
+    ['Spot errors, loops,', 'hallucinations and wrong', 'tool usage.'].forEach((line, i) => {
+      const part = K.typed(line, 3.5 + 0.55 * i, 0.55);
+      if (part) t(fx + 9, y + 118 + i * 13, part, { size: 10.5 });
+    });
+    G(P(5.2, 0.3), () => {
+      D.rect(x3 + w - pad - 52, y + 156, 52, 16, { fill: S.TW, r: 8 });
+      D.t(x3 + w - pad - 26, y + 167.5, 'Saved', { size: 10, weight: 700, fill: '#ffffff' });
+      D.raw(H.check(x3 + w - pad - 74, y + 157, 14, H.green, 2));
+    });
+    S.caption(x3, 'Jack writes a Signal', 3.0);
+    return D.svg();
+  }
+
+  // Figure 5: every chat with ParkBot is a trace, and each one travels along a line into Tripwire.
+  function stepTraces(k, m, o = {}) {
+    const D = surface(k, m, 640, 250, 'Two panels joined by a line. Interactions become traces: inside ParkBot, six small windows appear one after another, Trace 1 to Trace 6, each a different chat: some are a message and a reply, others call one or two tools before replying. As each trace finishes, a dot carries it along the line to Tripwire. Tripwire stores every trace: Trace 1 to Trace 6 are listed there, each marked stored.');
+    const { c } = D, A = animKit(D, o), { P, G } = A, K = stepKit(D, A), H = bgHelpers(D), S = storyKit(D, A, { h: 190 });
+    const { y, h, pad, t } = S;
+    const X1 = 20, W1 = 300, X2 = 400, W2 = 220, mid = y + 17 + h / 2;
+    // Each trace is a different chat: its steps in order, and how long each one is.
+    const TRACES = [
+      [['msg', 0.7], ['tool', 0.55], ['reply', 0.8]],
+      [['msg', 0.5], ['reply', 0.65]],
+      [['msg', 0.8], ['tool', 0.45], ['tool', 0.6], ['reply', 0.5]],
+      [['msg', 0.6], ['tool', 0.7], ['reply', 0.55]],
+      [['msg', 0.45], ['reply', 0.9]],
+      [['msg', 0.65], ['tool', 0.5], ['tool', 0.4], ['reply', 0.75]],
+    ];
+    const KIND = { msg: D.c.bubble, tool: '#64748b', reply: S.PARK };
+    // The traces leave quickly, each a little slower than the last, and the dots then settle into the steady
+    // flow of the finished frame, with no gap: 3 dots that each take 2.4 s (1.92 time units at RATE 0.8),
+    // 0.64 apart, timed so they sit where the finished frame's dots start.
+    const N = TRACES.length, sendAt = (i) => 0.5 + 0.4 * i, travel = (i) => 0.55 + 0.15 * i, ARRIVE = travel;
+    const FLOW = { d: 2.4 * STEPS.traces.RATE, gap: (2.4 * STEPS.traces.RATE) / 3 };
+    const settle = [3, 2, 1].map((k) => STEPS.traces.END - k * FLOW.gap);
+    // The line to Tripwire and each trace travelling along it, drawn first so it runs behind both windows,
+    // reaching 20px into each: the dots slide out from under ParkBot and in under Tripwire.
+    const a = [X1 + W1 - 20, mid], b = [X2 + 20, mid];
+    K.curve(a, b, c.line, P(0.2, 0.3), { w: 1.6, flow: S.TW, n: 3, dur: 2.4 });
+    G(P(0.3, 0.3), () => D.t((X1 + W1 + X2) / 2, mid - 10, 'traces', { size: 10, fill: c.dim, mono: true }));
+    for (let i = 0; i < N; i++) K.glide(a, b, sendAt(i), travel(i), S.TW, 4);
+    settle.forEach((t0) => K.glide(a, b, t0, FLOW.d, S.TW));
+    // 1. ParkBot, where every chat becomes a trace: a small window each, its steps listed by kind.
+    G(P(0, 0.3), () => S.frame(X1, 'ParkBot', S.PARK, 'park', W1));
+    const COLS = 3, GAP = 8, TW = (W1 - 2 * pad - (COLS - 1) * GAP) / COLS, TH = 64;
+    TRACES.forEach((steps, i) => {
+      const tx = X1 + pad + (i % COLS) * (TW + GAP), ty = y + 46 + Math.floor(i / COLS) * (TH + 8), t0 = sendAt(i) - 0.35;
+      G(P(t0, 0.3), () => {
+        // Lit in Tripwire's colour while the trace is on its way.
+        const sending = A.anim && A.t > sendAt(i) - 0.05 && A.t < sendAt(i) + ARRIVE(i);
+        D.rect(tx, ty, TW, TH, { fill: c.bg, r: 7 });
+        // A red header strip with the trace's name.
+        D.raw(`<path d="M${tx},${ty + 19} V${ty + 7} a7,7 0 0 1 7,-7 H${tx + TW - 7} a7,7 0 0 1 7,7 V${ty + 19} Z" fill="${S.TRACE}"/>`);
+        t(tx + 7, ty + 13, `Trace ${i + 1}`, { size: 9.5, weight: 700, fill: '#ffffff' });
+        D.rect(tx, ty, TW, TH, { fill: 'none', r: 7, stroke: sending ? S.TW : c.outLine, sw: sending ? 1.6 : 1 });
+        steps.forEach(([kind, len], j) => {
+          const ly = ty + 29 + j * 9.5, col = KIND[kind];
+          D.t(tx + 7, ly + 2.5, kind, { anchor: 'start', size: 7, fill: col, mono: true, weight: 700 });
+          D.raw(`<rect x="${tx + 33}" y="${ly - 2}" width="${((TW - 41) * len).toFixed(1)}" height="4" rx="2" fill="${col}" fill-opacity="0.45"/>`);
+        });
+      });
+    });
+    S.caption(X1, 'Interactions become traces', 0.3, W1);
+    // 2. Tripwire, keeping every trace as it arrives.
+    G(P(0.2, 0.3), () => { S.frame(X2, 'Tripwire', S.TW, null, W2); S.small(X2 + pad, y + 54, 'TRACES'); });
+    for (let i = 0; i < N; i++) G(P(sendAt(i) + ARRIVE(i), 0.25), () => {
+      const ry = y + 62 + i * 20.5;
+      D.rect(X2 + pad, ry, W2 - 2 * pad, 17, { fill: c.bg, r: 6 });
+      t(X2 + pad + 10, ry + 12, `Trace ${i + 1}`, { size: 10, weight: 600 });
+      D.raw(H.check(X2 + W2 - pad - 56, ry + 3.5, 10, H.green, 2));
+      D.t(X2 + W2 - pad - 10, ry + 12, 'stored', { anchor: 'end', size: 9.5, fill: H.green, weight: 600 });
+    });
+    S.caption(X2, 'Tripwire stores every trace', 0.3, W2);
+    return D.svg();
+  }
+
+
+  // Figure 6: Tripwire sends each trace, with Jack's Signal, to the LLM judge, and turns what the judge finds into events.
+  function stepJudge(k, m, o = {}) {
+    const D = surface(k, m, 640, 288, 'Two panels joined by two lines. Tripwire holds two sections. The first shows two small windows: a Trace window with the trace being checked, and a Signal window with Jack’s Signal, Issues, marked active and described as spot errors, loops, hallucinations and wrong tool usage. A line carries each trace and the Signal to the LLM judge. The judge reads each trace and notes that weekend bookings are created for the following day, that ParkBot refused 8 guests although the trace says up to 8 are allowed, and that ParkBot asked for the park name 4 times in a row. A second line carries the findings back to Tripwire’s Events section, which lists: weekend date saved wrong, group of 8 refused, and stuck asking the same question.');
+    const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 234 });
+    const { y, h, pad, t } = S;
+    const X1 = 20, W1 = 320, X2 = 440, W2 = 180;
+    const now = A.t;
+    // Three traces go to the judge one after another; each comes back as an event.
+    const TRACES = [
+      [['msg', 0.7], ['tool', 0.55], ['reply', 0.8]],
+      [['msg', 0.5], ['reply', 0.65]],
+      [['msg', 0.8], ['tool', 0.45], ['reply', 0.5]],
+    ];
+    const KIND = { msg: c.bubble, tool: '#64748b', reply: S.PARK };
+    const EVENTS = [[0, 'Weekend date saved wrong'], [2, 'Group of 8 refused'], [1, 'Stuck asking the same question']];
+    const sendAt = (i) => 0.9 + 0.95 * i, GO = 0.5, BACK = 0.5;
+    const backAt = (i) => sendAt(i) + GO + 0.25, eventAt = (i) => backAt(i) + BACK;
+    const sent = TRACES.filter((_, i) => now >= sendAt(i) - 0.3).length || 1;
+    const ix = X1 + pad, iw = W1 - 2 * pad;
+    const S1 = { y: y + 44, h: 72 }, S2 = { y: y + 124, h: 102 };
+    // The lines, drawn first so they run behind both windows, reaching 20px into each: trace and Signal out
+    // to the judge, findings back into Events.
+    const L = X1 + W1 - 20, R = X2 + 20, gapMid = (X1 + W1 + X2) / 2;
+    const out = [[L, S1.y + S1.h / 2], [R, S1.y + S1.h / 2]];
+    const back = [[R, S2.y + S2.h / 2], [L, S2.y + S2.h / 2]];
+    K.curve(out[0], out[1], c.line, P(0.5, 0.3), { w: 1.6, flow: S.TW, n: 3, dur: 2.4 });
+    K.curve(back[0], back[1], c.line, P(0.7, 0.3), { w: 1.6, flow: c.bad, n: 3, dur: 2.4 });
+    G(P(0.6, 0.3), () => D.t(gapMid, out[0][1] - 10, 'trace + Signal', { size: 10, fill: c.dim, mono: true }));
+    G(P(0.8, 0.3), () => D.t(gapMid, back[0][1] - 10, 'findings', { size: 10, fill: c.dim, mono: true }));
+    TRACES.forEach((_, i) => {
+      K.glide(out[0], out[1], sendAt(i), GO, S.TW, 4);
+      K.glide(back[0], back[1], backAt(i), BACK, c.bad, 4);
+    });
+    // 1. Tripwire, with two sections: the Signal and the trace it is checking, then the events.
+    G(P(0, 0.3), () => {
+      S.frame(X1, 'Tripwire', S.TW, null, W1);
+      [S1, S2].forEach((sec) => D.rect(ix, sec.y, iw, sec.h, { fill: 'none', stroke: c.outLine, sw: 1, r: 9 }));
+      S.small(ix + 8, S2.y + 13, 'EVENTS');
+      // Jack's Signal, in a small window like the trace's, with an orange header.
+      const sw = 148, sx = ix + iw - 8 - sw, sy = S1.y + 8;
+      D.rect(sx, sy, sw, 56, { fill: c.bg, r: 7 });
+      D.raw(`<path d="M${sx},${sy + 16} V${sy + 7} a7,7 0 0 1 7,-7 H${sx + sw - 7} a7,7 0 0 1 7,7 V${sy + 16} Z" fill="${S.TW}"/>`);
+      t(sx + 7, sy + 11.5, 'Signal', { size: 9, weight: 700, fill: '#ffffff' });
+      D.rect(sx, sy, sw, 56, { fill: 'none', r: 7, stroke: c.outLine, sw: 1 });
+      t(sx + 7, sy + 29, 'Issues', { size: 11, weight: 700 });
+      D.raw(`<rect x="${sx + sw - 49}" y="${sy + 20}" width="42" height="13" rx="6.5" fill="${H.green}" fill-opacity="0.16"/>`);
+      D.t(sx + sw - 28, sy + 29.5, 'Active', { size: 8.5, weight: 700, fill: H.green });
+      ['Spot errors, loops,', 'hallucinations and wrong…'].forEach((l, i) => t(sx + 7, sy + 41 + i * 10, l, { size: 8.5, fill: c.dim }));
+    });
+    // The trace being checked: a small window like Figure 5's, its steps changing as each one is sent.
+    G(P(0.4, 0.3), () => {
+      const tx = ix + 8, ty = S1.y + 8, tw = iw - 16 - 148 - 8, th = 56;
+      const sending = A.anim && TRACES.some((_, i) => now > sendAt(i) - 0.05 && now < sendAt(i) + GO);
+      D.rect(tx, ty, tw, th, { fill: c.bg, r: 7 });
+      D.raw(`<path d="M${tx},${ty + 16} V${ty + 7} a7,7 0 0 1 7,-7 H${tx + tw - 7} a7,7 0 0 1 7,7 V${ty + 16} Z" fill="${S.TRACE}"/>`);
+      t(tx + 7, ty + 11.5, 'Trace', { size: 9, weight: 700, fill: '#ffffff' });
+      D.rect(tx, ty, tw, th, { fill: 'none', r: 7, stroke: sending ? S.TW : c.outLine, sw: sending ? 1.6 : 1 });
+      TRACES[sent - 1].forEach(([kind, len], j) => {
+        const ly = ty + 27 + j * 10, col = KIND[kind];
+        D.t(tx + 7, ly + 2.5, kind, { anchor: 'start', size: 7, fill: col, mono: true, weight: 700 });
+        D.raw(`<rect x="${tx + 33}" y="${ly - 2}" width="${((tw - 41) * len).toFixed(1)}" height="4" rx="2" fill="${col}" fill-opacity="0.45"/>`);
+      });
+    });
+    // Each event appears as the judge's finding comes back.
+    EVENTS.forEach(([k2, str], i) => G(P(eventAt(i), 0.25), () => {
+      const ry = S2.y + 22 + i * 24;
+      D.rect(ix + 8, ry, iw - 16, 16, { fill: c.bg, r: 6 });
+      D.raw(H.mark(ix + 19, ry + 8, 4.5, k2));
+      t(ix + 29, ry + 11.5, str, { size: 10 });
+    }));
+    S.caption(X1, 'Sends trace + Signal, creates events', 0.3, W1);
+    // 2. The LLM judge, reading each trace against the Signal and saying what went wrong.
+    G(P(0.3, 0.3), () => { S.frame(X2, 'LLM judge', S.JUDGE, 'judge', W2); S.small(X2 + pad, y + 54, 'FINDINGS'); });
+    G(P(sendAt(0) + GO, 0.3), () => S.bubble(X2, y + 60, 156, ['Weekend bookings created', `for ${D.span('the following day', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(1) + GO, 0.3), () => S.bubble(X2, y + 108, 156, [`${D.span('Refused 8 guests', { fill: c.bad, weight: 700 })}; the`, 'trace says up to 8.'], false, 10.5));
+    G(P(sendAt(2) + GO, 0.3), () => S.bubble(X2, y + 156, 156, ['Asked for the park name', `${D.span('4 times in a row', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    S.caption(X2, 'Analyzes trace against Signal', 0.3, W2);
+    return D.svg();
+  }
+
+  // Figure 7: Slack alerts Jack to each new Cluster, and he opens it in Tripwire, where its similar events gather.
+  function stepClusters(k, m, o = {}) {
+    const D = surface(k, m, 640, 260, 'Two panels. Slack alerts Jack: in the parkbot-alerts channel, Tripwire posts a message for each new Cluster, weekend bookings saved wrong with 112 events, and groups over 6 refused with 14 events. Clusters reveal silent failures: in Tripwire, the similar events of each Cluster gather together, Cluster A, weekend bookings saved wrong, 112 events, and Cluster B, groups over 6 refused, 14 events.');
+    const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G, lerp, ease } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 206 });
+    const { y, pad, t } = S;
+    const X1 = 20, W1 = 180, X2 = 300, W2 = 320;
+    const GO = 0.6;
+    const ROWS = [
+      { k2: 0, id: 'A', name: 'Weekend bookings saved wrong', alert: ['Weekend bookings saved', 'wrong (112 events)'], n: 112, y: y + 46, post: 0.5, open: 1.3 },
+      { k2: 2, id: 'B', name: 'Groups over 6 refused', alert: ['Groups over 6 refused', '(14 events)'], n: 14, y: y + 126, post: 1.0, open: 2.0 },
+    ];
+    const RH = 72;
+    // 1. Slack: an alert for each new Cluster.
+    G(P(0, 0.3), () => { S.frame(X1, 'Slack', S.ALERT, 'slack', W1); S.small(X1 + pad, y + 50, '# parkbot-alerts'); });
+    ROWS.forEach((r) => G(P(r.post, 0.3), () => {
+      const ry = r.y + 12;
+      D.rect(X1 + pad, ry, W1 - 2 * pad, 52, { fill: c.bg, r: 9 });
+      t(X1 + pad + 10, ry + 14, 'Tripwire', { size: 9.5, weight: 700, fill: S.TW });
+      D.t(X1 + W1 - pad - 10, ry + 14, 'New Cluster', { anchor: 'end', size: 9.5, weight: 600, fill: c.dim });
+      t(X1 + pad + 10, ry + 29, r.alert[0], { size: 10 });
+      t(X1 + pad + 10, ry + 42, r.alert[1], { size: 10 });
+    }));
+    S.caption(X1, 'Slack alerts Jack', 0.3, W1);
+    // 2. Tripwire: each Cluster opens after its alert, and its similar events drift together.
+    G(P(0.2, 0.3), () => S.frame(X2, 'Tripwire', S.TW, null, W2));
+    const inside = [[-12, -9], [4, -15], [15, -3], [-3, 2], [-15, 7], [10, 11], [-4, 15], [17, 9], [-17, -3], [7, -4]];
+    const from = [[-44, -26], [-38, 20], [48, -24], [52, 22], [-46, -4], [40, 28], [-34, 28], [54, 2], [-26, -28], [30, -28]];
+    ROWS.forEach((r, i) => {
+      const at = r.open + GO, cx = X2 + pad + 46, cy = r.y + RH / 2 - 3, R = 26;
+      G(P(at - 0.1, 0.3), () => D.rect(X2 + pad, r.y, W2 - 2 * pad, RH - 6, { fill: c.bg, r: 9 }));
+      const ring = A.anim ? P(at, 0.3) : 1;
+      if (ring > 0) D.raw(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${H.PCOL[r.k2]}" fill-opacity="${0.12 * ring}" stroke="${H.PCOL[r.k2]}" stroke-opacity="${ring}" stroke-width="1.5"/>`);
+      inside.slice(0, i ? 5 : 10).forEach(([dx, dy], j) => {
+        if (A.anim && A.t < at + 0.06 * j) return;
+        const p = A.anim ? ease(P(at + 0.06 * j, 0.7)) : 1;
+        D.raw(H.mark(cx + lerp(from[j][0], dx, p), cy + lerp(from[j][1], dy, p), 3.5, r.k2));
+      });
+      G(P(at + 0.2, 0.3), () => {
+        const tx = X2 + pad + 92;
+        t(tx, r.y + 22, `Cluster ${r.id}`, { size: 10, fill: c.dim, weight: 600 });
+        D.t(X2 + W2 - pad - 10, r.y + 22, `${r.n} events`, { anchor: 'end', size: 10, fill: c.dim });
+        t(tx, r.y + 40, r.name, { size: 10.5, weight: 700 });
+      });
+    });
+    S.caption(X2, 'Clusters reveal silent failures', 0.3, W2);
+    return D.svg();
+  }
+
   function poller(k, m) {
     const D = surface(k, m, 640, 350, 'Every few seconds the poller reads finished traces, after a short wait, from trace ingestion and saves every trace to the database. For each Signal whose filters a trace passes, it also saves a pending run; a trace that passes no filters is not judged. The runner picks the runs up later.');
     const dbTop = (x) => Math.round(264 - 14 * Math.sqrt(1 - ((x - 300) / 150) ** 2));
@@ -1779,11 +2137,16 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  // ---- Players for the animated Background figures (Figures A and B, and the zoom out to many traces) ----
-  // Each .tw-fig[data-anim-fig] plays once when it's half in view (src/plugins/figures.mjs adds the
-  // attribute and a Replay button), drawing frames for the current theme, then puts its static SVGs back.
+  // ---- Players for the one-shot animated figures (Figures A and B, the zoom out to many traces, the four
+  // Signals-to-Clusters steps, and the How Do We Know It Works? figures) ----
+  // Each .tw-fig[data-anim-fig] waits on its first frame and plays from the beginning the first time it's
+  // half in view, drawing frames for the current theme, then puts its static SVGs back. It plays only once,
+  // except a figure with LOOP, which plays again every LOOP seconds while it stays on screen.
+  // Nothing runs off screen: scrolling away mid-play jumps to the finished figure, a LOOP figure's timer
+  // stops, and the static SVGs' flowing dots (SMIL) are paused until the figure is back in view.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
-  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
+  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, stepSignal: STEPS.signal, stepTraces: STEPS.traces, stepJudge: STEPS.judge, stepClusters: STEPS.clusters,
+    figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
 
   // ======================= Clusterer: Figures 14 (summarizing) and 15 (joining and forming Clusters) =======================
   // Real data from comparison run park-s7 (Dec 8): three Issues events from the Cluster "Wrong Park Results Left
@@ -2103,13 +2466,17 @@ const FIGS = (() => {
       fig.dataset.animBound = '1';
       const boxes = { light: fig.querySelector('.tw-fig__light'), dark: fig.querySelector('.tw-fig__dark') };
       const original = { light: boxes.light.innerHTML, dark: boxes.dark.innerHTML };
-      const restore = () => { boxes.light.innerHTML = original.light; boxes.dark.innerHTML = original.dark; };
-      let t = 0, last = null, raf = 0;
-      const draw = () => {
+      let t = 0, last = null, raf = 0, onScreen = false, played = false, timer = 0;
+      // Pauses or resumes the flowing dots in whatever SVGs the figure holds now.
+      const flows = () => { for (const svg of fig.querySelectorAll('svg')) if (svg.pauseAnimations) onScreen ? svg.unpauseAnimations() : svg.pauseAnimations(); };
+      const restore = () => { boxes.light.innerHTML = original.light; boxes.dark.innerHTML = original.dark; flows(); };
+      const frame = (mode) => FIGS[fn](site.style, mode, { t }).replace(/font-family='[^']*' style="display:block;width:100%;height:auto"/, 'class="tw-fig__svg" style="font-family:var(--sl-font, system-ui, sans-serif);display:block;width:100%;height:auto"');
+      // Same finishing touches build.mjs gives the static SVGs: the page's font, sized to the column.
+      const draw = (both) => {
         const mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-        // Same finishing touches build.mjs gives the static SVGs: the page's font, sized to the column.
-        boxes[mode].innerHTML = FIGS[fn](site.style, mode, { t }).replace(/font-family='[^']*' style="display:block;width:100%;height:auto"/, 'class="tw-fig__svg" style="font-family:var(--sl-font, system-ui, sans-serif);display:block;width:100%;height:auto"');
+        for (const m of both ? ['light', 'dark'] : [mode]) boxes[m].innerHTML = frame(m);
       };
+      const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; restore(); } };
       const tick = (now) => {
         if (last != null) t += ((now - last) / 1000) * cfg.RATE;
         last = now;
@@ -2117,12 +2484,21 @@ const FIGS = (() => {
         draw();
         raf = requestAnimationFrame(tick);
       };
-      const play = () => { cancelAnimationFrame(raf); restore(); t = 0; last = null; raf = requestAnimationFrame(tick); };
+      const play = () => { cancelAnimationFrame(raf); t = 0; last = null; draw(true); raf = requestAnimationFrame(tick); };
       const replay = fig.querySelector('[data-replay]');
       if (replay) replay.addEventListener('click', () => { if (!reduce) play(); });
       if (reduce || !('IntersectionObserver' in window)) continue;
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(); } }, { threshold: 0.5 });
-      io.observe(fig);
+      t = 0; draw(true); // wait on the first frame, so the first view starts from the beginning
+      new IntersectionObserver((es) => {
+        const on = es[es.length - 1].isIntersecting;
+        if (on === onScreen) return;
+        onScreen = on;
+        clearInterval(timer);
+        if (!on) { stop(); flows(); return; }
+        flows();
+        if (!played) { played = true; play(); }
+        if (cfg.LOOP) timer = setInterval(play, cfg.LOOP * 1000);
+      }, { threshold: 0.5 }).observe(fig);
     }
   }
 
@@ -2345,5 +2721,5 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
 })();

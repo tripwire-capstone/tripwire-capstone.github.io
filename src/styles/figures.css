@@ -87,11 +87,16 @@
 
 /* Captions (Figure N / Table N, below their figure or table): smaller and quieter than the text, close to what
    they describe, with more room after them, so stacked figures and tables read as separate units. */
-.sl-markdown-content .tw-caption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); margin-top: 0.6rem; }
+.sl-markdown-content .tw-caption { font-size: 0.8rem; line-height: 1.55; color: var(--sl-color-gray-3); margin-top: 0.6rem; }
+.sl-markdown-content .tw-caption strong { color: var(--sl-color-gray-2); }
 .sl-markdown-content .tw-caption + * { margin-top: 2.5rem; }
+.sl-markdown-content .tw-caption--fig { padding-bottom: 0.5rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+.sl-markdown-content .tw-caption--fig + * { margin-top: 2rem; }
 .sl-markdown-content * + .tw-fig { margin-top: 2.5rem; }
 .sl-markdown-content * + table:has(+ .tw-caption) { margin-top: 2rem; }
 
 /* The opening frame of an animated figure, only for readers who won't see it play. */
 .tw-fig--still { display: none; }
 @media (prefers-reduced-motion: reduce), (scripting: none), print { .tw-fig--still { display: block; } }
+/* Flowing dots in the step figures stop for readers who ask for less motion. */
+@media (prefers-reduced-motion: reduce) { .tw-flowdot { display: none; } }

@@ -15,7 +15,10 @@ const source = readFileSync(new URL('figs.js', here), 'utf8');
 // The site's own logos, embedded in the closed-loop figure: the dark-on-light one and the white one.
 const logo = (file) => `data:image/png;base64,${readFileSync(new URL(`src/assets/${file}`, root)).toString('base64')}`;
 const TRIPWIRE_LOGO = { light: logo('tripwire-logo-color.png'), dark: logo('tripwire-logo-white.png') };
-const sandbox = { TRIPWIRE_LOGO, performance, Math, JSON, window: {}, document: {} };
+// The shoe alone, from the favicon (its background square dropped), for the Tripwire window headers in Figures 4 to 7.
+const favicon = readFileSync(new URL('public/favicon.svg', root), 'utf8');
+const TRIPWIRE_SHOE = favicon.slice(favicon.indexOf('>', favicon.indexOf('<rect')) + 1, favicon.lastIndexOf('</svg>'));
+const sandbox = { TRIPWIRE_LOGO, TRIPWIRE_SHOE, performance, Math, JSON, window: {}, document: {} };
 vm.createContext(sandbox);
 vm.runInContext(source + '\nthis.FIGS = FIGS;', sandbox);
 const FIGS = sandbox.FIGS;
@@ -42,6 +45,7 @@ const FIGURES = {
   'notifier-repeats': 'notifierRepeats',
   'park-bot-trace': 'parkBotTrace',
   'park-bot-traces': 'parkBotTraces',
+  'step-signal': 'stepSignal', 'step-traces': 'stepTraces', 'step-judge': 'stepJudge', 'step-clusters': 'stepClusters',
   'bots-visit': 'figBots', 'plant-bug': 'figPlant', 'grade-tripwire': 'figCompare', 'realism': 'figRealism',
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
   'cli-commands': 'cliCommands',
@@ -64,7 +68,7 @@ mkdirSync(new URL('public/figures/', root), { recursive: true });
 // loop.js holds all of figs.js, so the page can draw animation frames. Several figures load it, so it
 // runs once per page (the guard) and keeps its names to itself (the function around it).
 const players = `FIGS.STYLES[${JSON.stringify(style)}].light.bg = ${JSON.stringify(PAGE.light)};\nFIGS.STYLES[${JSON.stringify(style)}].dark.bg = ${JSON.stringify(PAGE.dark)};\nFIGS.startLoops();\nFIGS.pauseOffscreenFlows();\nFIGS.startPlayers({ style: ${JSON.stringify(style)} });`;
-writeFileSync(new URL('public/figures/loop.js', root), `// Built by scripts/figures/build.mjs (${style} style). Drives the closed-loop animation and the players for Figures 1 and 4.\n(() => {\nif (window.__twFigs) return;\nwindow.__twFigs = true;\n${source}\n${players}\n})();\n`);
+writeFileSync(new URL('public/figures/loop.js', root), `// Built by scripts/figures/build.mjs (${style} style). Drives the closed-loop animation and the players for Figures 1 and 4.\n(() => {\nif (window.__twFigs) return;\nwindow.__twFigs = true;\nconst TRIPWIRE_SHOE = ${JSON.stringify(TRIPWIRE_SHOE)};\n${source}\n${players}\n})();\n`);
 // Astro caches rendered Markdown by the Markdown's own text, so it wouldn't notice new SVGs.
 // Clear that cache (the dev server keeps it in .astro/, builds in node_modules/.astro/) so the next
 // dev server or build picks up these figures. Restart a running dev server afterwards.

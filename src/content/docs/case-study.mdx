@@ -5,12 +5,6 @@ description: How we built Tripwire, from the problem it solves to the decisions 
 
 import ImageCarousel from "../../components/ImageCarousel.astro";
 import { Tabs, TabItem } from "@astrojs/starlight/components";
-import homeImage from "../../assets/dashboard-preview/tripwire_homepage.png";
-import signalsImage from "../../assets/dashboard-preview/tripwire_all_signals.png";
-import signalImage from "../../assets/dashboard-preview/tripwire_clusters.png";
-import tracesImage from "../../assets/dashboard-preview/tripwire_trace_viewer.png";
-import membersImage from "../../assets/dashboard-preview/tripwire_members.png";
-import slackImage from "../../assets/dashboard-preview/slack_alerts.png";
 import mcpStartImage from "../../assets/mcp-preview/01_mcp.png";
 import mcpClustersImage from "../../assets/mcp-preview/02_mcp.png";
 import mcpClusterImage from "../../assets/mcp-preview/03_mcp.png";
@@ -84,66 +78,33 @@ Tripwire detects and groups silent failures produced by LLM applications, and gi
 
 Tripwire borrows two terms from Laminar and Raindrop. A Signal ([Laminar](https://laminar.sh/docs/signals/introduction), [Raindrop](https://www.raindrop.ai/docs/platform/signals)) is a failure definition written by the developer in plain language. An LLM evaluates every trace against each Signal. A Cluster ([Laminar](https://laminar.sh/docs/signals/clusters)) is a group of similar flagged events within one Signal.
 
-::figure{name="terms"}
+ParkBot's lead developer Jack is tasked with discovering why the app has been receiving a high number of complaints and negative feedback from its users. Jack decides that in order to understand the cause he must analyze ParkBot's interactions in order to discover any silent failures in the code. His team decides that Tripwire is a good fit, and they decide to give it a try. Jack reads through the user feedback and starts writing his first Signal.
 
-**Figure 3:** The four terms, with one wrong-date booking as the example.
+::figure{name="step-signal"}
 
-A developer begins by writing a Signal, which runs on each new trace. For example, a team could create a "User Friction" Signal from Tripwire's built-in Friction Detector template, which gives the instruction "Analyze this session for signs of user frustration or friction. Look for confusion, repeated attempts, or poor user experience." As traces come in, an LLM judge reads each one against this instruction and records each failure it finds in that trace as one or more events, with each event holding a short description, a severity level, and the offending parts of the trace.
+**Figure 3a:** Jack's team installs Tripwire, and Jack turns the user feedback into his first Signal.
 
-Events alone are enough to surface silent failures, but a busy LLM application can still produce more than a team can sift through. Tripwire addresses this issue by grouping similar events into Clusters. Each Cluster gets a name that reflects its events, and a count of the events and conversations it covers. Teams are then able to see a short list of distinct problems and how often each one happens.
+As park enthusiasts chat with ParkBot, Tripwire captures every interaction.
 
-### Getting Started
+::figure{name="step-traces"}
 
-A team sets up Tripwire by deploying it to their AWS account and adding our SDK to their LLM application. Tripwire's CLI handles the deployment by building Tripwire in the team's account. Tripwire offers an agentic option that hands the SDK setup to the team's coding agent ([see Onboarding](#onboarding-from-first-project-to-first-trace)).
+**Figure 3b:** Each message a visitor sends, the tool calls it sets off and ParkBot's reply are captured as one trace.
+
+Tripwire detects Jack's newly created Signal named "Issues" and starts sending each incoming trace, along with the Signal's description, to an LLM judge. The judge finds that ParkBot records bookings made for weekends with the wrong date. It also finds that ParkBot refuses reservations for more than 6 guests, even though the trace data says the limit is 8.
+
+::figure{name="step-judge"}
+
+**Figure 3c:** Tripwire creates events from the judge's findings.
+
+Shortly after creating the Signal, Jack starts receiving Slack notifications about Clusters forming. He then proceeds to Tripwire's dashboard to gain more insights on each individual cluster.
+
+::figure{name="step-clusters"}
+
+**Figure 3d:** Clusters group similar failures (events) into one group.
 
 ### A Closed Loop
 
 Once Tripwire has received traces and formed Clusters, its UI provides the information needed for a team to begin addressing the surfaced silent failures. Tripwire also uses webhooks through Slack to alert the team when a critical failure first appears in a Cluster or when a new Cluster forms. These alerts come with information such as the Cluster's name, the number of events in the Cluster, and how many conversations the Cluster covers.
-
-<ImageCarousel
-  label="Following a failure through the Tripwire dashboard"
-  frame="light"
-  slides={[
-    {
-      image: homeImage,
-      alt: "Tripwire home page with problem events by Signal, top problem Clusters, cost by Signal and charts over time",
-      title: "Homepage",
-    },
-    {
-      image: signalsImage,
-      alt: "Signals page listing the User Frustration Signal with its events, Clusters and runs",
-      title: "Signal Page",
-      caption: "Page showing all made Signals.",
-    },
-    {
-      image: signalImage,
-      alt: "User Frustration Signal page with Cluster chips above an events chart and a table of events",
-      title: "Signal Details Page",
-      caption:
-        "Page showing details of an individual Signal with its Clusters.",
-    },
-    {
-      image: tracesImage,
-      alt: "Traces page listing user messages, agent replies and event markers",
-      title: "Traces Page",
-      caption: "Page showing an overview of the traces.",
-    },
-    {
-      image: slackImage,
-      alt: "Slack channel with critical alerts from the Issues and User Friction Signals about a request for Glacier National Park returning Glacier Bay, then a message that a new Cluster formed in User Friction",
-      title: "Slack Alerts",
-      caption:
-        "Critical findings alert right away; when similar findings form a Cluster, one more message says so.",
-    },
-    {
-      image: membersImage,
-      alt: "Members page listing the workspace owner",
-      title: "Members Page",
-      caption:
-        "Page showing who has access to the workspace and each person's role. Teammates are invited from here, so the whole team can see the same Signals and traces.",
-    },
-  ]}
-/>
 
 Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates on Clusters and suggestions for codebase fixes. The server gives the developer's agent the biggest Clusters and each Cluster's failing traces when the developer asks. The agent then follows Tripwire's investigation skill, installed by the same setup command, to find the code responsible. It proposes the smallest fix but implements no changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted Cluster stopped growing, and whether the change caused a regression with other Clusters growing or new ones forming.
 

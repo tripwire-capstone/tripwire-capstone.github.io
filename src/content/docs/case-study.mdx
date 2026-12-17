@@ -39,29 +39,27 @@ An exasperated Alice closes the website and asks herself: How did the developers
 
 ### Silent Failures
 
-Developer and team lead Jack did set up tests for ParkBot before launch. The problem lies in handling Large Language Models (LLMs), such as the one ParkBot is built on. Sending an LLM the same prompt twice doesn't guarantee the same response. A booking request that passed Jack's test could still fail Alice.
+The developer of ParkBot did set up tests before launch. The problem lies in handling the Large Language Models (LLMs) that power AI chatbots such as ParkBot. LLMs are non-deterministic. Sending an LLM the same prompt twice doesn't guarantee the same response. A booking request that passed the developer's test could still fail Alice.
 
 ::figure{name="park-bot-test"}
 
-Jack set up monitoring for ParkBot as it served live users, but it struggled to catch the frustrating failures Alice encountered. ParkBot replied with low latency, the request succeeded, and nothing crashed. This is a silent failure: an LLM application gives a wrong answer or ignores an instruction while monitoring looks normal.
+The developer also set up monitoring to watch ParkBot's live traffic after launch, but it missed the failures Alice encountered. ParkBot replied with low latency, the request succeeded, and nothing crashed. This is a silent failure: an LLM application gives a wrong answer or ignores an instruction while monitoring metrics look normal.
 
 ::figure{name="silent-failure"}
 
-**Figure 1:** ParkBot booked Alice in the wrong park, but Jack's monitoring sees nothing wrong.
+**Figure 1:** ParkBot booked Alice in the wrong park, but the developer's monitoring sees nothing wrong.
 
-Telling a correct reply from a wrong one requires understanding what it says. Jack has to take a look at what ParkBot actually did.
+If ParkBot's actions can change with each request, passing tests don't guarantee a good reply, and monitoring looks normal even when it fails, then how might a developer understand what went wrong?
 
 ### Too Many Traces
 
-A chat-based LLM application's actions are recorded as traces, which are needed for the debugging process. Tripwire adopts [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-what-is-a-trace)'s definition: a trace is the complete record of everything that happens between a user's prompt and the final response. For Tripwire, a trace is one turn: one user message, the LLM and tool calls the application makes, and its reply.
+Debugging LLM applications such as ParkBot require a record of what happened. These records are called traces: one user message, the LLM and tool calls the LLM application makes, and its response. Developers can read traces manually to spot issues themselves, or use another LLM to do so in a technique known as LLM-as-a-judge.
 
-{/* REVIEW: candidate to cut (offline vs online evals), per team decision Dec 15. */}
+Analyzing traces to spot silent failures shows the developer what to debug in their LLM application. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day. 
 
-Teams check their LLM applications with offline evals and online evals (also called monitoring). Offline evals work like unit tests for an LLM application. A team takes a set of example inputs and defines what a good response looks like for each one. This method only covers cases the team thought to include, however. Online evals check traces from real traffic. Monitoring real production traces allows teams to catch cases they previously didn't consider.
+::figure{name="park-bot-traces"}
 
-Production apps produce more traces than a team can read. As Laminar's own team [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from."
-
-Having an LLM grade each trace helps, but it flags the same underlying failure many times over. Some observability platforms are beginning to go further, grouping similarly flagged failures into a handful of distinct problems.
+Existing AI observability platforms store traces for teams, but as one of these platforms [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." An LLM-as-a-judge helps with automating some grading, but it may flag the same underlying failure many times over, still leaving teams with an excess of flagged traces to meaningfully go through. Some observability platforms are beginning to go further, grouping similarly flagged failures into a handful of distinct problems.
 
 ::figure{name="flags-to-clusters"}
 
@@ -79,10 +77,6 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 | :us[Tripwire] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :yes[Yes] | :yes[Slack, plus the dashboard and MCP] | :yes[Yes] |
 
 **Table 1:** What each option offers, as described in this section.
-
-:::caution[Draft]
-The cells follow what this page says elsewhere. Check each one against the vendor's docs before publishing.
-:::
 
 ## Introducing Tripwire
 

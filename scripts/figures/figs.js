@@ -73,7 +73,7 @@ const FIGS = (() => {
     const lineCol = (flow) => (flow && c.flow ? c.flow[flow] : c.line);
     const T = (x, y, str, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.anchor || 'middle'}" font-size="${o.size || 15}" font-weight="${o.weight || 400}" fill="${o.fill || c.text}"${o.mono ? ` font-family='${st.mono}'` : ''}${o.opacity ? ` opacity="${o.opacity}"` : ''}${o.keepSpaces ? ' xml:space="preserve"' : ''}${o.halo ? ` stroke="${c.bg}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"` : ''}>${o.raw ? str : esc(str)}</text>`;
     const D = {
-      st, c,
+      st, c, id,
       t(x, y, str, o) { s += T(x, y, str, o); },
       span: (str, o = {}) => `<tspan${o.fill ? ` fill="${o.fill}"` : ''}${o.weight ? ` font-weight="${o.weight}"` : ''}${o.mono ? ` font-family='${st.mono}'` : ''}>${esc(str)}</tspan>`,
       rect(x, y, w, h, o = {}) {
@@ -312,15 +312,17 @@ const FIGS = (() => {
       G(P(ST[0]), () => {
         D.rect(sx, steps[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
         t(sx + 11, steps[0] + 4, 'Book me a site in Yellowstone.', { fill: c.bubbleText });
+        senderIcon(D, 'user', sx, steps[0] - 14, 194);
       });
-      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Searches for a campsite', { size: 12.5 }));
+      G(P(ST[1]), () => t(sx, steps[1] + 4, 'Searching for campsites...', { size: 12.5 }));
       G(P(ST[2]), () => {
-        D.rect(sx - 4, steps[2] - 14, 182, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
-        t(sx + 8, steps[2] + 5, 'Books a site in Yosemite', { size: 13, fill: c.bad, weight: 700 });
+        D.rect(sx - 4, steps[2] - 14, 232, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(sx + 8, steps[2] + 5, 'Booking campsite in Yosemite...', { size: 13, fill: c.bad, weight: 700 });
       });
       G(P(ST[3]), () => {
         D.rect(sx, steps[3] - 14, 246, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
         t(sx + 11, steps[3] + 4, `All set! Your ${D.span('Yosemite', { fill: c.bad, weight: 700 })} site is reserved.`, { raw: true, keepSpaces: true });
+        senderIcon(D, 'bot', sx, steps[3] - 14, 246);
       });
     }
 
@@ -412,19 +414,44 @@ const FIGS = (() => {
     return D.svg();
   }
 
+  // The LLM judge's scales. Drawn slightly larger than the other icons, as its lines are thin.
+  const SCALES = '<g transform="translate(12 12) scale(1.15) translate(-11 -12.7)"><path d="M11,5 V20 M7,20.5 H15 M4.5,7.5 H17.5 M1.6,14 L4.5,7.5 L7.4,14 M14.6,14 L17.5,7.5 L20.4,14" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M0.9,13.6 H8.1 a3.6,3.6 0 0 1 -7.2,0 z M13.9,13.6 H21.1 a3.6,3.6 0 0 1 -7.2,0 z"/></g>';
+  // ParkBot's face, in a 24 x 24 box: drawn in the ink color, with eyes and mouth in ParkBot's green.
+  const ROBOT = '<circle cx="12" cy="3" r="1.9"/><rect x="11.2" y="3" width="1.6" height="4"/><rect x="1.4" y="11" width="2.2" height="5" rx="1"/><rect x="20.4" y="11" width="2.2" height="5" rx="1"/><rect x="4" y="6.5" width="16" height="14" rx="3.5"/><g fill="#2b7a3a"><circle cx="8.8" cy="12" r="1.8"/><circle cx="15.2" cy="12" r="1.8"/><rect x="8.5" y="16" width="7" height="1.7" rx="0.8"/></g>';
   // A ParkBot chat window: the card and its green header. Shared by the two ParkBot figures.
   function parkBotWindow(D, x, y, w, h) {
     D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.5, r: 12, shadow: true });
     D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#2b7a3a"/>`);
-    D.raw(`<polygon points="${x + 14},${y + 24} ${x + 21},${y + 9} ${x + 28},${y + 24}" fill="#ffffff"/>`);
+    D.raw(`<g transform="translate(${x + 11} ${y + 7}) scale(0.8)" fill="#ffffff">${ROBOT}</g>`);
     D.t(x + 36, y + 22, 'ParkBot', { anchor: 'start', size: 13, weight: 700, fill: '#ffffff' });
+  }
+
+  // Small round icons for who or what a step is: the visitor, ParkBot, or a tool call. The wrench is
+  // Feather's "tool" icon (MIT).
+  function chatIcon(D, kind, cx, cy, radius, o = {}) {
+    const { fill, ink, art } = {
+      user: { fill: D.c.bubble, ink: D.c.bubbleText, art: '<circle cx="12" cy="8" r="4.2"/><path d="M4 20.5a8 7 0 0 1 16 0z"/>' },
+      tool: { fill: '#475569', ink: '#ffffff', art: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>' },
+      bot: { fill: '#2b7a3a', ink: '#ffffff', art: ROBOT },
+      developer: { fill: '#2563eb', ink: '#ffffff', art: '<path d="M6.5,6.5 L1,12 L6.5,17.5 M17.5,6.5 L23,12 L17.5,17.5 M14,4.5 L10,19.5" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' },
+      judge: { fill: '#7c3aed', ink: '#ffffff', art: SCALES },
+    }[kind];
+    const size = radius * 1.2, ring = o.ring ? ` stroke="${o.ring}" stroke-width="2"` : '';
+    D.raw(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${o.fill || fill}"${ring}/><g transform="translate(${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)}) scale(${(size / 24).toFixed(4)})" fill="${o.ink || ink}">${art}</g>`);
+  }
+  // The sender's icon on a chat bubble's outer top corner: right for the visitor, left for ParkBot.
+  // The ring, in the chat window's color, separates it from the bubble.
+  function senderIcon(D, kind, x, y, w) {
+    chatIcon(D, kind, kind === 'user' ? x + w - 2 : x + 2, y + 1, 9, { ring: D.c.out });
   }
 
   // A two-line message in a ParkBot chat. Lines may hold D.span() parts.
   const PARKBOT_BUBBLE_H = 44;
-  function parkBotBubble(D, x, y, w, lines, fill, color) {
-    D.rect(x, y, w, PARKBOT_BUBBLE_H, { fill, r: 10 });
+  function parkBotBubble(D, sender, x, y, w, lines) {
+    const mine = sender === 'user', color = mine ? D.c.bubbleText : D.c.text;
+    D.rect(x, y, w, PARKBOT_BUBBLE_H, { fill: mine ? D.c.bubble : D.c.bg, r: 10 });
     lines.forEach((line, i) => D.t(x + 11, y + 18 + i * 15, line, { anchor: 'start', size: 11.5, fill: color, raw: true, keepSpaces: true }));
+    senderIcon(D, sender, x, y, w);
   }
 
   // What a chat-based LLM application looks like to a visitor: a park website, muted, with its chatbot
@@ -466,13 +493,14 @@ const FIGS = (() => {
       t(x + pad + 12, y + h - 21, 'Ask ParkBot…', { size: 11, fill: c.dim });
     }
     const messages = [
-      { who: 'visitor', top: 44, width: 184, lines: ['Which Yellowstone', 'campgrounds are open in July?'] },
-      { who: 'bot', top: 96, width: 198, lines: ['Madison and Grant Village are', 'both open. Want me to book one?'] },
+      { who: 'user', top: 46, width: 194, lines: ['Which Yellowstone', 'campgrounds are open in July?'] },
+      { who: 'bot', top: 100, width: 208, lines: ['Madison and Grant Village are', 'both open. Want me to book one?'] },
     ];
     for (const { who, top, width, lines } of messages) {
-      const mine = who === 'visitor', bx = mine ? x + w - pad - width : x + pad;
+      const mine = who === 'user', bx = mine ? x + w - pad - width : x + pad;
       D.rect(bx, y + top, width, 14 + lines.length * 15, { fill: mine ? c.bubble : c.bg, r: 10 });
       lines.forEach((line, i) => t(bx + 11, y + top + 18 + i * 15, line, { fill: mine ? c.bubbleText : c.text }));
+      senderIcon(D, who, bx, y + top, width);
     }
     return D.svg();
   }
@@ -491,29 +519,29 @@ const FIGS = (() => {
     chats.forEach(({ caption, asks, askWidth, replies, replyWidth }, i) => {
       const x = 20 + i * (w + gap);
       parkBotWindow(D, x, y, w, h);
-      parkBotBubble(D, x + w - pad - askWidth, y + 48, askWidth, asks, c.bubble, c.bubbleText);
-      parkBotBubble(D, x + pad, y + 102, replyWidth, replies, c.bg, c.text);
+      parkBotBubble(D, 'user', x + w - pad - askWidth, y + 48, askWidth, asks);
+      parkBotBubble(D, 'bot', x + pad, y + 102, replyWidth, replies);
       D.t(x + w / 2, y + h + 28, caption, { size: 14, weight: st.weight });
     });
     return D.svg();
   }
 
-  // Why testing didn't catch it: the same message gets a right reply in Jack's test and a wrong one for Alice.
+  // Why testing didn't catch it: the same message gets a right reply in the developer's test and a wrong one for Alice.
   function parkBotTest(k, m) {
-    const D = surface(k, m, 640, 244, 'The same message sent to ParkBot twice: book me a site in Yellowstone. Jack, before launch: ParkBot replies, you’re booked in Yellowstone, and the test passes. Alice, after launch: ParkBot replies, your Yosemite site is reserved, which is the wrong park.');
+    const D = surface(k, m, 640, 244, 'The same message sent to ParkBot twice: book me a site in Yellowstone. The developer, before launch: ParkBot replies, you’re booked in Yellowstone, and the test passes. Alice, after launch: ParkBot replies, your Yosemite site is reserved, which is the wrong park.');
     const { c, st } = D;
     const { green, check } = bgHelpers(D);
     const y = 34, w = 220, h = 162, pad = 12, askWidth = 110, askY = y + 48;
     const chats = [
-      { x: 30, who: 'Jack, before launch', reply: (park) => ['Done! You’re booked', `in ${park('Yellowstone')}.`], replyWidth: 138, result: 'Test passed', color: green, passed: true },
+      { x: 30, who: 'The developer, before launch', reply: (park) => ['Done! You’re booked', `in ${park('Yellowstone')}.`], replyWidth: 138, result: 'Test passed', color: green, passed: true },
       { x: 390, who: 'Alice, after launch', reply: (park) => [`All set! Your ${park('Yosemite')}`, 'site is reserved.'], replyWidth: 150, result: 'Wrong park', color: c.bad, passed: false },
     ];
     for (const { x, who, reply, replyWidth, result, color, passed } of chats) {
       const middle = x + w / 2, resultY = y + h + 28;
       D.t(middle, 20, who, { size: 14, weight: st.weight });
       parkBotWindow(D, x, y, w, h);
-      parkBotBubble(D, x + w - pad - askWidth, askY, askWidth, ['Book me a site', 'in Yellowstone.'], c.bubble, c.bubbleText);
-      parkBotBubble(D, x + pad, y + 102, replyWidth, reply((name) => D.span(name, { fill: color, weight: 700 })), c.bg, c.text);
+      parkBotBubble(D, 'user', x + w - pad - askWidth, askY, askWidth, ['Book me a site', 'in Yellowstone.']);
+      parkBotBubble(D, 'bot', x + pad, y + 102, replyWidth, reply((name) => D.span(name, { fill: color, weight: 700 })));
       const iconX = middle - 48;
       D.raw(`<circle cx="${iconX}" cy="${resultY - 5}" r="10" fill="${color}" opacity=".14"/>`);
       D.raw(passed ? check(iconX - 9, resultY - 14, 18, color, 2.2)
@@ -521,9 +549,131 @@ const FIGS = (() => {
       D.t(iconX + 17, resultY, result, { anchor: 'start', size: 13, weight: 600, fill: color });
     }
     // Ties the two identical messages together.
-    const tieY = askY + PARKBOT_BUBBLE_H / 2, [jack, alice] = chats;
-    D.raw(`<line x1="${jack.x + w + 10}" y1="${tieY}" x2="${alice.x - 10}" y2="${tieY}" stroke="${c.line}" stroke-width="1.6" stroke-dasharray="5 5"/>`);
-    D.t((jack.x + w + alice.x) / 2, tieY - 10, 'same message', { size: 12.5, fill: c.dim });
+    const tieY = askY + PARKBOT_BUBBLE_H / 2, [developer, alice] = chats;
+    D.raw(`<line x1="${developer.x + w + 10}" y1="${tieY}" x2="${alice.x - 10}" y2="${tieY}" stroke="${c.line}" stroke-width="1.6" stroke-dasharray="5 5"/>`);
+    D.t((developer.x + w + alice.x) / 2, tieY - 10, 'same message', { size: 12.5, fill: c.dim });
+    return D.svg();
+  }
+
+  // The card showing the trace of Alice's booking: her message, what ParkBot did, its reply. The details inside each
+  // action show what Figure A's monitoring can't: the search was right, the booking wasn't.
+  const TRACE_CARD = { x: 157, y: 10, w: 326, h: 250 };
+  function traceCard(D) {
+    const { c } = D;
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const park = D.span('Yosemite', { weight: 700 });
+    const { x, y, w, h } = TRACE_CARD, iconX = x + 30, left = x + 56, cardW = 250;
+    D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.5, r: 12, shadow: true });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#475569"/>`);
+    t(left, y + 22, 'Trace', { size: 13, weight: 700, fill: '#ffffff' });
+
+    // One line through the steps, as in Figure A.
+    D.raw(`<line x1="${iconX}" y1="72" x2="${iconX}" y2="232" stroke="${c.outLine}" stroke-width="2"/>`);
+    chatIcon(D, 'user', iconX, 72, 13);
+    chatIcon(D, 'bot', iconX, 232, 13);
+
+    D.rect(left, 58, 194, 28, { fill: c.bubble, r: 9 });
+    t(left + 12, 76, 'Book me a site in Yellowstone.', { fill: c.bubbleText });
+
+    // Tool calls are faded: they happen inside ParkBot, and Alice never sees them.
+    const toolCall = (top, name, details) => {
+      const middle = top + 23;
+      D.raw(`<circle cx="${iconX}" cy="${middle}" r="13" fill="${c.out}"/><g opacity="0.5">`); // the line shouldn't show through
+      chatIcon(D, 'tool', iconX, middle, 13);
+      D.rect(left, top, cardW, 46, { fill: 'none', stroke: c.dim, sw: 1.2, r: 8 });
+      t(left + 12, top + 19, name, { size: 12.5, weight: 600 });
+      t(left + 12, top + 36, details, { raw: true, keepSpaces: true });
+      D.raw('</g>');
+    };
+    toolCall(102, 'Search campsites', 'Park: Yellowstone · 12 sites open');
+    toolCall(156, 'Book campsite', `Park: ${park}`);
+
+    D.rect(left, 218, 246, 28, { fill: c.bg, r: 9 });
+    t(left + 12, 236, `All set! Your ${park} site is reserved.`, { raw: true, keepSpaces: true });
+  }
+  // Someone reading traces: an icon holding a magnifying glass out to one side (1 = right, -1 = left).
+  function traceReader(D, kind, label, cx, side, cy = 142) {
+    const { c } = D;
+    const lensX = cx + side * 47, lensY = cy - 6, lens = 15;
+    // The handle starts just outside the lens, so its rounded end stays under the rim.
+    const reach = (lens + 2) * 0.71, rimX = lensX - side * reach, rimY = lensY + reach;
+    chatIcon(D, kind, cx, cy, 25);
+    D.raw(`<circle cx="${lensX}" cy="${lensY}" r="${lens}" fill="${c.bg}" stroke="${c.text}" stroke-width="3"/><line x1="${rimX}" y1="${rimY}" x2="${rimX - side * 12}" y2="${rimY + 12}" stroke="${c.text}" stroke-width="5" stroke-linecap="round"/>`);
+    D.t(cx, cy + 46, label, { size: 13, weight: 700 });
+  }
+
+  // Alice's trace and its two readers, one on each side: the developer and an LLM judge.
+  function parkBotTrace(k, m) {
+    const D = surface(k, m, 640, 280, 'The trace of Alice’s booking, in order. Alice’s message: book me a site in Yellowstone. ParkBot’s actions: it searches campsites with the park set to Yellowstone and finds 12 sites open, then books a campsite with the park set to Yosemite. ParkBot’s reply: all set, your Yosemite site is reserved. On the left, a developer, drawn as code brackets, holds a magnifying glass up to the trace. On the right, an LLM judge, drawn as a set of scales, does the same.');
+    traceCard(D);
+    traceReader(D, 'developer', 'Developer', 76, 1);
+    traceReader(D, 'judge', 'LLM judge', 564, -1);
+    return D.svg();
+  }
+
+  // Too many traces: first Alice's trace between its two readers, held long enough to read. Then the card shrinks into
+  // its place among hundreds of others, and the judge joins the developer on the left, with all of them to read.
+  // The grid fades out at its edges, so it seems to keep going.
+  const PARK_BOT_TRACES = { END: 7.45, RATE: 1 };
+  function parkBotTraces(k, m, o = {}) {
+    const D = surface(k, m, 640, 280, 'First, the trace of Alice’s booking, in order: her message, book me a site in Yellowstone; ParkBot searches campsites in Yellowstone, then books a campsite in Yosemite; its reply, your Yosemite site is reserved. A developer and an LLM judge each read it with a magnifying glass. Then the view zooms out. Alice’s trace is now one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
+    const { c } = D, A = animKit(D, o), { P, G, lerp } = A;
+    const { x, y, w, h } = TRACE_CARD;
+    const COLS = 18, ROWS = 12, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = 11, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
+    // The camera: Alice's card goes from full size to its place in the grid, and the others keep their places around it.
+    const ZOOM_AT = 3.75, zoom = P(ZOOM_AT, 2.6), scale = SMALL ** zoom, moved = (1 - scale) / (1 - SMALL);
+    const aliceX = lerp(x, LEFT + ALICE.col * PITCH_X, moved), aliceY = lerp(y, TOP + ALICE.row * PITCH_Y, moved);
+    const spread = scale / SMALL;
+
+    // A trace too small to read: a header and four rows, as in the full card. Many cards share each path, to keep the SVG small.
+    const smallCards = (cards) => {
+      const n = (v) => +v.toFixed(scale < 0.2 ? 2 : 1);
+      const at = (cx, cy, dx, dy) => `M${n(cx + dx * scale)} ${n(cy + dy * scale)}`;
+      const rowsY = [62, 115, 169, 222];
+      const path = (fn, attrs) => D.raw(`<path d="${cards.map(fn).join('')}" ${attrs}/>`);
+      const line = (color, width) => `fill="none" stroke="${color}" stroke-width="${n(width * scale)}" stroke-linecap="round"`;
+      path(({ cx, cy }) => `${at(cx, cy, 0, 0)}h${n(w * scale)}v${n(h * scale)}h${n(-w * scale)}z`, `fill="${c.out}" stroke="${c.outLine}" stroke-width="${n(Math.max(0.8, 6 * scale))}" stroke-linejoin="round"`);
+      path(({ cx, cy }) => `${at(cx, cy, 0, 0)}h${n(w * scale)}v${n(34 * scale)}h${n(-w * scale)}z`, 'fill="#475569"');
+      [[c.bubble, [0]], ['#94a3b8', [1, 2]], ['#2b7a3a', [3]]].forEach(([color, rows]) => {
+        path(({ cx, cy }) => rows.map((row) => `${at(cx, cy, 30, rowsY[row])}h0.01`).join(''), line(color, 26));
+      });
+      const bars = (rows) => ({ cx, cy, widths }) => rows.map((row) => `${at(cx, cy, 70, rowsY[row])}h${n(widths[row] * scale)}`).join('');
+      path(bars([0]), line(c.bubble, 26));
+      path(bars([1, 2, 3]), line(c.outLine, 26));
+    };
+
+    // Every other trace, with rows of varying length (fixed seed).
+    let seed = 11;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const others = [];
+    for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+      const widths = [0, 1, 2, 3].map(() => 80 + random() * 140);
+      const cx = aliceX + (col - ALICE.col) * PITCH_X * spread, cy = aliceY + (row - ALICE.row) * PITCH_Y * spread;
+      const onScreen = cx < 640 && cx + w * scale > 0 && cy < 280 && cy + h * scale > 0;
+      if (onScreen && !(row === ALICE.row && col === ALICE.col)) others.push({ cx, cy, widths });
+    }
+    // The grid keeps clear of the readers: always on the left, and on the right until the judge has left.
+    const judgeMove = P(ZOOM_AT, 1.5);
+    const fade = (id, x2, y2, stops) => `<linearGradient id="g${D.id}-${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([offset, opacity]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${opacity}"/>`).join('')}</linearGradient><mask id="g${D.id}-${id}mask" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="280"><rect width="640" height="280" fill="url(#g${D.id}-${id})"/></mask>`;
+    D.raw(fade('across', 640, 0, [[0.19, 0], [0.235, 1], [lerp(0.6, 0.8, judgeMove).toFixed(3), 1], [lerp(0.78, 1, judgeMove).toFixed(3), 0]]) + fade('down', 0, 280, [[0, 0], [0.25, 1], [0.75, 1], [1, 0]]));
+    G(P(ZOOM_AT, 0.5), () => {
+      D.raw(`<g mask="url(#g${D.id}-acrossmask)"><g mask="url(#g${D.id}-downmask)">`);
+      if (others.length) smallCards(others);
+      D.raw('</g></g>');
+    });
+
+    // Alice's trace: the full card while it's big enough to read, then a small one like the rest.
+    const detail = A.clamp((scale - 0.25) / 0.25);
+    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [194, 220, 220, 220] }]);
+    G(detail, () => {
+      D.raw(`<g transform="translate(${aliceX.toFixed(2)} ${aliceY.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-x} ${-y})">`);
+      traceCard(D);
+      D.raw('</g>');
+    });
+    // The judge leaves from the right and comes back below the developer, so it never crosses the cards.
+    traceReader(D, 'developer', 'Developer', lerp(76, 66, judgeMove), 1, lerp(142, 73, judgeMove));
+    G(1 - P(ZOOM_AT, 0.4), () => traceReader(D, 'judge', 'LLM judge', 564, -1));
+    G(P(ZOOM_AT + 1.2, 0.5), () => traceReader(D, 'judge', 'LLM judge', 66, 1, 183));
     return D.svg();
   }
 
@@ -1276,11 +1426,11 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  // ---- Players for the animated Background figures (Figures A and B) ----
+  // ---- Players for the animated Background figures (Figures A and B, and the zoom out to many traces) ----
   // Each .tw-fig[data-anim-fig] plays once when it's half in view (src/plugins/figures.mjs adds the
   // attribute and a Replay button), drawing frames for the current theme, then puts its static SVGs back.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
-  const ANIM = { figA: FIGA, figB: FIGB };
+  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES };
   function startPlayers(site) {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const fig of document.querySelectorAll('.tw-fig[data-anim-fig]')) {
@@ -1312,5 +1462,5 @@ const FIGS = (() => {
     }
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, parkBotTrace, parkBotTraces, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
 })();

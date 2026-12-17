@@ -49,7 +49,7 @@ Analyzing traces to spot silent failures shows the developer what to debug in th
 
 ::figure{name="park-bot-traces"}
 
-Existing AI observability platforms store traces for teams, but as one of these platforms [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." An LLM-as-a-judge helps by automating some of the grading, but it can still leave teams with more flagged traces than they can meaningfully go through. Many of those flags will also point to the same few underlying failures. Some observability platforms are beginning to address this by grouping similar failures into a handful of distinct problems.
+Existing AI observability platforms store traces for teams, but as one of these platforms [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." An LLM-as-a-judge helps by automating some of the grading, but it can still leave teams with more flagged traces than they can meaningfully go through. Many of those flags will also point to the same few underlying failures. Some observability platforms are beginning to address this by grouping similar failures together. Instead of tens of thousands of traces, or thousands of flagged ones, developers see a handful of distinct problems to address.
 
 ::figure{name="flags-to-clusters"}
 
@@ -59,12 +59,7 @@ Existing AI observability platforms store traces for teams, but as one of these 
 
 Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag failing traces and group similar failures together. In our research in this area, we've found that those detection features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source, while open-core platforms such as Laminar keep these features closed-source and behind an enterprise license.
 
-|                      | Open source | Self-hosted | Flags failures          | Groups failures         | Alerts                                  | Traces stay in your account |
-| -------------------- | ----------- | ----------- | ----------------------- | ----------------------- | --------------------------------------- | --------------------------- |
-| Laminar, self-hosted | Open core   | :yes[Yes]   | Enterprise license only | Enterprise license only | Enterprise license only                 | :yes[Yes]                   |
-| Laminar Cloud        | Open core   | :no[No]     | :yes[Yes]               | :yes[Yes]               | :yes[Slack, email]                      | :no[No]                     |
-| Raindrop             | :no[No]     | :no[No]     | :yes[Yes]               | :yes[Yes]               | :yes[Yes]                               | :no[No]                     |
-| :us[Tripwire]        | :yes[Yes]   | :yes[Yes]   | :yes[Yes]               | :yes[Yes]               | :yes[Slack, plus the dashboard and MCP] | :yes[Yes]                   |
+::figure{name="existing-solutions"}
 
 **Table 1:** What each option offers, as described in this section.
 
@@ -72,7 +67,7 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 
 ### Where Tripwire Fits
 
-Tripwire detects and groups silent failures produced by LLM applications, and gives teams full ownership of their trace data by automatically deploying the infrastructure to AWS. LLM observability platforms offer similar services, but this specific functionality is closed-source or requires an enterprise license. Tripwire provides this functionality as open-source code for teams that are required to keep their data private and are okay with managing their own infrastructure past deployment.
+Tripwire detects and groups silent failures produced by LLM applications, and gives teams full ownership of their trace data by automatically deploying the infrastructure to AWS. The platforms we looked at offer similar services, but this specific functionality is closed-source or requires an enterprise license. Tripwire provides this functionality as open-source, self-hosted software for teams that are want to keep their data private and are okay with managing their own infrastructure past deployment.
 
 ### From Signals to Clusters
 

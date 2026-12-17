@@ -1859,7 +1859,7 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  // ======================= How Do We Know It Works? (Figures B, C1, C2, D) =======================
+  // ======================= How We Tested It (Figures B, C1, C2, D) =======================
   // Same parts as the Background figures: ParkBot's chat window, the panels and captions, red for
   // failures, Tripwire in blue. B, C1 and C2 play once (o.t = seconds in); no o.t = the finished figure.
 
@@ -2142,8 +2142,48 @@ const FIGS = (() => {
     return D.svg();
   }
 
+  // The Existing Solutions table, drawn like figRealism. Column widths and row heights are the ones the
+  // Markdown table had on the page.
+  function existingSolutions(k, m) {
+    const heads = [['Open', 'source'], ['Self-hosted'], ['Flags', 'failures'], ['Groups', 'failures'], ['Alerts'], ['Traces stored', 'in your', 'account']];
+    const YES = { yes: true }, NO = { no: true }, OPEN_CORE = ['Open core'], LICENSE = ['Enterprise', 'license only'];
+    const rows = [
+      { name: ['Laminar,', 'self-hosted'], cells: [OPEN_CORE, YES, LICENSE, LICENSE, LICENSE, YES] },
+      { name: ['Laminar', 'Cloud'], cells: [OPEN_CORE, NO, YES, YES, YES, NO] },
+      { name: ['Raindrop'], cells: [NO, ['Beta'], YES, YES, YES, ['Self-hosted', 'beta only']] },
+    ];
+    const said = (cell) => (cell.yes ? 'yes' : cell.no ? 'no' : cell.join(' '));
+    const desc = 'A table comparing existing solutions. ' + rows.map((row) => `${row.name.join(' ')}: ${row.cells.map((cell, i) => `${heads[i].join(' ')}: ${said(cell)}`).join('; ')}.`).join(' ');
+    const X0 = 12, Y0 = 10, COLS = [107, 98, 96, 134, 134, 134, 129], HEAD_H = 101, ROW_H = 73;
+    const W = COLS.reduce((sum, w) => sum + w, 0), H = HEAD_H + ROW_H * rows.length;
+    const D = surface(k, m, W + 2 * X0, H + 30, desc);
+    const { c, st } = D;
+    const { panel, check } = bgHelpers(D);
+    const SIZE = 15, LH = 19;
+    const mid = (i) => X0 + COLS.slice(0, i + 1).reduce((sum, w) => sum + w, 0) + COLS[i + 1] / 2;
+    const lines = (x, cy, list, o = {}) => list.forEach((ln, j) => D.t(x, cy + 5 + (j - (list.length - 1) / 2) * LH, ln, { size: SIZE, ...o }));
+    panel(X0, Y0, W, H);
+    heads.forEach((head, i) => lines(mid(i), Y0 + HEAD_H / 2, head, { weight: st.weight }));
+    rows.forEach((row, r) => {
+      const y = Y0 + HEAD_H + r * ROW_H, cy = y + ROW_H / 2;
+      D.raw(`<line x1="${X0 + 14}" y1="${y}" x2="${X0 + W - 14}" y2="${y}" stroke="${c.outLine}" stroke-width="1"/>`);
+      lines(X0 + 16, cy, row.name, { anchor: 'start', weight: st.weight });
+      row.cells.forEach((cell, i) => {
+        const x = mid(i);
+        if (cell.yes) {
+          D.raw(check(x - 27, cy - 11, 21, c.tw, 2.2));
+          lines(x - 3, cy, ['Yes'], { anchor: 'start', weight: 600 });
+        } else if (cell.no) {
+          crossIcon(D, x - 16, cy, c.dim, 4.5);
+          lines(x - 3, cy, ['No'], { anchor: 'start', fill: c.dim });
+        } else lines(x, cy, cell);
+      });
+    });
+    return D.svg();
+  }
+
   // ---- Players for the one-shot animated figures (Figures A and B, the zoom out to many traces, the four
-  // Signals-to-Clusters steps, and the How Do We Know It Works? figures) ----
+  // Signals-to-Clusters steps, and the How We Tested It figures) ----
   // Each .tw-fig[data-anim-fig] waits on its first frame and plays from the beginning the first time it's
   // half in view, drawing frames for the current theme, then puts its static SVGs back. It plays only once,
   // except a figure with LOOP, which plays again every LOOP seconds while it stays on screen.
@@ -2726,7 +2766,7 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, existingSolutions, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
 })();
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";

@@ -40,6 +40,8 @@ const FIGURES = {
   'poller-checks': 'pollerChecks',
   'runner-proof': 'runnerProof', 'runner-context': 'runnerContext',
   'notifier-repeats': 'notifierRepeats',
+  'park-bot-trace': 'parkBotTrace',
+  'park-bot-traces': 'parkBotTraces',
 };
 
 const out = new URL('src/figures/', root);

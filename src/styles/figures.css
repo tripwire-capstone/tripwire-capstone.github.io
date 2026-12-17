@@ -91,3 +91,7 @@
 .sl-markdown-content .tw-caption + * { margin-top: 2.5rem; }
 .sl-markdown-content * + .tw-fig { margin-top: 2.5rem; }
 .sl-markdown-content * + table:has(+ .tw-caption) { margin-top: 2rem; }
+
+/* The opening frame of an animated figure, only for readers who won't see it play. */
+.tw-fig--still { display: none; }
+@media (prefers-reduced-motion: reduce), (scripting: none), print { .tw-fig--still { display: block; } }

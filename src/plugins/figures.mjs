@@ -27,19 +27,23 @@ const zoomable = (svg) => {
 };
 
 // Figures set on a card of their own, so they stand out from the page (.tw-fig--card in figures.css).
-const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'silent-failure', 'prompt-runs', 'flags-to-clusters'];
+const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'park-bot-trace', 'park-bot-traces', 'silent-failure', 'prompt-runs', 'flags-to-clusters'];
 // Figures that play an animation once they scroll into view (FIGS.startPlayers in scripts/figures/figs.js):
 // figure name -> drawing function. Their static SVGs stay in the page for no-JS, print and reduced motion.
-const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB' };
+const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bot-traces': 'parkBotTraces' };
+// Animated figures whose opening frame matters too: figure name -> the still figure shown above it for readers who
+// won't see the animation (.tw-fig--still in figures.css).
+const STILLS = { 'park-bot-traces': 'park-bot-trace' };
 const REPLAY = '<div class="loop-controls"><button type="button" data-replay>Replay</button></div>';
 const LOOP_SCRIPT = '<script src="/figures/loop.js" defer></script>';
 
-function figure(name) {
+function figureHtml(name, modifier = '') {
   const read = (mode) => readFileSync(new URL(`${name}.${mode}.svg`, FIG_DIR), 'utf8');
   const played = PLAYED[name];
   const extra = played ? REPLAY + LOOP_SCRIPT : '';
-  return html(`<div class="tw-fig${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}"${played ? ` data-anim-fig="${played}"` : ''}><div class="tw-fig__light">${zoomable(read('light'))}</div><div class="tw-fig__dark">${zoomable(read('dark'))}</div>${extra}</div>`);
+  return `<div class="tw-fig${modifier}${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}"${played ? ` data-anim-fig="${played}"` : ''}><div class="tw-fig__light">${zoomable(read('light'))}</div><div class="tw-fig__dark">${zoomable(read('dark'))}</div>${extra}</div>`;
 }
+const figure = (name) => html((STILLS[name] ? figureHtml(STILLS[name], ' tw-fig--still') : '') + figureHtml(name));
 
 const textOf = (node) => (node.children || []).map((c) => (c.type === 'text' ? c.value : textOf(c))).join('');
 const MARKS = {

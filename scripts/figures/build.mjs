@@ -49,6 +49,7 @@ const FIGURES = {
   'bots-visit': 'figBots', 'plant-bug': 'figPlant', 'grade-tripwire': 'figCompare', 'realism': 'figRealism',
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
   'cli-commands': 'cliCommands',
+  'existing-solutions': 'existingSolutions',
 };
 
 const out = new URL('src/figures/', root);

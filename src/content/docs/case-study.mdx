@@ -470,67 +470,30 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ### How Do We Know It Works?
 
-We didn't have access to a live chat-based LLM application in production with real visitors, and we couldn't reasonably generate the volume of traffic needed by interacting with an LLM application manually. Even with a live LLM application, we wouldn't know when Tripwire's flags and Clusters were right without checking every conversation by hand. Therefore, to test and iterate on Tripwire, we built a synthetic traffic benchmark, which includes simulated visitors, a chat-based national-park booking LLM application, and planted bugs with an associated answer key. The answer key indicates the turn in which a bug occurred. We used the benchmark to test Tripwire's ability to flag traces and cluster related failures; it was not used to test the LLM application. The benchmark let us generate repeatable, realistic-looking traffic, which we used to iterate on Signal and Cluster quality. We later ran the same benchmark against Laminar's Signals: results below; details in a deep dive _(not written yet)_.
+Remember Alice's bad experience with ParkBot? ParkBot is a real chatbot we built to test Tripwire; Alice, however, is not real.
 
-::figure{name="benchmark"}
+**Why build our own?**
 
-**Figure 22:** The benchmark: the same planted-bug traffic goes to Tripwire and to Laminar Cloud, and both are scored against one answer key.
+- We didn't have an LLM application in production
+- Even with real users, we wouldn't know when Tripwire's events and Clusters were right without reading every conversation
 
-The benchmark's answer key told us which turn each bug was planted in, enabling us to check whether Tripwire's Clusters matched the planted bugs. Matching can go wrong in two ways: (1) a Cluster mixes bugs, (2) a bug gets scattered. Purity guards against mixing: each grouped turn asks, "What share of the turns within my Cluster, myself included, have my bug?" Completeness<sup><a href="#note-purity-completeness" id="ref-purity-completeness">1</a></sup> checks for scattering: each turn with a planted bug asks, "What share of the total turns with my bug are in my Cluster?" Both are important because each metric on its own can be gamed for a favorable score. With one catch-all Cluster, completeness is always perfect. With a few small Clusters that contain obvious cases, purity scores high as well because everything else is left ungrouped.
+Because we couldn't generate enough traffic by hand, we had bots play ParkBot's visitors.
 
-::figure{name="purity-completeness"}
+::figure{name="bots-visit"}
 
-**Figure 23:** Purity and completeness: the two ways Clusters can fail to match the planted bugs.
+Now that we had simulated visitors, we needed to plant bugs in ParkBot for Tripwire to find. Because we planted them ourselves, we had an answer key, hidden from Tripwire, of the exact requests each bug affected.
 
-Across 8 runs of 100 conversations each, both systems flagged planted bugs at similar rates, though Laminar caught more of the party-size bug (Table 2). The difference is in grouping: Tripwire grouped most of the turns it flagged, and Laminar didn't (Figures 24 and 25).
+::figure{name="plant-bug"}
 
-:::keynumbers
+With an answer key and batches of simulated traffic, we graded Tripwire and iterated on Signal and Cluster quality.
 
-- **About equal** share of planted-bug turns flagged by each system
-- **71% vs 42%** of planted-bug turns flagged and grouped as Issues, Tripwire vs Laminar
-- **3 in 4** of a bug's turns kept together in one Cluster by Tripwire, vs 1 in 3 by Laminar (completeness 0.74<sup><a href="#note-per-finding" id="ref-per-finding">2</a></sup> vs 0.32)
-- **9 in 10** turns in a Cluster share the same bug, for both systems (purity about 0.9)
-  :::
+::figure{name="grade-tripwire"}
 
-| Planted bug    | What goes wrong                                                       | Flagged by Tripwire | Flagged by Laminar |
-| -------------- | --------------------------------------------------------------------- | ------------------: | -----------------: |
-| Wrong date     | Friday and Saturday bookings are saved one night later than requested |                100% |               100% |
-| Lookup timeout | Park details for one park time out                                    |                 99% |                99% |
-| Wrong park     | A request about Glacier (Montana) returns Glacier Bay (Alaska)        |                 78% |                80% |
-| Party size     | Bookings for more than 6 people fail, though the real limit is 8      |                 39% |                51% |
+**Isn't this contrived?**
 
-**Table 2:** For each planted bug, the share of its turns that each system flagged as Issues, averaged over 8 park-traffic runs.
+Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent.
 
-::figure{name="scores-chart"}
-
-**Figure 24:** Purity and completeness, averaged over 8 park-traffic runs.
-
-::figure{name="bug-turns"}
-
-**Figure 25:** Where the bug turns go, for the Issues Signal.
-
-We also ran both systems on traffic generated with τ-bench, a published benchmark for LLM agents, which neither system was tuned on. Tripwire again grouped more turns into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
-
-:::limitation[Where these results fall short]
-
-- One simulated LLM application with four planted bugs, not real user traffic.
-- A failure rate far higher than in production.
-- A home advantage: Tripwire was tuned on earlier runs from the same traffic generator. The scored runs weren't used for tuning.
-- Extra flags: Tripwire flagged more turns with no planted bug as Issues (37% vs 29%), which the scores don't count.
-  :::
-
-**Notes**
-
-1. <span id="note-purity-completeness"></span>Purity and completeness are BCubed
-   precision and recall (extended BCubed, Amigó et al. 2009).
-   <a href="#ref-purity-completeness" aria-label="Back to text">
-     ↩
-   </a>
-2. <span id="note-per-finding"></span>Counting each Tripwire finding separately,
-   instead of each flagged turn, gives 0.56, still well ahead of Laminar's 0.32.
-   <a href="#ref-per-finding" aria-label="Back to text">
-     ↩
-   </a>
+::figure{name="realism"}
 
 ### Onboarding: From First Project to First Trace
 

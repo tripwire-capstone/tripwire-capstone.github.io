@@ -1430,11 +1430,294 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
+  // ======================= How Do We Know It Works? (Figures B, C1, C2, D) =======================
+  // Same parts as the Background figures: ParkBot's chat window, the panels and captions, red for
+  // failures, Tripwire in blue. B, C1 and C2 play once (o.t = seconds in); no o.t = the finished figure.
+
+  // An empty seat: the visitor icon (chatIcon 'user'), as a dashed outline: nobody is there.
+  function emptyUserIcon(D, cx, cy, r) {
+    const { c } = D, size = r * 1.2, k = (size / 24).toFixed(4);
+    D.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.out}" stroke="${c.dim}" stroke-width="1.4" stroke-dasharray="3 2.5"/>`
+      + `<g transform="translate(${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)}) scale(${k})" fill="none" stroke="${c.dim}" stroke-width="1.4" stroke-dasharray="2.6 1.8" stroke-linejoin="round">`
+      + `<circle cx="12" cy="8" r="4.2" vector-effect="non-scaling-stroke"/><path d="M4 20.5a8 7 0 0 1 16 0z" vector-effect="non-scaling-stroke"/></g>`);
+  }
+  // A simulated visitor's icon: ParkBot's robot face in the visitor's colors (color shows the role).
+  function visitorBotIcon(D, cx, cy, r) {
+    const { c } = D, size = r * 1.2;
+    D.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.bubble}"/><g transform="translate(${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)}) scale(${(size / 24).toFixed(4)})" fill="${c.bubbleText}">${ROBOT.replace('fill="#2b7a3a"', `fill="${c.bubble}"`)}</g>`);
+  }
+  // The answer key's heading, the same in C1 and C2: a key icon, the title, and "Hidden from Tripwire".
+  function answerKeyHead(D, x, y, w) {
+    const { c } = D, kx = x + 17, ky = y + 23;
+    D.raw(`<g fill="none" stroke="${c.text}" stroke-width="1.8" stroke-linecap="round"><circle cx="${kx - 4}" cy="${ky}" r="4.5"/>`
+      + `<path d="M${kx + 0.5},${ky} H${kx + 9} M${kx + 6.5},${ky} v3.5 M${kx + 9},${ky} v3"/></g>`);
+    D.t(x + 32, y + 28, 'Answer key', { anchor: 'start', size: 12.5, weight: 700 });
+    const ex = x + 17, ey = y + 47; // an eye, crossed out
+    D.raw(`<g fill="none" stroke="${c.dim}" stroke-width="1.3" stroke-linecap="round"><path d="M${ex - 7},${ey} q7,-6.5 14,0 q-7,6.5 -14,0 Z"/>`
+      + `<circle cx="${ex}" cy="${ey}" r="2"/><path d="M${ex - 7},${ey + 6} L${ex + 7},${ey - 6}"/></g>`);
+    D.t(x + 32, y + 51, 'Hidden from Tripwire', { anchor: 'start', size: 11, fill: c.dim, weight: 600 });
+    D.raw(`<line x1="${x + 14}" y1="${y + 64}" x2="${x + w - 14}" y2="${y + 64}" stroke="${c.outLine}" stroke-width="1"/>`);
+  }
+  // Just the card and green header of a ParkBot window: the windows stacked behind another one.
+  function parkBotBack(D, x, y, w, h) {
+    D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.2, r: 12 });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#2b7a3a"/>`);
+    D.raw(`<g transform="translate(${x + 11} ${y + 7}) scale(0.8)" fill="#ffffff">${ROBOT}</g>`);
+  }
+
+  // B. ParkBot has no real visitors, so bots visit it: one bot's chat, then a stack of them.
+  const FIGBOTS = { END: 4.4, RATE: 0.6 };
+  function figBots(k, m, o = {}) {
+    const D = surface(k, m, 640, 300, 'Two panels. No Alice: an empty ParkBot chat window; an empty, dashed message bubble with a dashed visitor icon marks where a visitor would be; ParkBot had no real visitors. Simulated visitors: a ParkBot chat between two robots: the visitor’s messages carry a dark robot icon and ParkBot’s a green one. The robot asks about campsites in Glacier this Friday; ParkBot says there are open sites and offers to book one; the robot says yes, for two. Behind it, a stack of more ParkBot chats.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const Y = 10, PH = 236, X = [20, 260], PW = [220, 360], T = [0, 1.0];
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o2 });
+
+    // 1. ParkBot, empty: where a visitor's first message would be, an empty bubble and an empty seat.
+    // Icons in this figure sit beside the bubbles, chat-avatar style, and larger than the Background's corner
+    // icons (r 9): who's talking is this figure's point. Panel 1's empty seat is in the same spot as panel 2's bot.
+    const RB = 17, pad = 14, gapI = 7;
+    G(P(T[0], 0.3), () => {
+      parkBotWindow(D, X[0], Y, PW[0], PH);
+      const icx = X[0] + PW[0] - pad - RB, by = Y + 52, bw = 128, bx = icx - RB - gapI - bw;
+      D.raw(`<rect x="${bx}" y="${by}" width="${bw}" height="44" rx="10" fill="none" stroke="${c.dim}" stroke-width="1.3" stroke-dasharray="4 4"/>`);
+      emptyUserIcon(D, icx, by + 22, RB);
+      D.t(X[0] + PW[0] / 2, Y + 150, 'No messages yet', { size: 12, fill: c.dim });
+      D.rect(X[0] + 12, Y + PH - 38, PW[0] - 24, 26, { fill: 'none', stroke: c.outLine, sw: 1.2, r: 13 });
+      t(X[0] + 24, Y + PH - 21, 'Ask ParkBot…', { size: 11, fill: c.dim });
+    });
+    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PW[0] / 2, Y + PH + 26, 'No Alice', 'ParkBot had no real visitors'));
+
+    // 2. A bot's chat, in front of a stack of others ("and many more").
+    const off = 10, back = 3, fx = X[1], fy = Y + off * back, fw = PW[1] - off * back, fh = PH - off * back;
+    for (let i = back; i >= 1; i--) G(P(3.1 + (back - i) * 0.25, 0.3), () => parkBotBack(D, fx + i * off, fy - i * off, fw, fh));
+    G(P(T[1], 0.3), () => parkBotWindow(D, fx, fy, fw, fh));
+    const msgs = [
+      { bot: true, top: 48, width: 180, lines: ['Any campsites in Glacier', 'this Friday?'] },
+      { bot: false, top: 104, width: 180, lines: ['Yes, there are open sites.', 'Want me to book one?'] },
+      { bot: true, top: 160, width: 150, lines: ['Yes please, for two.'] },
+    ];
+    msgs.forEach(({ bot, top, width, lines }, i) => G(P(T[1] + 0.4 + i * 0.55, 0.3), () => {
+      const bh = 14 + lines.length * 15, by = fy + top;
+      const icx = bot ? fx + fw - pad - RB : fx + pad + RB;
+      const bx = bot ? icx - RB - gapI - width : icx + RB + gapI;
+      D.rect(bx, by, width, bh, { fill: bot ? c.bubble : c.bg, r: 10 });
+      lines.forEach((ln, j) => t(bx + 11, by + 18 + j * 15, ln, { fill: bot ? c.bubbleText : c.text }));
+      // The same robot face for both: green for ParkBot, the visitor's dark colors for the visitor bot.
+      const icy = by + Math.min(bh / 2, 22);
+      if (bot) visitorBotIcon(D, icx, icy, RB);
+      else chatIcon(D, 'bot', icx, icy, RB);
+    }));
+    G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PW[1] / 2, Y + PH + 26, 'Simulated visitors', 'Bots talking to ParkBot, generating many traces'));
+    return D.svg();
+  }
+
+  // C1. We plant a bug in ParkBot: a switch only the team sees. Only the requests it touches break, and we
+  // write down which ones.
+  const FIGPLANT = { END: 5.0, RATE: 0.6 };
+  function figPlant(k, m, o = {}) {
+    const D = surface(k, m, 640, 346, 'Three panels. We plant a bug in ParkBot: four bug switches; the third, labeled wrong-park bug, is turned on, and the other three stay off; a visitor asks ParkBot to book a site in Glacier, and ParkBot replies that they are booked in Glacier Bay, the wrong park. Some requests go wrong: a grid of sixteen small chats, four of them marked red and numbered 3, 8, 10 and 15; only the ones asking for Glacier. We record each break: an answer key, hidden from Tripwire, listing requests 3, 8, 10 and 15, each with wrong park.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const Y = 10, PH = 278, X = [20, 255, 466], PW = [220, 196, 154];
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o2 });
+    const TS = 2.1, STEP = 0.14; // when the grid starts, and the gap between requests
+
+    // 1. The switch, then one Glacier request that goes wrong.
+    {
+      const x = X[0], w = PW[0];
+      G(P(0, 0.3), () => H.panel(x, Y, w, PH));
+      const on = P(0.5, 0.35), sy = Y + 26;
+      // Four bug switches; the wrong-park bug is the third, the only one turned on. The others are
+      // unlabeled (no detail) and stay off: one of several bugs we can plant.
+      const tx = x + w - 76, rowY2 = (i) => sy + i * 22;
+      G(P(0.1, 0.3), () => [86, 70, null, 96].forEach((bw, i) => {
+        const ry = rowY2(i);
+        if (bw == null) return;
+        D.rect(x + 16, ry - 4, bw, 8, { fill: c.outLine, r: 4 });
+        D.rect(tx, ry - 9, 36, 18, { fill: c.outLine, r: 9 });
+        D.raw(`<circle cx="${tx + 9}" cy="${ry}" r="6" fill="#ffffff"/>`);
+      }));
+      G(P(0.1, 0.3), () => {
+        const ry = rowY2(2), track = on > 0.5 ? c.bad : c.outLine;
+        t(x + 16, ry + 4.5, 'Wrong-park bug', { size: 12.5, weight: 700 });
+        D.rect(tx, ry - 9, 36, 18, { fill: track, r: 9 });
+        D.raw(`<circle cx="${(tx + 9 + 18 * on).toFixed(1)}" cy="${ry}" r="6" fill="#ffffff"/>`);
+        D.t(tx + 42, ry + 4, on > 0.5 ? 'on' : 'off', { anchor: 'start', size: 11, weight: 600, fill: on > 0.5 ? c.bad : c.dim });
+      });
+      G(P(0.1, 0.3), () => t(x + 16, sy + 92, 'Only our team sees these switches', { size: 11, fill: c.dim }));
+      const wx = x + 12, wy = Y + 128, ww = w - 24, wh = 140, pad = 10;
+      G(P(0.9, 0.3), () => parkBotWindow(D, wx, wy, ww, wh));
+      G(P(1.2, 0.3), () => parkBotBubble(D, 'user', wx + ww - pad - 112, wy + 42, 112, ['Book me a site', 'in Glacier.']));
+      G(P(1.65, 0.3), () => parkBotBubble(D, 'bot', wx + pad, wy + 90, 140, ['Done! You’re booked', `in ${D.span('Glacier Bay', { fill: c.bad, weight: 700 })}.`]));
+      G(P(0.2, 0.4), () => H.caption(x + w / 2, Y + PH + 26, 'We plant a bug in ParkBot', 'Glacier requests go to Glacier Bay'));
+    }
+
+    // 2. Many requests: most fine, the Glacier ones broken (red, numbered).
+    const BROKEN = [2, 7, 9, 14];
+    {
+      const x = X[1], w = PW[1], cols = 4, rows = 4, tw = 37, th = 48, gap = 8;
+      const gx = x + (w - (cols * tw + (cols - 1) * gap)) / 2, gy = Y + (PH - 234) / 2;
+      G(P(TS - 0.3, 0.3), () => H.panel(x, Y, w, PH));
+      for (let i = 0; i < cols * rows; i++) {
+        const bx = gx + (i % cols) * (tw + gap), by = gy + Math.floor(i / cols) * (th + gap + 6), bad = BROKEN.includes(i);
+        G(P(TS + i * STEP, 0.25), () => {
+          D.rect(bx, by, tw, th, { fill: c.out, stroke: bad ? c.bad : c.outLine, sw: bad ? 1.6 : 1, r: 6 });
+          D.raw(`<path d="M${bx},${by + 10} V${by + 6} a6,6 0 0 1 6,-6 H${bx + tw - 6} a6,6 0 0 1 6,6 V${by + 10} Z" fill="#2b7a3a"/>`);
+          D.raw(`<g transform="translate(${bx + 4} ${by + 1.3}) scale(0.31)" fill="#ffffff">${ROBOT}</g>`);
+          D.rect(bx + tw - 25, by + 15, 20, 7, { fill: c.bubble, r: 3.5 });
+          D.rect(bx + 5, by + 28, 24, 7, { fill: bad ? c.bad : c.outLine, r: 3.5 });
+          if (bad) {
+            D.raw(`<circle cx="${bx + tw}" cy="${by}" r="8.5" fill="${c.bad}"/>`);
+            D.t(bx + tw, by + 4, String(i + 1), { size: 10, weight: 700, fill: '#ffffff' });
+          }
+        });
+      }
+      G(P(TS - 0.1, 0.4), () => H.caption(x + w / 2, Y + PH + 26, 'Some requests go wrong', 'Only the ones asking for Glacier'));
+    }
+
+    // 3. The answer key: each broken request, written down as it happens.
+    {
+      const x = X[2], w = PW[2];
+      G(P(TS - 0.3, 0.3), () => {
+        H.panel(x, Y, w, PH);
+        answerKeyHead(D, x, Y, w);
+      });
+      BROKEN.forEach((i, j) => G(P(TS + i * STEP + 0.15, 0.3), () => {
+        const ry = Y + 92 + j * 40;
+        D.raw(`<circle cx="${x + 18}" cy="${ry - 4}" r="3.5" fill="${c.bad}"/>`);
+        t(x + 28, ry, `Request ${i + 1}`, { size: 12, weight: 600 });
+        t(x + 28, ry + 15, 'wrong park', { size: 11, fill: c.dim });
+      }));
+      G(P(TS - 0.1, 0.4), () => H.caption(x + w / 2, Y + PH + 26, 'We record each break', 'Which request, which bug'));
+    }
+    return D.svg();
+  }
+
+  // C2. C1's answer key next to the Cluster Tripwire made for the same bug. Lines link each recorded break
+  // to its event in the Cluster: one break has no event (missed), one event has no break (not in the key).
+  // The Cluster's name is real (test run park-s10); which requests are missed or extra is illustrative.
+  const FIGCOMPARE = { END: 5.6, RATE: 0.6 };
+  function figCompare(k, m, o = {}) {
+    const D = surface(k, m, 640, 300, 'Two panels. Answer key, hidden from Tripwire: the four requests where we planted the wrong-park bug, requests 3, 8, 10 and 15. We grade what Tripwire found: a Tripwire Cluster named Glacier National Park Lookups Returning Glacier Bay, holding events for requests 3, 8, 15 and 12. Requests 3, 8 and 15 get check marks and lines to their events. Request 10 has no event: missed. Request 12 has an event but is not in the key.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const Y = 10, PH = 236, X = [20, 296], PW = [206, 324];
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o2 });
+    const ROWS = [3, 8, 10, 15], rowY = (j) => Y + 92 + j * 40; // as in C1's answer key
+    // Tripwire's events, by request; 10 is missing and 12 is extra.
+    const cx = X[1] + PW[1] / 2, cy = Y + 152, R = 70;
+    const EV = { 3: [cx - 38, cy - 34], 8: [cx + 2, cy - 10], 15: [cx - 26, cy + 30], 12: [cx + 36, cy + 22] };
+    const T = { right: 1.0, ev: 1.5, link: 2.7 };
+
+    // 1. The answer key, carried over from C1.
+    G(P(0, 0.3), () => {
+      H.panel(X[0], Y, PW[0], PH);
+      answerKeyHead(D, X[0], Y, PW[0]);
+      ROWS.forEach((r, j) => {
+        const ry = rowY(j);
+        D.raw(`<circle cx="${X[0] + 18}" cy="${ry - 4}" r="3.5" fill="${c.bad}"/>`);
+        t(X[0] + 28, ry, `Request ${r}`, { size: 12, weight: 600 });
+        t(X[0] + 28, ry + 15, 'wrong park', { size: 11, fill: c.dim });
+      });
+    });
+    G(P(0.2, 0.4), () => H.caption(X[0] + PW[0] / 2, Y + PH + 26, 'Answer key', 'What we know went wrong'));
+
+    // 2. Tripwire's Cluster: a named blue ring of events, numbered by request.
+    G(P(T.right, 0.35), () => {
+      H.panel(X[1], Y, PW[1], PH);
+      D.raw(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c.tw}" fill-opacity=".07" stroke="${c.tw}" stroke-width="1.8"/>`);
+      D.rect(cx - 30, Y + 14, 60, 18, { fill: 'none', stroke: c.tw, sw: 1.2, r: 9 });
+      D.t(cx, Y + 27, 'Cluster', { size: 10.5, weight: 700, fill: c.tw });
+      D.t(cx, Y + 52, 'Glacier National Park Lookups', { size: 12.5, weight: 700 });
+      D.t(cx, Y + 68, 'Returning Glacier Bay', { size: 12.5, weight: 700 });
+    });
+    Object.entries(EV).forEach(([r, [ex, ey]], i) => G(P(T.ev + i * 0.25, 0.3), () => {
+      D.raw(`<circle cx="${ex}" cy="${ey}" r="11" fill="${c.tw}"/>`);
+      D.t(ex, ey + 4, r, { size: 11, weight: 700, fill: '#ffffff' });
+    }));
+    G(P(T.right + 0.2, 0.4), () => H.caption(X[1] + PW[1] / 2, Y + PH + 26, 'We grade what Tripwire found', 'One missed, one not in the key'));
+
+    // 3. The check: link each break to its event; flag the miss and the extra.
+    const lx = X[0] + PW[0] - 12;
+    ROWS.forEach((r, j) => {
+      const t0 = T.link + j * 0.45, ry = rowY(j) - 4;
+      if (EV[r]) {
+        const [ex, ey] = EV[r], f = P(t0, 0.4);
+        if (f <= 0) return;
+        const a = Math.atan2(ey - ry, ex - lx - 6), endX = ex - 13 * Math.cos(a), endY = ey - 13 * Math.sin(a);
+        D.raw(`<path d="M${lx - 4.5},${ry} l3.5,3.5 l6,-7" fill="none" stroke="${c.tw}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="${lx + 6}" y1="${ry}" x2="${A.lerp(lx, endX, f).toFixed(1)}" y2="${A.lerp(ry, endY, f).toFixed(1)}" stroke="${c.tw}" stroke-width="1.6"/>`);
+      } else G(P(t0, 0.3), () => {
+        D.raw(`<path d="M${lx - 4},${ry - 4} l8,8 m0,-8 l-8,8" stroke="${c.bad}" stroke-width="2" stroke-linecap="round"/>`);
+        D.t(lx + 12, ry + 4, 'missed', { anchor: 'start', size: 11.5, weight: 700, fill: c.bad });
+      });
+    });
+    G(P(T.link + 4 * 0.45 + 0.1, 0.35), () => {
+      const [ex, ey] = EV[12];
+      D.raw(`<circle cx="${ex}" cy="${ey}" r="16" fill="none" stroke="${c.dim}" stroke-width="1.3" stroke-dasharray="3 3"/>`);
+      D.t(ex + 22, ey + 4, 'not in the key', { anchor: 'start', size: 11, weight: 600, fill: c.dim });
+    });
+    return D.svg();
+  }
+
+  // D. Realism vs. what we know is wrong, as a small table with an icon per kind of traffic. Static.
+  function figRealism(k, m) {
+    const cols = [
+      { key: 'park', name: 'ParkBot traffic', dots: 1, real: ['Bots, and bugs', 'we planted'], known: ['Every broken request,', 'and which bug'] },
+      { key: 'tau', name: 'τ-bench', dots: 2, real: ['Scripted', 'customer tasks'], known: ['Whether each', 'conversation passed'] },
+      { key: 'users', name: 'Real users', dots: 3, real: ['The real thing'], known: ['Nothing,', 'in advance'] },
+    ];
+    const desc = `A table comparing ${cols.map((c2) => c2.name).join(', ')}. ` + cols.map((c2) => `${c2.name}: ${c2.dots} of 3 for realism (${c2.real.join(' ')}); what we know is wrong: ${c2.known.join(' ')}.`).join(' ');
+    const D = surface(k, m, 640, 262, desc);
+    const { c, st } = D;
+    const H = bgHelpers(D);
+    const X0 = 20, W = 600, LW = 140, cw = (W - LW) / cols.length;
+    const colX = (i) => X0 + LW + i * cw, mid = (i) => colX(i) + cw / 2;
+    const rows = { head: 92, line1: 106, real: 132, line2: 182, known: 210 };
+    H.panel(X0, 10, W, 240);
+    const icon = {
+      park: (cx) => { // a small ParkBot window: green header with ParkBot's robot face, two bubbles
+        const x = cx - 30, y = 26, w = 60, h = 44;
+        D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.2, r: 7 });
+        D.raw(`<path d="M${x},${y + 13} V${y + 7} a7,7 0 0 1 7,-7 H${x + w - 7} a7,7 0 0 1 7,7 V${y + 13} Z" fill="#2b7a3a"/>`);
+        D.raw(`<g transform="translate(${x + 4} ${y + 1.6}) scale(0.4)" fill="#ffffff">${ROBOT}</g>`);
+        D.rect(x + w - 30, y + 19, 24, 8, { fill: c.bubble, r: 4 });
+        D.rect(x + 6, y + 31, 30, 8, { fill: c.outLine, r: 4 });
+      },
+      tau: (cx) => { // τ-bench has no logo; its site shows the name as text, so: a large τ
+        D.raw(`<text x="${cx}" y="66" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="50" fill="${c.text}">τ</text>`);
+      },
+      users: (cx) => { // a small crowd
+        const person = (px, py, s2, op) => D.raw(`<g opacity="${op}"><circle cx="${px}" cy="${py}" r="${6.5 * s2}" fill="${c.dim}"/><path d="M${px - 12 * s2},${py + 22 * s2} a${12 * s2},${11 * s2} 0 0 1 ${24 * s2},0 Z" fill="${c.dim}"/></g>`);
+        person(cx - 18, 38, 0.85, 0.55); person(cx + 18, 38, 0.85, 0.55); person(cx, 34, 1.05, 1);
+      },
+    };
+    cols.forEach((col, i) => {
+      icon[col.key](mid(i));
+      D.t(mid(i), rows.head, col.name, { size: 13, weight: st.weight });
+    });
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o2 });
+    [rows.line1, rows.line2].forEach((ly) => D.raw(`<line x1="${X0 + 14}" y1="${ly}" x2="${X0 + W - 14}" y2="${ly}" stroke="${c.outLine}" stroke-width="1"/>`));
+    t(X0 + 16, rows.real + 4, 'How realistic', { weight: 700 });
+    t(X0 + 16, rows.known, 'What we know', { weight: 700 });
+    t(X0 + 16, rows.known + 16, 'is wrong', { weight: 700 });
+    cols.forEach((col, i) => {
+      [0, 1, 2].forEach((d) => {
+        const dx = mid(i) - 16 + d * 16, filled = d < col.dots;
+        D.raw(`<circle cx="${dx}" cy="${rows.real - 4}" r="5.5" fill="${filled ? c.text : 'none'}" stroke="${c.text}" stroke-width="1.5"/>`);
+      });
+      col.real.forEach((ln, j) => D.t(mid(i), rows.real + 18 + j * 15, ln, { size: 11.5, fill: c.dim }));
+      col.known.forEach((ln, j) => D.t(mid(i), rows.known + j * 16, ln, { size: 12 }));
+    });
+    return D.svg();
+  }
+
   // ---- Players for the animated Background figures (Figures A and B, and the zoom out to many traces) ----
   // Each .tw-fig[data-anim-fig] plays once when it's half in view (src/plugins/figures.mjs adds the
   // attribute and a Replay button), drawing frames for the current theme, then puts its static SVGs back.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
-  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES };
+  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
   function startPlayers(site) {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const fig of document.querySelectorAll('.tw-fig[data-anim-fig]')) {
@@ -1685,7 +1968,7 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism };
 })();
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";

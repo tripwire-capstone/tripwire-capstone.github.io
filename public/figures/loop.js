@@ -961,6 +961,62 @@ const FIGS = (() => {
     D.t(x + 33, y + 17, label, { anchor: 'start', size: 14, weight: D.st.weight, fill: D.c.dim });
   };
 
+  // A terminal window: the card and a dark header holding the command it runs. Same shape as parkBotWindow.
+  function terminalWindow(D, x, y, w, h, command) {
+    const header = lum(D.c.bg) < 0.2 ? '#334155' : '#202124';
+    D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.5, r: 12, shadow: true });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="${header}"/>`);
+    D.raw(`<path d="M${x + 15},${y + 12} l5,5 l-5,5" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    D.t(x + 30, y + 22, command, { anchor: 'start', size: 13, weight: 700, fill: '#ffffff', mono: true });
+  }
+
+  // The CLI from install to teardown. Top row: on the developer's computer. Bottom row: what deploy and destroy do to
+  // the same AWS account, drawn the same way so they read as before and after.
+  function cliCommands(k, m) {
+    const D = surface(k, m, 640, 452, 'Four terminal windows. Installing the CLI adds three commands: tripwire init, tripwire deploy and tripwire destroy. tripwire init asks for an AWS region, an address for Tripwire and an email for alerts. tripwire deploy builds Tripwire, Laminar and PostgreSQL in the team’s AWS account. tripwire destroy removes all three, leaving empty outlines in the same account.');
+    const { c } = D, H = bgHelpers(D);
+    const X = [20, 330], W = 290, TOP = { y: 10, h: 140 }, LOW = { y: 222, h: 174 };
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const caption = (col, row, title, sub) => H.caption(X[col] + W / 2, row.y + row.h + 26, title, sub);
+
+    terminalWindow(D, X[0], TOP.y, W, TOP.h, 'npm install -g');
+    ['init', 'deploy', 'destroy'].forEach((name, i) => {
+      const y = TOP.y + 62 + i * 27;
+      D.raw(H.check(X[0] + 14, y - 13, 18, H.green, 2.2));
+      t(X[0] + 40, y, `tripwire ${D.span(name, { weight: 700 })}`, { size: 12.5, mono: true, raw: true });
+    });
+    caption(0, TOP, 'Install the CLI', 'Adds three commands');
+
+    terminalWindow(D, X[1], TOP.y, W, TOP.h, 'tripwire init');
+    [['AWS region', 'us-east-1'], ['Address', 'tripwire.example.com'], ['Alert email', 'team@example.com']].forEach(([label, value], i) => {
+      const y = TOP.y + 62 + i * 27;
+      t(X[1] + 16, y, label, { weight: 700 });
+      D.rect(X[1] + 104, y - 15, W - 120, 22, { fill: c.bg, r: 6 });
+      t(X[1] + 113, y, value, { size: 11.5, fill: c.dim });
+    });
+    caption(1, TOP, 'Answer a few questions', 'Where Tripwire runs and who gets alerts');
+
+    const PARTS = [['fargate', 'Tripwire'], ['ec2', 'Laminar'], ['rds', 'PostgreSQL']];
+    const account = (x, command, isDeployed) => {
+      terminalWindow(D, x, LOW.y, W, LOW.h, command);
+      awsArea(D, x + 12, LOW.y + 46, W - 24, LOW.h - 58);
+      t(x + 24, LOW.y + 67, 'Team’s AWS account', { weight: 700, fill: c.dim });
+      PARTS.forEach(([icon, name], i) => {
+        const px = x + 22 + i * 84, py = LOW.y + 78, pw = 78, ph = 74;
+        if (isDeployed) {
+          D.rect(px, py, pw, ph, { fill: c.out, stroke: c.outLine, sw: 1.2, r: 10, shadow: true });
+          awsIcon(D, icon, px + pw / 2 - 16, py + 12, 32);
+        } else D.rect(px, py, pw, ph, { stroke: c.line, sw: 1.4, dash: '4 4', r: 10 });
+        D.t(px + pw / 2, isDeployed ? py + 62 : py + ph / 2 + 4, name, { size: 11.5, weight: isDeployed ? 700 : 400, fill: isDeployed ? c.text : c.dim });
+      });
+    };
+    account(X[0], 'tripwire deploy', true);
+    caption(0, LOW, 'Build everything', 'With Terraform, in about 16 minutes');
+    account(X[1], 'tripwire destroy', false);
+    caption(1, LOW, 'Remove everything', 'Nothing is left behind, including the data');
+    return D.svg();
+  }
+
   function awsEcs(k, m) {
     const D = surface(k, m, 640, 176, 'Tripwire runs as five ECS tasks on Fargate: API, Poller, Runner, Clusterer and Notifier.');
     awsArea(D, 90, 14, 460, 148);
@@ -2293,7 +2349,7 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN };
 })();
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";

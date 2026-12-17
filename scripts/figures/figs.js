@@ -507,13 +507,13 @@ const FIGS = (() => {
 
   // The three ways ParkBot frustrates Alice, one short chat each, with the wrong part of the reply in red.
   function parkBotFails(k, m) {
-    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: Alice says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. No such policy exists: she asks whether she can get a refund if she cancels; ParkBot makes up an answer, yes, within 90 days. Books it wrong: she asks for a site in Glacier National Park; ParkBot books Glacier Bay National Park, a different park.');
+    const D = surface(k, m, 640, 222, 'Three short chats with ParkBot. Repeats herself: Alice says, I’m bringing an RV, like I said; ParkBot asks whether she will be in a tent or an RV. No such policy exists: she asks whether she can get a refund if she cancels; ParkBot makes up an answer, yes, within 90 days. Books wrong park: she asks for a site in Glacier National Park; ParkBot books Glacier Bay National Park, a different park.');
     const { c, st } = D;
     const wrong = (words) => D.span(words, { fill: c.bad, weight: 700 });
     const chats = [
       { caption: 'Repeats herself', asks: ['I’m bringing an RV,', 'like I said.'], askWidth: 130, replies: ['Got it! Will you be', wrong('in a tent or an RV?')], replyWidth: 142 },
       { caption: 'No such policy exists', asks: ['Can I get a refund', 'if I cancel?'], askWidth: 126, replies: ['Yes! Just cancel', `${wrong('within 90 days')}.`], replyWidth: 120 },
-      { caption: 'Books it wrong', asks: ['Book me a site in', 'Glacier National Park.'], askWidth: 150, replies: [`Done! Glacier ${wrong('Bay')}`, 'National Park is booked.'], replyWidth: 166 },
+      { caption: 'Books wrong park', asks: ['Book me a site in', 'Glacier National Park.'], askWidth: 150, replies: [`Done! Glacier ${wrong('Bay')}`, 'National Park is booked.'], replyWidth: 166 },
     ];
     const y = 10, w = 190, h = 162, gap = 15, pad = 12;
     chats.forEach(({ caption, asks, askWidth, replies, replyWidth }, i) => {
@@ -611,23 +611,30 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  // Too many traces, in two panels. Top: Alice's trace between its two readers, held long enough to read. It stays
-  // there, so the finished figure still shows what one trace is. Bottom: as the view zooms out, a copy of the card
-  // shrinks into its place among hundreds of others, and the readers move down beside them, with all of them to read.
+  // A pen with its tip at (x, y), leaning right as if writing.
+  function pen(D, x, y, size = 1) {
+    const { c } = D;
+    D.raw(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(38) scale(${size})" stroke="${c.out}" stroke-width="1.2" stroke-linejoin="round"><path d="M0,0 L-4.5,-11 H4.5 Z" fill="${c.text}"/><path d="M-4.5,-11 V-37 a4.5,4.5 0 0 1 9,0 V-11 Z" fill="#2563eb"/></g>`);
+  }
+
+  // Too many traces, in two panels. Top: the developer reads Alice's trace and writes down what went wrong. Both stay
+  // there, so the finished figure still shows one trace and its note. Bottom: as the view zooms out, a copy of the card
+  // shrinks into its place among hundreds of others, and the developer appears beside them, with all of them to read.
   // The grid fades out at its edges, so it seems to keep going.
   const PARK_BOT_TRACES = { END: 7.7, RATE: 1 };
   function parkBotTraces(k, m, o = {}) {
-    const D = surface(k, m, 640, 576, 'Two panels. Top: the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. Bottom: Alice’s trace is one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
+    const D = surface(k, m, 640, 576, 'Two panels. Top: a developer reads a trace and writes a note with pen and paper: booked the wrong park. The trace is Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. Bottom: Alice’s trace is one small card in a grid of hundreds of traces that fades out at the edges. On the left, the same developer, pen and paper in hand, has all of them to read.');
     const { c } = D, A = animKit(D, o), { P, G, lerp } = A, H = bgHelpers(D);
     const { x, y, w, h } = TRACE_CARD;
-    // Panel 1 holds the card as parkBotTrace draws it, DY lower; panel 2 holds the grid and, at the end, the readers.
-    const DY = 20, TOP_PANEL = { y: 10, h: 290 }, BOT = { y: 316, h: 250 };
+    // Panel 1 holds the card as parkBotTrace draws it, moved by DX and DY to leave room for the developer's note;
+    // panel 2 holds the grid and, at the end, the developer again.
+    const DX = 113, DY = 20, TOP_PANEL = { y: 10, h: 290 }, BOT = { y: 316, h: 250 };
     const COLS = 18, ROWS = 11, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = BOT.y + 7, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
     // Alice's copy flies from panel 1 to its slot, shrinking as it goes. Panel 2 zooms out around that slot at the same
     // time, so the copy lands among the others at their size.
     const ZOOM_AT = 4, zoom = P(ZOOM_AT, 2.6), scale = SMALL ** zoom, moved = (1 - scale) / (1 - SMALL);
     const slotX = LEFT + ALICE.col * PITCH_X, slotY = TOP + ALICE.row * PITCH_Y;
-    const aliceX = lerp(x, slotX, moved), aliceY = lerp(y + DY, slotY, moved);
+    const aliceX = lerp(x + DX, slotX, moved), aliceY = lerp(y + DY, slotY, moved);
     const gridScale = SMALL * lerp(3.5, 1, P(ZOOM_AT + 0.4, 2.2)), spread = gridScale / SMALL;
     const centerX = slotX + (w * SMALL) / 2, centerY = slotY + (h * SMALL) / 2;
 
@@ -651,7 +658,7 @@ const FIGS = (() => {
     H.panel(20, TOP_PANEL.y, 600, TOP_PANEL.h);
     G(P(ZOOM_AT - 0.2, 0.4), () => H.panel(20, BOT.y, 600, BOT.h));
     // Alice's trace stays in panel 1 for good.
-    D.raw(`<g transform="translate(0 ${DY})">`);
+    D.raw(`<g transform="translate(${DX} ${DY})">`);
     traceCard(D);
     D.raw('</g>');
 
@@ -682,12 +689,30 @@ const FIGS = (() => {
       traceCard(D);
       D.raw('</g>');
     });
-    // The readers move down beside the grid. The judge leaves from the right and comes back below the developer,
-    // so it never crosses the cards.
-    const move = P(ZOOM_AT, 1.5);
-    traceReader(D, 'developer', 'Developer', lerp(76, 66, move), 1, lerp(142 + DY, BOT.y + 64, move));
-    G(1 - P(ZOOM_AT, 0.4), () => traceReader(D, 'judge', 'LLM judge', 564, -1, 142 + DY));
-    G(P(ZOOM_AT + 1.2, 0.5), () => traceReader(D, 'judge', 'LLM judge', 66, 1, BOT.y + 174));
+    // The developer writes the note while the trace is held in view; the pen follows the words.
+    const developer = (cx, cy) => { chatIcon(D, 'developer', cx, cy, 25); D.t(cx, cy + 46, 'Developer', { size: 13, weight: 700 }); };
+    const note = { x: 114, y: 114, w: 132, h: 96 }, noteLeft = note.x + 14;
+    developer(72, 154);
+    D.rect(note.x, note.y, note.w, note.h, { fill: c.bg, stroke: c.outLine, sw: 1.5, r: 6, shadow: true });
+    D.t(noteLeft, note.y + 23, 'What went wrong', { anchor: 'start', size: 11, weight: 600, fill: c.dim });
+    const words = ['Booked the', 'wrong park'], lineY = (i) => note.y + 50 + i * 24;
+    const written = Math.round(P(1, 1.8) * words.join('').length);
+    words.forEach((line, i) => {
+      const shown = line.slice(0, Math.max(0, written - (i ? words[0].length : 0)));
+      D.raw(`<line x1="${noteLeft}" y1="${lineY(i) + 6}" x2="${note.x + note.w - 14}" y2="${lineY(i) + 6}" stroke="${c.outLine}" stroke-width="1.2"/>`);
+      if (shown) D.t(noteLeft, lineY(i), shown, { anchor: 'start', size: 13.5, weight: 600, fill: i ? c.bad : c.text });
+    });
+    const row = written > words[0].length ? 1 : 0, inRow = written - (row ? words[0].length : 0);
+    pen(D, noteLeft + 3 + inRow * 7.6, lineY(row) + 3);
+
+    // Beside the grid: the developer again, with a sheet too small to read.
+    G(P(ZOOM_AT + 1.2, 0.5), () => {
+      const cx = 58, cy = BOT.y + 112, left = cx + 32, top = cy - 20;
+      developer(cx, cy);
+      D.rect(left, top, 30, 38, { fill: c.bg, stroke: c.dim, sw: 1.5, r: 3 });
+      [10, 18, 26].forEach((dy, i) => D.raw(`<line x1="${left + 6}" y1="${top + dy}" x2="${left + (i === 2 ? 15 : 24)}" y2="${top + dy}" stroke="${c.dim}" stroke-width="2" stroke-linecap="round"/>`));
+      pen(D, left + 18, top + 28, 0.7);
+    });
     return D.svg();
   }
 
@@ -814,7 +839,7 @@ const FIGS = (() => {
   // Step 1: the team writes a plain-language Signal, and it's saved in Tripwire.
   // ---- Figures 4 to 7: Jack's story, in the style of the ParkBot figures (Background) ----
   // Each is three app windows in a row with a label under each, drawn in over a few seconds.
-  const STORY = { y: 10, w: 190, h: 176, gap: 15, pad: 12, PARK: '#2b7a3a', TW: '#d9622b', JUDGE: '#4b5260', ALERT: '#5b3b8c', STAR: '#e0a526', TRACE: '#c43c3c' };
+  const STORY = { y: 10, w: 190, h: 176, gap: 15, pad: 12, PARK: '#2b7a3a', TW: '#d9622b', JUDGE: '#4b5260', ALERT: '#5b3b8c', STAR: '#e0a526', TRACE: '#475569' };
   function storyKit(D, A, opt = {}) {
     const { c, st } = D, { P, G } = A, { y, w, pad } = STORY, h = opt.h || STORY.h;
     const xs = [0, 1, 2].map((i) => 20 + i * (w + STORY.gap));
@@ -861,7 +886,7 @@ const FIGS = (() => {
       ry += hh + 5;
       G(P(0.3 + 0.25 * i, 0.3), () => {
         S.card(xs[0], top, hh);
-        D.raw(`<circle cx="${xs[0] + pad + 14}" cy="${top + 11.5}" r="6.5" fill="${S.TRACE}"/>`);
+        D.raw(`<circle cx="${xs[0] + pad + 14}" cy="${top + 11.5}" r="6.5" fill="#c43c3c"/>`);
         t(xs[0] + pad + 14, top + 15, '!', { size: 9, weight: 700, fill: '#ffffff', anchor: 'middle' });
         lines.forEach((line, j) => t(xs[0] + pad + 27, top + 15 + j * 13, line, { size: 10 }));
       });

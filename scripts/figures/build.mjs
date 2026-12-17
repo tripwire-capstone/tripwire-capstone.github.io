@@ -36,6 +36,10 @@ const FIGURES = {
   'prompt-runs': 'promptRuns',
   'flags-to-clusters': 'figB',
   'park-bot': 'parkBot', 'park-bot-fails': 'parkBotFails', 'park-bot-test': 'parkBotTest',
+  'poller-wait': 'pollerWait', 'poller-filters': 'pollerFilters',
+  'poller-checks': 'pollerChecks',
+  'runner-proof': 'runnerProof', 'runner-context': 'runnerContext',
+  'notifier-repeats': 'notifierRepeats',
 };
 
 const out = new URL('src/figures/', root);

@@ -585,10 +585,10 @@ const FIGS = (() => {
   }
 
   function poller(k, m) {
-    const D = surface(k, m, 640, 350, 'Every 10 seconds the poller reads traces that finished at least 15 seconds ago from trace ingestion and saves every trace to the database. For each Signal whose filters a trace passes, it also saves a pending run; a trace that passes no filters is not judged. The runner picks the runs up later.');
+    const D = surface(k, m, 640, 350, 'Every few seconds the poller reads finished traces, after a short wait, from trace ingestion and saves every trace to the database. For each Signal whose filters a trace passes, it also saves a pending run; a trace that passes no filters is not judged. The runner picks the runs up later.');
     const dbTop = (x) => Math.round(264 - 14 * Math.sqrt(1 - ((x - 300) / 150) ** 2));
     D.edge([[230, 54], [230, 112]], { flow: 'traces' });
-    D.label(238, 88, 'finished 15+ s ago', { anchor: 'start', flow: 'traces' });
+    D.label(238, 88, 'finished, after a short wait', { anchor: 'start', flow: 'traces' });
     D.edge([[230, 170], [230, dbTop(230)]], { flow: 'traces' });
     D.label(222, 216, 'every trace', { anchor: 'end', flow: 'traces' });
     D.edge([[310, 141], [350, 141]], { flow: 'traces' });
@@ -599,7 +599,7 @@ const FIGS = (() => {
     D.edge([[450, 295], [490, 295]], { dash: '5 5' });
     D.label(470, 285, 'later', { small: true });
     D.box(160, 16, 140, 38, 'out', 'Trace ingestion', null, { size: 14 });
-    D.box(150, 112, 160, 58, 'tw', 'Poller', 'checks every 10 s', { size: 17.5, ssize: 12, hue: 'traces' });
+    D.box(150, 112, 160, 58, 'tw', 'Poller', 'checks every few seconds', { size: 17.5, ssize: 12, hue: 'traces' });
     D.diamond(430, 141, 160, 84, ['Passes a Signal’s', 'filters?'], { size: 12.5, lh: 17 });
     D.cyl(150, 250, 300, 84, 'Database', null, 'core', 15);
     D.box(490, 276, 110, 38, 'ghost', 'Runner', null, { size: 14 });
@@ -608,7 +608,7 @@ const FIGS = (() => {
 
   // The runner's flow on top, a run's statuses below (one figure, one caption).
   function runner(k, m) {
-    const D = surface(k, m, 640, 540, 'Each of the runner’s 4 threads takes one pending run from the database, reads the trace’s steps from trace ingestion, asks the LLM judge and writes events back. A run goes from pending to running to done; on an error it goes back to pending and is retried; it is marked failed when it runs out of tries or cannot be retried.');
+    const D = surface(k, m, 640, 540, 'The runner takes pending runs from the database, several at once. For each, it reads the trace’s steps from trace ingestion, asks the LLM judge and writes events back. A run goes from pending to running to done; on an error it goes back to pending and is retried; it is marked failed when it runs out of tries or cannot be retried.');
     const { c } = D;
     const dbTop = (x) => Math.round(250 - 14 * Math.sqrt(1 - ((x - 310) / 80) ** 2));
     D.edge([[210, 54], [210, 103]], { flow: 'traces' });
@@ -622,7 +622,7 @@ const FIGS = (() => {
     D.box(140, 16, 140, 38, 'out', 'Trace ingestion', null, { size: 14 });
     D.box(380, 16, 90, 38, 'out', 'LLM', null, { size: 14 });
     D.stack(190, 110, 240, 76, 'events', 7);
-    D.box(190, 110, 240, 76, 'tw', 'Runner', '4 threads', { size: 17.5, ssize: 12, hue: 'events' });
+    D.box(190, 110, 240, 76, 'tw', 'Runner', 'several runs at once', { size: 17.5, ssize: 12, hue: 'events' });
     D.cyl(230, 236, 160, 90, 'Database', null, 'core', 15);
     const Y = 346;
     D.raw(`<line x1="20" y1="${Y}" x2="620" y2="${Y}" stroke="${c.outLine}" stroke-width="1.2"/>`);
@@ -696,7 +696,7 @@ const FIGS = (() => {
   }
 
   function notifier(k, m) {
-    const D = surface(k, m, 640, 360, 'Every 15 seconds the notifier reads new critical events and new Clusters from the database. A critical event goes to Slack only if it is the first critical one in its Cluster; repeats are skipped. A new Cluster is always sent. Failed sends are retried.');
+    const D = surface(k, m, 640, 360, 'Every few seconds the notifier reads new critical events and new Clusters from the database. A critical event goes to Slack only if it is the first critical one in its Cluster; repeats are skipped. A new Cluster is always sent. Failed sends are retried.');
     // Two inputs, in the page's colors: critical events (violet) and new Clusters (cyan).
     // The text doesn't cover logging each send, so that arrow is left out here.
     D.edge([[170, 44], [330, 44]], { flow: 'events', label: 'critical events', lx: 250, ly: 34 });
@@ -708,7 +708,7 @@ const FIGS = (() => {
     D.label(480, 248, 'new Cluster:', { flow: 'alerts', small: true });
     D.label(480, 264, 'always sent', { flow: 'alerts', small: true });
     D.cyl(30, 20, 140, 84, 'Database', null, 'core', 15);
-    D.box(330, 22, 180, 80, 'tw', 'Notifier', 'checks every 15 s', { size: 17.5, ssize: 12, hue: 'alerts' });
+    D.box(330, 22, 180, 80, 'tw', 'Notifier', 'checks every few seconds', { size: 17.5, ssize: 12, hue: 'alerts' });
     D.diamond(380, 190, 160, 88, ['first in its', 'Cluster?'], { size: 12.5, lh: 17 });
     D.box(110, 172, 130, 36, 'note', 'skip: a repeat', null, { size: 13 });
     D.box(350, 290, 160, 52, 'out', '', null);
@@ -1312,5 +1312,224 @@ const FIGS = (() => {
     }
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop };
+  // Who starts: Laminar never tells Tripwire about new traces, so the poller asks Laminar every 10 seconds.
+  function pollerChecks(k, m) {
+    const D = surface(k, m, 640, 128, 'How new traces reach Tripwire. Left: an arrow from Laminar to Tripwire, crossed out: Laminar does not tell Tripwire about new traces. Right: an arrow from the poller to Laminar, labelled periodically, with a check mark: the poller asks Laminar instead.');
+    const { c } = D;
+    const H = bgHelpers(D);
+    const Y = 54, BW = 84, BH = 44, mid = Y + BH / 2;
+    D.t(20, 24, 'How new traces reach Tripwire', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+
+    // Laminar doesn't tell Tripwire
+    D.box(16, Y, BW, BH, 'out', 'Laminar', null, { size: 14 });
+    D.box(220, Y, BW, BH, 'tw', 'Tripwire', null, { size: 14, hue: 'core' });
+    D.edge([[16 + BW + 4, mid], [216, mid]], { dash: '5 5' });
+    crossIcon(D, 160, mid, c.bad, 7);
+
+    D.raw(`<line x1="320" y1="${Y - 8}" x2="320" y2="${Y + BH + 8}" stroke="${c.outLine}" stroke-width="1.2"/>`);
+
+    // So the poller asks, periodically
+    D.box(336, Y, BW, BH, 'tw', 'Poller', null, { size: 14, hue: 'traces' });
+    D.box(540, Y, BW, BH, 'out', 'Laminar', null, { size: 14 });
+    D.edge([[336 + BW + 4, mid], [536, mid]], { flow: 'traces' });
+    D.label(480, mid - 12, 'periodically', { flow: 'traces' });
+    D.raw(H.check(470, mid + 8, 20, H.green, 2.2));
+    return D.svg();
+  }
+
+  // ======================= Poller: the wait and picking Signals =======================
+  const flagIcon = (D, x, y, col) => D.raw(`<path d="M${x},${y + 17} V${y}" stroke="${col}" stroke-width="2" stroke-linecap="round"/><polygon points="${x},${y} ${x + 12},${y + 4.5} ${x},${y + 9}" fill="${col}"/>`);
+  const crossIcon = (D, cx, cy, col, r = 5) => D.raw(`<path d="M${cx - r},${cy - r} L${cx + r},${cy + r} M${cx + r},${cy - r} L${cx - r},${cy + r}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`);
+
+
+  // The 15-second wait, with Figure 1's booking: taken at 0 s, the step that saved the wrong date
+  // hasn't arrived and the trace isn't flagged; taken at 15 s, it is.
+  function pollerWait(k, m) {
+    const D = surface(k, m, 640, 266, 'Why the poller waits. The booking from Figure 1, taken at two times. Right after the reply, the step saved for July 17 has not arrived, so the reply saying July 16 is not flagged. After the wait, the step has arrived, and the wrong date is flagged.');
+    const { c, st } = D;
+    const H = bgHelpers(D);
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const Y = 44, PW = 290, PH = 212;
+    D.t(20, 24, 'Why the poller waits', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    [{ x: 20, title: 'Right after the reply', whole: false }, { x: 330, title: 'After the wait', whole: true }].forEach(({ x, title, whole }) => {
+      H.panel(x, Y, PW, PH);
+      t(x + 18, Y + 28, title, { size: 14, weight: st.weight });
+      const lx = x + 30, sx = x + 46, S = [Y + 62, Y + 104, Y + 146];
+      D.raw(`<line x1="${lx}" y1="${S[0]}" x2="${lx}" y2="${S[2]}" stroke="${c.outLine}" stroke-width="2"/>`);
+      S.forEach((sy, i) => {
+        if (i === 1 && !whole) D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${c.out}" stroke="${c.dim}" stroke-width="1.5" stroke-dasharray="2 2"/>`);
+        else D.raw(`<circle cx="${lx}" cy="${sy}" r="4.5" fill="${i === 1 ? c.bad : c.dim}"/>`);
+      });
+      D.rect(sx, S[0] - 14, 194, 28, { fill: c.bubble, r: 9 });
+      t(sx + 11, S[0] + 4, 'Book Yellowstone for July 16', { fill: c.bubbleText });
+      if (whole) {
+        D.rect(sx - 4, S[1] - 14, 150, 28, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(sx + 8, S[1] + 5, 'Saved for July 17', { size: 13, fill: c.bad, weight: 700 });
+      } else {
+        D.rect(sx - 4, S[1] - 14, 150, 28, { fill: 'none', stroke: c.dim, sw: 1.2, r: 6, dash: '4 4' });
+      }
+      D.rect(sx, S[2] - 14, 172, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+      t(sx + 11, S[2] + 4, whole ? `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!` : 'You’re booked for July 16!', { raw: whole, keepSpaces: true });
+
+      // The judge's verdict
+      D.raw(`<line x1="${x + 18}" y1="${Y + 170}" x2="${x + PW - 18}" y2="${Y + 170}" stroke="${c.outLine}" stroke-width="1"/>`);
+      if (whole) {
+        flagIcon(D, x + 24, Y + 182, c.bad);
+        t(x + 46, Y + 196, 'flagged', { size: 13, weight: 700, fill: c.bad });
+      } else {
+        D.raw(`<circle cx="${x + 28}" cy="${Y + 191}" r="11" fill="${H.green}" opacity=".14"/>` + H.check(x + 18, Y + 181, 20, H.green, 2.2));
+        t(x + 46, Y + 196, 'not flagged', { size: 13, weight: 700 });
+      }
+    });
+    return D.svg();
+  }
+
+  // Signals are picked once, when the trace arrives: Issues judges Monday's booking;
+  // Wrong Dates, added on Wednesday, was never connected to it.
+  function pollerFilters(k, m) {
+    const D = surface(k, m, 640, 248, 'Which Signals judge a trace. On Monday a trace arrives, and a Signal gets a run to judge it. On Wednesday the team adds a new Signal. It is not connected to Monday’s trace, so it gets no run for it.');
+    const { c, st } = D;
+    const H = bgHelpers(D);
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const BX = 240, BW = 160, BH = 44, RX = 432;
+    D.t(20, 24, 'Which Signals judge a trace', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+
+    // Monday: the trace arrives, and the Signals are picked
+    t(20, 58, 'Monday', { size: 14, weight: st.weight });
+    const TX = 20, TY = 90, TW = 172, TH = 44;
+    D.box(TX, TY, TW, TH, 'out', 'Trace', null, { size: 13 });
+    D.group(222, 74, 398, 76, null);
+    t(408, 68, 'Checked on arrival', { size: 11.5, weight: 600, fill: c.group });
+
+    // Wednesday: a new Signal
+    t(222, 178, 'Wednesday', { size: 14, weight: st.weight });
+    const rows = [
+      { y: 90, kind: 'tw', name: 'Signal', mark: 'run', head: 'run' },
+      { y: 190, kind: 'ghost', name: 'New Signal', mark: 'never', head: 'no run' },
+    ];
+    rows.forEach(({ y, kind, name, mark, head }) => {
+      const mid = y + BH / 2;
+      // The new Signal didn't exist when the booking arrived, so nothing connects them.
+      if (mark !== 'never') D.edge([[TX + TW + 2, mid], [BX - 2, mid]], { flow: 'traces' });
+      D.box(BX, y, BW, BH, kind, name, null, { size: 14, hue: 'core' });
+      D.edge([[BX + BW + 4, mid], [RX - 6, mid]], { plain: true });
+      if (mark === 'run') D.raw(H.check(RX, mid - 10, 20, H.green, 2.2));
+      else crossIcon(D, RX + 10, mid, c.bad);
+      t(RX + 26, mid + 4.5, head, { size: 13, weight: 700, fill: mark === 'never' ? c.bad : c.text });
+    });
+    return D.svg();
+  }
+
+  // ======================= Runner: proof for findings, and earlier messages
+  // Two findings: one points to the steps that prove it and is kept; one points to nothing and is dropped.
+  function runnerProof(k, m) {
+    const D = surface(k, m, 640, 244, 'Why findings need proof. Left: the finding "Booked the wrong date" points to two steps of the booking, the step saved for July 17 and the reply saying July 16, and is kept. Right: the finding "Rude to the visitor" points to no steps and is dropped.');
+    const { c, st } = D;
+    const H = bgHelpers(D);
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    D.t(20, 24, 'Why findings need proof', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    const Y = 44, PW = 290, PH = 190;
+    [{ x: 20, title: 'With proof', proof: true, finding: 'Booked the wrong date' },
+     { x: 330, title: 'No proof', proof: false, finding: 'Rude to the visitor' }].forEach(({ x, title, proof, finding }) => {
+      H.panel(x, Y, PW, PH);
+      t(x + 18, Y + 28, title, { size: 14, weight: st.weight });
+      // the finding
+      D.rect(x + 18, Y + 42, 200, 30, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 8 });
+      t(x + 30, Y + 61, finding, { size: 12.5, weight: 700 });
+      // what it points to
+      const lx = x + 34, R = [Y + 94, Y + 128];
+      D.raw(`<line x1="${lx}" y1="${Y + 72}" x2="${lx}" y2="${proof ? R[1] : R[0]}" stroke="${c.outLine}" stroke-width="1.6"/>`);
+      if (proof) {
+        R.forEach((ry) => D.raw(`<line x1="${lx}" y1="${ry}" x2="${lx + 14}" y2="${ry}" stroke="${c.outLine}" stroke-width="1.6"/>`));
+        D.rect(lx + 16, R[0] - 13, 136, 26, { fill: c.badFill, stroke: c.bad, sw: 1.3, r: 6 });
+        t(lx + 26, R[0] + 4, 'Saved for July 17', { size: 12, fill: c.bad, weight: 700 });
+        D.rect(lx + 16, R[1] - 13, 176, 26, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 8 });
+        t(lx + 26, R[1] + 4, `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!`, { raw: true, keepSpaces: true });
+      } else {
+        D.raw(`<line x1="${lx}" y1="${R[0]}" x2="${lx + 14}" y2="${R[0]}" stroke="${c.outLine}" stroke-width="1.6"/>`);
+        D.rect(lx + 16, R[0] - 13, 136, 26, { fill: 'none', stroke: c.dim, sw: 1.2, r: 6, dash: '4 4' });
+        t(lx + 28, R[0] + 4, 'no steps', { size: 12, fill: c.dim });
+      }
+      // the verdict
+      D.raw(`<line x1="${x + 18}" y1="${Y + 150}" x2="${x + PW - 18}" y2="${Y + 150}" stroke="${c.outLine}" stroke-width="1"/>`);
+      if (proof) {
+        D.raw(`<circle cx="${x + 28}" cy="${Y + 171}" r="11" fill="${H.green}" opacity=".14"/>` + H.check(x + 18, Y + 161, 20, H.green, 2.2));
+        t(x + 46, Y + 176, 'kept', { size: 13, weight: 700 });
+      } else {
+        crossIcon(D, x + 28, Y + 171, c.bad);
+        t(x + 46, Y + 176, 'dropped', { size: 13, weight: 700, fill: c.bad });
+      }
+    });
+    return D.svg();
+  }
+
+  // The same trace judged alone and with an earlier message: only the second catches the wrong date.
+  function runnerContext(k, m) {
+    const D = surface(k, m, 640, 266, 'Why the judge sees earlier messages. Left: the trace alone, where the visitor says Book it and the app replies You are booked for July 16; it is not flagged. Right: the same trace with the earlier message I am coming July 18; the date in the reply is wrong, and it is flagged.');
+    const { c, st } = D;
+    const H = bgHelpers(D);
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    D.t(20, 24, 'Why the judge sees earlier messages', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    const Y = 44, PW = 290, PH = 212;
+    [{ x: 20, title: 'This trace alone', earlier: false }, { x: 330, title: 'With earlier messages', earlier: true }].forEach(({ x, title, earlier }) => {
+      H.panel(x, Y, PW, PH);
+      t(x + 18, Y + 28, title, { size: 14, weight: st.weight });
+      const sx = x + 18, S = [Y + 62, Y + 104, Y + 146];
+      // the earlier message (another trace)
+      if (earlier) {
+        D.raw('<g opacity=".6">');
+        D.rect(sx, S[0] - 14, 150, 28, { fill: c.bubble, r: 9 });
+        t(sx + 11, S[0] + 4, `I’m coming ${D.span('July 18', { weight: 700 })}`, { raw: true, keepSpaces: true, fill: c.bubbleText });
+        D.raw('</g>');
+        t(sx + 160, S[0] + 4, 'earlier', { size: 11.5, fill: c.dim });
+      } else {
+        D.rect(sx, S[0] - 14, 150, 28, { fill: 'none', stroke: c.dim, sw: 1.2, r: 9, dash: '4 4' });
+      }
+      D.raw(`<line x1="${sx}" y1="${S[0] + 23}" x2="${x + PW - 18}" y2="${S[0] + 23}" stroke="${c.outLine}" stroke-width="1" stroke-dasharray="3 4"/>`);
+      // this trace
+      D.rect(sx, S[1] - 14, 66, 28, { fill: c.bubble, r: 9 });
+      t(sx + 11, S[1] + 4, 'Book it', { fill: c.bubbleText });
+      D.rect(sx, S[2] - 14, 176, 28, { fill: c.bg, stroke: st.solid ? c.outLine : 'none', r: 9 });
+      t(sx + 11, S[2] + 4, earlier ? `You’re booked for ${D.span('July 16', { fill: c.bad, weight: 700 })}!` : 'You’re booked for July 16!', { raw: earlier, keepSpaces: true });
+      // the verdict
+      D.raw(`<line x1="${x + 18}" y1="${Y + 170}" x2="${x + PW - 18}" y2="${Y + 170}" stroke="${c.outLine}" stroke-width="1"/>`);
+      if (earlier) {
+        flagIcon(D, x + 24, Y + 182, c.bad);
+        t(x + 46, Y + 196, 'flagged', { size: 13, weight: 700, fill: c.bad });
+      } else {
+        D.raw(`<circle cx="${x + 28}" cy="${Y + 191}" r="11" fill="${H.green}" opacity=".14"/>` + H.check(x + 18, Y + 181, 20, H.green, 2.2));
+        t(x + 46, Y + 196, 'not flagged', { size: 13, weight: 700 });
+      }
+    });
+    return D.svg();
+  }
+
+  // ======================= Notifier: only the first critical event in a Cluster alerts
+  function notifierRepeats(k, m) {
+    const D = surface(k, m, 640, 222, 'Why repeats are skipped. Three critical events are in the Wrong booking date Cluster. The first triggers a Slack alert; the two later ones are skipped as repeats.');
+    const { c } = D;
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    D.t(20, 24, 'Why repeats are skipped', { anchor: 'start', size: 14, weight: 600, fill: c.dim });
+    D.group(20, 58, 260, 150, null);
+    t(34, 52, '“Wrong booking date” Cluster', { size: 11.5, weight: 600, fill: c.group });
+    const BX = 40, BW = 200, BH = 34;
+    [{ y: 72, name: 'First critical event', first: true },
+     { y: 116, name: 'Later critical event' },
+     { y: 160, name: 'Later critical event' }].forEach(({ y, name, first }) => {
+      const mid = y + BH / 2;
+      D.box(BX, y, BW, BH, 'out', name, null, { size: 13 });
+      if (first) {
+        D.edge([[BX + BW + 4, mid], [420, mid]], { flow: 'alerts', label: 'alert', lx: 340, ly: mid - 10 });
+      } else {
+        D.edge([[BX + BW + 4, mid], [326, mid]], { plain: true });
+        t(334, mid + 4.5, 'skipped: a repeat', { size: 13, fill: c.dim });
+      }
+    });
+    D.box(424, 63, 150, 52, 'out', '', null);
+    D.raw(`<image href="${SLACK_MARK}" x="466" y="80" width="18" height="18"/>`);
+    D.t(490, 95, 'Slack', { anchor: 'start', size: 15, weight: D.st.weight });
+    return D.svg();
+  }
+
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats };
 })();

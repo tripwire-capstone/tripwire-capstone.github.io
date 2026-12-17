@@ -35,7 +35,12 @@ const FIGURES = {
   'aws-ecs': 'awsEcs', 'aws-laminar': 'awsLaminar', 'aws-postgres': 'awsPostgres', 'aws-entry': 'awsEntry',
   'prompt-runs': 'promptRuns',
   'flags-to-clusters': 'figB',
-  'park-bot': 'parkBot', 'park-bot-fails': 'parkBotFails', 'park-bot-test': 'parkBotTest', 'park-bot-trace': 'parkBotTrace',
+  'park-bot': 'parkBot', 'park-bot-fails': 'parkBotFails', 'park-bot-test': 'parkBotTest',
+  'poller-wait': 'pollerWait', 'poller-filters': 'pollerFilters',
+  'poller-checks': 'pollerChecks',
+  'runner-proof': 'runnerProof', 'runner-context': 'runnerContext',
+  'notifier-repeats': 'notifierRepeats',
+  'park-bot-trace': 'parkBotTrace',
   'park-bot-traces': 'parkBotTraces',
 };
 

@@ -88,9 +88,7 @@ The cells follow what this page says elsewhere. Check each one against the vendo
 
 ### Where Tripwire Fits
 
-Tripwire detects and groups silent failures while storing all trace data in a team's own AWS account. LLM observability platforms offer similar features, but not as open-source code that a team can self-host. Because Tripwire is open source and self-hosted, teams can detect and group failures without an enterprise license and without a vendor storing their users' conversations. The only outside service Tripwire calls is OpenAI's API, using the team's own key. This ownership matters when conversations contain sensitive user information. Because the detection code is open, teams can also inspect and modify how failures are detected and grouped to suit their LLM application.
-
-Self-hosting has its own costs. The team runs the AWS infrastructure and is responsible for its maintenance and reliability. Tripwire has a CLI to handle deployment, but a managed service remains simpler for teams that would rather not run infrastructure at all.
+Tripwire detects and groups silent failures while storing all trace data in the team's own AWS account. LLM observability platforms offer similar services, but not as open-source code that teams can self-host. Tripwire allows teams to detect and group failures without needing an enterprise license or handing a vendor conversations that may contain sensitive user information. Because the detection code is open, teams can also inspect and modify how failures are detected and grouped to suit their LLM application. Existing managed services remain for teams that would rather not run or maintain their own infrastructure.
 
 ### From Signals to Clusters
 
@@ -167,11 +165,7 @@ Tripwire also provides an MCP server that gives teams the opportunity to ask the
 
 ### Laminar as the Trace Ingestion
 
-Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so, Tripwire first requires a way to receive and store traces at production volume, which is what an LLM observability platform provides. The option existed for us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage.
-
-Building on Laminar came with tradeoffs. Tripwire manages Laminar projects and keys through Laminar's internal routes, and reads traces with queries written against Laminar's storage tables. Both can change between releases, so each deployment pins a specific Laminar version. A new Laminar release never breaks Tripwire on its own, but staying current with Laminar means testing Tripwire against each new version and updating it where needed. It also means every deployment has to run Laminar alongside Tripwire (see [Inheriting Laminar](#inheriting-laminar)).
-
-Building on Laminar also gave us a point of comparison. Because Tripwire takes in traces the same way Laminar does, we could send the same test traffic to Laminar Cloud (the hosted version of Laminar with closed-source Signals and clustering) and compare the results directly (see [How Do We Know It Works?](#how-do-we-know-it-works)).
+Tripwire at its core is meant to assist in surfacing silent failures with its open-source Signals and clustering. To begin doing so, Tripwire first requires a way to receive and store traces at production volume, which is what an LLM observability platform provides. The option existed for us to build one from scratch, but this required building a large system of its own, unrelated to the problem we set out to solve. With this in mind, we made the decision to build Tripwire on top of Laminar's open-source LLM observability platform that already handles trace ingestion and storage ([see Inheriting Laminar](#inheriting-laminar)).
 
 ### Tripwire's SDK
 

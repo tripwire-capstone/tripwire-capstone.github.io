@@ -67,7 +67,7 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 
 ### Where Tripwire Fits
 
-Tripwire detects and groups silent failures produced by LLM applications, and gives teams full ownership of their trace data by automatically deploying the infrastructure to AWS. The platforms we looked at offer similar services, but this specific functionality is closed-source or requires an enterprise license. Tripwire provides this functionality as open-source, self-hosted software for teams that are want to keep their data private and are okay with managing their own infrastructure past deployment.
+Tripwire detects and groups silent failures produced by LLM applications, and gives teams full ownership of their trace data by automatically deploying the infrastructure to AWS. The platforms we looked at offer similar services, but this specific functionality is closed-source or requires an enterprise license. Tripwire provides this functionality as open-source, self-hosted software for teams that want to keep their data private and are okay with managing their own infrastructure past deployment.
 
 ### From Signals to Clusters
 
@@ -99,13 +99,13 @@ Shortly after creating the Signal, Jack starts receiving Slack notifications abo
 
 ### A Closed Loop
 
-Once Tripwire has received traces and formed Clusters, its UI provides the information needed for a team to begin addressing the surfaced silent failures. Tripwire also uses webhooks through Slack to alert the team when a critical failure first appears in a Cluster or when a new Cluster forms. These alerts come with information such as the Cluster's name, the number of events in the Cluster, and how many conversations the Cluster covers.
+With Clusters in front of him, Jack no longer has to spend so much development time reading through traces to find out what's wrong with ParkBot. He is still left with one question: where in the code do these problems come from, and how does he fix them?
 
-Tripwire also provides an MCP server that gives teams the opportunity to ask their coding agents for updates on Clusters and suggestions for codebase fixes. The server gives the developer's agent the biggest Clusters and each Cluster's failing traces when the developer asks. The agent then follows Tripwire's investigation skill, installed by the same setup command, to find the code responsible. It proposes the smallest fix but implements no changes until the developer agrees. Once a fix ships, every new trace is still judged against every active Signal, so the team can see whether the targeted Cluster stopped growing, and whether the change caused a regression with other Clusters growing or new ones forming.
+Tripwire's MCP server lets teams ask their coding agents for updates on Clusters and, more importantly for Jack, for fixes to the codebase. Using Tripwire's investigation skill, the agent reads a Cluster's failing traces, finds the code responsible, and proposes the smallest fix. Once a fix ships, every new trace is still judged against every active Signal. Jack can see whether the targeted Cluster has stopped growing and watch for regressions, which show up as other Clusters growing or new ones forming.
 
 ::figure{name="closed-loop"}
 
-**Figure 4:** The closed loop. After a fix ships, new traces go through the same Signals, showing whether the problem is gone.
+**Figure 4:** Traces come in, Tripwire surfaces a silent failure, and a coding agent connected over MCP finds the cause and proposes a fix. Once the fix ships, new traces come in and the loop repeats.
 
 ## How We Built Tripwire
 

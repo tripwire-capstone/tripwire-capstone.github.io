@@ -46,6 +46,9 @@ const FIGURES = {
   'park-bot-trace': 'parkBotTrace',
   'park-bot-traces': 'parkBotTraces',
   'step-signal': 'stepSignal', 'step-traces': 'stepTraces', 'step-judge': 'stepJudge', 'step-clusters': 'stepClusters',
+  'bots-visit': 'figBots', 'plant-bug': 'figPlant', 'grade-tripwire': 'figCompare', 'realism': 'figRealism',
+  'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
+  'cli-commands': 'cliCommands',
 };
 
 const out = new URL('src/figures/', root);

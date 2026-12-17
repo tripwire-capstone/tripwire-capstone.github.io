@@ -611,22 +611,28 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  // Too many traces: first Alice's trace between its two readers, held long enough to read. Then the card shrinks into
-  // its place among hundreds of others, and the judge joins the developer on the left, with all of them to read.
+  // Too many traces, in two panels. Top: Alice's trace between its two readers, held long enough to read. It stays
+  // there, so the finished figure still shows what one trace is. Bottom: as the view zooms out, a copy of the card
+  // shrinks into its place among hundreds of others, and the readers move down beside them, with all of them to read.
   // The grid fades out at its edges, so it seems to keep going.
   const PARK_BOT_TRACES = { END: 7.7, RATE: 1 };
   function parkBotTraces(k, m, o = {}) {
-    const D = surface(k, m, 640, 280, 'First, the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. A developer and an LLM judge each read it with a magnifying glass. Then the view zooms out. Alice’s trace is now one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
-    const { c } = D, A = animKit(D, o), { P, G, lerp } = A;
+    const D = surface(k, m, 640, 576, 'Two panels. Top: the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. Bottom: Alice’s trace is one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
+    const { c } = D, A = animKit(D, o), { P, G, lerp } = A, H = bgHelpers(D);
     const { x, y, w, h } = TRACE_CARD;
-    const COLS = 18, ROWS = 12, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = 11, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
-    // The camera: Alice's card goes from full size to its place in the grid, and the others keep their places around it.
+    // Panel 1 holds the card as parkBotTrace draws it, DY lower; panel 2 holds the grid and, at the end, the readers.
+    const DY = 20, TOP_PANEL = { y: 10, h: 290 }, BOT = { y: 316, h: 250 };
+    const COLS = 18, ROWS = 11, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = BOT.y + 7, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
+    // Alice's copy flies from panel 1 to its slot, shrinking as it goes. Panel 2 zooms out around that slot at the same
+    // time, so the copy lands among the others at their size.
     const ZOOM_AT = 4, zoom = P(ZOOM_AT, 2.6), scale = SMALL ** zoom, moved = (1 - scale) / (1 - SMALL);
-    const aliceX = lerp(x, LEFT + ALICE.col * PITCH_X, moved), aliceY = lerp(y, TOP + ALICE.row * PITCH_Y, moved);
-    const spread = scale / SMALL;
+    const slotX = LEFT + ALICE.col * PITCH_X, slotY = TOP + ALICE.row * PITCH_Y;
+    const aliceX = lerp(x, slotX, moved), aliceY = lerp(y + DY, slotY, moved);
+    const gridScale = SMALL * lerp(3.5, 1, P(ZOOM_AT + 0.4, 2.2)), spread = gridScale / SMALL;
+    const centerX = slotX + (w * SMALL) / 2, centerY = slotY + (h * SMALL) / 2;
 
     // A trace too small to read: a header and four rows, as in the full card. Many cards share each path, to keep the SVG small.
-    const smallCards = (cards) => {
+    const smallCards = (cards, scale) => {
       const n = (v) => +v.toFixed(scale < 0.2 ? 2 : 1);
       const at = (cx, cy, dx, dy) => `M${n(cx + dx * scale)} ${n(cy + dy * scale)}`;
       const rowsY = [58, 107, 159, 212];
@@ -642,38 +648,46 @@ const FIGS = (() => {
       path(bars([1, 2, 3]), line(c.outLine, 26));
     };
 
+    H.panel(20, TOP_PANEL.y, 600, TOP_PANEL.h);
+    G(P(ZOOM_AT - 0.2, 0.4), () => H.panel(20, BOT.y, 600, BOT.h));
+    // Alice's trace stays in panel 1 for good.
+    D.raw(`<g transform="translate(0 ${DY})">`);
+    traceCard(D);
+    D.raw('</g>');
+
     // Every other trace, with rows of varying length (fixed seed).
     let seed = 11;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const others = [];
     for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
       const widths = [0, 1, 2, 3].map(() => 80 + random() * 140);
-      const cx = aliceX + (col - ALICE.col) * PITCH_X * spread, cy = aliceY + (row - ALICE.row) * PITCH_Y * spread;
-      const onScreen = cx < 640 && cx + w * scale > 0 && cy < 280 && cy + h * scale > 0;
-      if (onScreen && !(row === ALICE.row && col === ALICE.col)) others.push({ cx, cy, widths });
+      const cx = centerX + (LEFT + col * PITCH_X - centerX) * spread, cy = centerY + (TOP + row * PITCH_Y - centerY) * spread;
+      const inPanel = cx < 620 && cx + w * gridScale > 20 && cy < BOT.y + BOT.h && cy + h * gridScale > BOT.y;
+      if (inPanel && !(row === ALICE.row && col === ALICE.col)) others.push({ cx, cy, widths });
     }
-    // The grid keeps clear of the readers: always on the left, and on the right until the judge has left.
-    const judgeMove = P(ZOOM_AT, 1.5);
-    const fade = (id, x2, y2, stops) => `<linearGradient id="g${D.id}-${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([offset, opacity]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${opacity}"/>`).join('')}</linearGradient><mask id="g${D.id}-${id}mask" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="280"><rect width="640" height="280" fill="url(#g${D.id}-${id})"/></mask>`;
-    D.raw(fade('across', 640, 0, [[0.19, 0], [0.235, 1], [lerp(0.6, 0.8, judgeMove).toFixed(3), 1], [lerp(0.78, 1, judgeMove).toFixed(3), 0]]) + fade('down', 0, 280, [[0, 0], [0.25, 1], [0.75, 1], [1, 0]]));
+    // The grid shows only inside panel 2, fading out at its edges and keeping clear of the readers on the left.
+    const fade = (id, x1, y1, x2, y2, stops) => `<linearGradient id="g${D.id}-${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([offset, opacity]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${opacity}"/>`).join('')}</linearGradient><mask id="g${D.id}-${id}mask" maskUnits="userSpaceOnUse" x="20" y="${BOT.y}" width="600" height="${BOT.h}"><rect x="20" y="${BOT.y}" width="600" height="${BOT.h}" rx="12" fill="url(#g${D.id}-${id})"/></mask>`;
+    D.raw(fade('across', 0, 0, 640, 0, [[0.19, 0], [0.235, 1], [0.8, 1], [0.97, 0]]) + fade('down', 0, BOT.y, 0, BOT.y + BOT.h, [[0, 0], [0.18, 1], [0.82, 1], [1, 0]]));
     G(P(ZOOM_AT, 0.5), () => {
       D.raw(`<g mask="url(#g${D.id}-acrossmask)"><g mask="url(#g${D.id}-downmask)">`);
-      if (others.length) smallCards(others);
+      if (others.length) smallCards(others, gridScale);
       D.raw('</g></g>');
     });
 
-    // Alice's trace: the full card while it's big enough to read, then a small one like the rest.
+    // Alice's copy: the full card while it's big enough to read, then a small one like the rest.
     const detail = A.clamp((scale - 0.25) / 0.25);
-    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [220, 220, 220, 170] }]);
+    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [220, 220, 220, 170] }], scale);
     G(detail, () => {
       D.raw(`<g transform="translate(${aliceX.toFixed(2)} ${aliceY.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-x} ${-y})">`);
       traceCard(D);
       D.raw('</g>');
     });
-    // The judge leaves from the right and comes back below the developer, so it never crosses the cards.
-    traceReader(D, 'developer', 'Developer', lerp(76, 66, judgeMove), 1, lerp(142, 73, judgeMove));
-    G(1 - P(ZOOM_AT, 0.4), () => traceReader(D, 'judge', 'LLM judge', 564, -1));
-    G(P(ZOOM_AT + 1.2, 0.5), () => traceReader(D, 'judge', 'LLM judge', 66, 1, 183));
+    // The readers move down beside the grid. The judge leaves from the right and comes back below the developer,
+    // so it never crosses the cards.
+    const move = P(ZOOM_AT, 1.5);
+    traceReader(D, 'developer', 'Developer', lerp(76, 66, move), 1, lerp(142 + DY, BOT.y + 64, move));
+    G(1 - P(ZOOM_AT, 0.4), () => traceReader(D, 'judge', 'LLM judge', 564, -1, 142 + DY));
+    G(P(ZOOM_AT + 1.2, 0.5), () => traceReader(D, 'judge', 'LLM judge', 66, 1, BOT.y + 174));
     return D.svg();
   }
 
@@ -1301,6 +1315,62 @@ const FIGS = (() => {
     D.t(x + 33, y + 17, label, { anchor: 'start', size: 14, weight: D.st.weight, fill: D.c.dim });
   };
 
+  // A terminal window: the card and a dark header holding the command it runs. Same shape as parkBotWindow.
+  function terminalWindow(D, x, y, w, h, command) {
+    const header = lum(D.c.bg) < 0.2 ? '#334155' : '#202124';
+    D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.5, r: 12, shadow: true });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="${header}"/>`);
+    D.raw(`<path d="M${x + 15},${y + 12} l5,5 l-5,5" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    D.t(x + 30, y + 22, command, { anchor: 'start', size: 13, weight: 700, fill: '#ffffff', mono: true });
+  }
+
+  // The CLI from install to teardown. Top row: on the developer's computer. Bottom row: what deploy and destroy do to
+  // the same AWS account, drawn the same way so they read as before and after.
+  function cliCommands(k, m) {
+    const D = surface(k, m, 640, 452, 'Four terminal windows. Installing the CLI adds three commands: tripwire init, tripwire deploy and tripwire destroy. tripwire init asks for an AWS region, an address for Tripwire and an email for alerts. tripwire deploy builds Tripwire, Laminar and PostgreSQL in the team’s AWS account. tripwire destroy removes all three, leaving empty outlines in the same account.');
+    const { c } = D, H = bgHelpers(D);
+    const X = [20, 330], W = 290, TOP = { y: 10, h: 140 }, LOW = { y: 222, h: 174 };
+    const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
+    const caption = (col, row, title, sub) => H.caption(X[col] + W / 2, row.y + row.h + 26, title, sub);
+
+    terminalWindow(D, X[0], TOP.y, W, TOP.h, 'npm install -g');
+    ['init', 'deploy', 'destroy'].forEach((name, i) => {
+      const y = TOP.y + 62 + i * 27;
+      D.raw(H.check(X[0] + 14, y - 13, 18, H.green, 2.2));
+      t(X[0] + 40, y, `tripwire ${D.span(name, { weight: 700 })}`, { size: 12.5, mono: true, raw: true });
+    });
+    caption(0, TOP, 'Install the CLI', 'Adds three commands');
+
+    terminalWindow(D, X[1], TOP.y, W, TOP.h, 'tripwire init');
+    [['AWS region', 'us-east-1'], ['Address', 'tripwire.example.com'], ['Alert email', 'team@example.com']].forEach(([label, value], i) => {
+      const y = TOP.y + 62 + i * 27;
+      t(X[1] + 16, y, label, { weight: 700 });
+      D.rect(X[1] + 104, y - 15, W - 120, 22, { fill: c.bg, r: 6 });
+      t(X[1] + 113, y, value, { size: 11.5, fill: c.dim });
+    });
+    caption(1, TOP, 'Answer a few questions', 'Where Tripwire runs and who gets alerts');
+
+    const PARTS = [['fargate', 'Tripwire'], ['ec2', 'Laminar'], ['rds', 'PostgreSQL']];
+    const account = (x, command, isDeployed) => {
+      terminalWindow(D, x, LOW.y, W, LOW.h, command);
+      awsArea(D, x + 12, LOW.y + 46, W - 24, LOW.h - 58);
+      t(x + 24, LOW.y + 67, 'Team’s AWS account', { weight: 700, fill: c.dim });
+      PARTS.forEach(([icon, name], i) => {
+        const px = x + 22 + i * 84, py = LOW.y + 78, pw = 78, ph = 74;
+        if (isDeployed) {
+          D.rect(px, py, pw, ph, { fill: c.out, stroke: c.outLine, sw: 1.2, r: 10, shadow: true });
+          awsIcon(D, icon, px + pw / 2 - 16, py + 12, 32);
+        } else D.rect(px, py, pw, ph, { stroke: c.line, sw: 1.4, dash: '4 4', r: 10 });
+        D.t(px + pw / 2, isDeployed ? py + 62 : py + ph / 2 + 4, name, { size: 11.5, weight: isDeployed ? 700 : 400, fill: isDeployed ? c.text : c.dim });
+      });
+    };
+    account(X[0], 'tripwire deploy', true);
+    caption(0, LOW, 'Build everything', 'With Terraform, in about 16 minutes');
+    account(X[1], 'tripwire destroy', false);
+    caption(1, LOW, 'Remove everything', 'Nothing is left behind, including the data');
+    return D.svg();
+  }
+
   function awsEcs(k, m) {
     const D = surface(k, m, 640, 176, 'Tripwire runs as five ECS tasks on Fargate: API, Poller, Runner, Clusterer and Notifier.');
     awsArea(D, 90, 14, 460, 148);
@@ -1784,14 +1854,610 @@ const FIGS = (() => {
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
 
-  // ---- Players for the one-shot animated figures (Figures A and B, the zoom out to many traces, and the four Signals-to-Clusters steps) ----
+  // ======================= How Do We Know It Works? (Figures B, C1, C2, D) =======================
+  // Same parts as the Background figures: ParkBot's chat window, the panels and captions, red for
+  // failures, Tripwire in blue. B, C1 and C2 play once (o.t = seconds in); no o.t = the finished figure.
+
+  // An empty seat: the visitor icon (chatIcon 'user'), as a dashed outline: nobody is there.
+  function emptyUserIcon(D, cx, cy, r) {
+    const { c } = D, size = r * 1.2, k = (size / 24).toFixed(4);
+    D.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.out}" stroke="${c.dim}" stroke-width="1.4" stroke-dasharray="3 2.5"/>`
+      + `<g transform="translate(${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)}) scale(${k})" fill="none" stroke="${c.dim}" stroke-width="1.4" stroke-dasharray="2.6 1.8" stroke-linejoin="round">`
+      + `<circle cx="12" cy="8" r="4.2" vector-effect="non-scaling-stroke"/><path d="M4 20.5a8 7 0 0 1 16 0z" vector-effect="non-scaling-stroke"/></g>`);
+  }
+  // A simulated visitor's icon: ParkBot's robot face in the visitor's colors (color shows the role).
+  function visitorBotIcon(D, cx, cy, r) {
+    const { c } = D, size = r * 1.2;
+    D.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.bubble}"/><g transform="translate(${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)}) scale(${(size / 24).toFixed(4)})" fill="${c.bubbleText}">${ROBOT.replace('fill="#2b7a3a"', `fill="${c.bubble}"`)}</g>`);
+  }
+  // The answer key's heading, the same in C1 and C2: a key icon, the title, and "Hidden from Tripwire".
+  function answerKeyHead(D, x, y, w) {
+    const { c } = D, kx = x + 17, ky = y + 23;
+    D.raw(`<g fill="none" stroke="${c.text}" stroke-width="1.8" stroke-linecap="round"><circle cx="${kx - 4}" cy="${ky}" r="4.5"/>`
+      + `<path d="M${kx + 0.5},${ky} H${kx + 9} M${kx + 6.5},${ky} v3.5 M${kx + 9},${ky} v3"/></g>`);
+    D.t(x + 32, y + 28, 'Answer key', { anchor: 'start', size: 12.5, weight: 700 });
+    const ex = x + 17, ey = y + 47; // an eye, crossed out
+    D.raw(`<g fill="none" stroke="${c.dim}" stroke-width="1.3" stroke-linecap="round"><path d="M${ex - 7},${ey} q7,-6.5 14,0 q-7,6.5 -14,0 Z"/>`
+      + `<circle cx="${ex}" cy="${ey}" r="2"/><path d="M${ex - 7},${ey + 6} L${ex + 7},${ey - 6}"/></g>`);
+    D.t(x + 32, y + 51, 'Hidden from Tripwire', { anchor: 'start', size: 11, fill: c.dim, weight: 600 });
+    D.raw(`<line x1="${x + 14}" y1="${y + 64}" x2="${x + w - 14}" y2="${y + 64}" stroke="${c.outLine}" stroke-width="1"/>`);
+  }
+  // Just the card and green header of a ParkBot window: the windows stacked behind another one.
+  function parkBotBack(D, x, y, w, h) {
+    D.rect(x, y, w, h, { fill: D.c.out, stroke: D.c.outLine, sw: 1.2, r: 12 });
+    D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="#2b7a3a"/>`);
+    D.raw(`<g transform="translate(${x + 11} ${y + 7}) scale(0.8)" fill="#ffffff">${ROBOT}</g>`);
+  }
+
+  // B. ParkBot has no real visitors, so bots visit it: one bot's chat, then a stack of them.
+  const FIGBOTS = { END: 4.4, RATE: 0.6 };
+  function figBots(k, m, o = {}) {
+    const D = surface(k, m, 640, 300, 'Two panels. No Alice: an empty ParkBot chat window; an empty, dashed message bubble with a dashed visitor icon marks where a visitor would be; ParkBot had no real visitors. Simulated visitors: a ParkBot chat between two robots: the visitor’s messages carry a dark robot icon and ParkBot’s a green one. The robot asks about campsites in Glacier this Friday; ParkBot says there are open sites and offers to book one; the robot says yes, for two. Behind it, a stack of more ParkBot chats.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const Y = 10, PH = 236, X = [20, 260], PW = [220, 360], T = [0, 1.0];
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o2 });
+
+    // 1. ParkBot, empty: where a visitor's first message would be, an empty bubble and an empty seat.
+    // Icons in this figure sit beside the bubbles, chat-avatar style, and larger than the Background's corner
+    // icons (r 9): who's talking is this figure's point. Panel 1's empty seat is in the same spot as panel 2's bot.
+    const RB = 17, pad = 14, gapI = 7;
+    G(P(T[0], 0.3), () => {
+      parkBotWindow(D, X[0], Y, PW[0], PH);
+      const icx = X[0] + PW[0] - pad - RB, by = Y + 52, bw = 128, bx = icx - RB - gapI - bw;
+      D.raw(`<rect x="${bx}" y="${by}" width="${bw}" height="44" rx="10" fill="none" stroke="${c.dim}" stroke-width="1.3" stroke-dasharray="4 4"/>`);
+      emptyUserIcon(D, icx, by + 22, RB);
+      D.t(X[0] + PW[0] / 2, Y + 150, 'No messages yet', { size: 12, fill: c.dim });
+      D.rect(X[0] + 12, Y + PH - 38, PW[0] - 24, 26, { fill: 'none', stroke: c.outLine, sw: 1.2, r: 13 });
+      t(X[0] + 24, Y + PH - 21, 'Ask ParkBot…', { size: 11, fill: c.dim });
+    });
+    G(P(T[0] + 0.2, 0.4), () => H.caption(X[0] + PW[0] / 2, Y + PH + 26, 'No Alice', 'ParkBot had no real visitors'));
+
+    // 2. A bot's chat, in front of a stack of others ("and many more").
+    const off = 10, back = 3, fx = X[1], fy = Y + off * back, fw = PW[1] - off * back, fh = PH - off * back;
+    for (let i = back; i >= 1; i--) G(P(3.1 + (back - i) * 0.25, 0.3), () => parkBotBack(D, fx + i * off, fy - i * off, fw, fh));
+    G(P(T[1], 0.3), () => parkBotWindow(D, fx, fy, fw, fh));
+    const msgs = [
+      { bot: true, top: 48, width: 180, lines: ['Any campsites in Glacier', 'this Friday?'] },
+      { bot: false, top: 104, width: 180, lines: ['Yes, there are open sites.', 'Want me to book one?'] },
+      { bot: true, top: 160, width: 150, lines: ['Yes please, for two.'] },
+    ];
+    msgs.forEach(({ bot, top, width, lines }, i) => G(P(T[1] + 0.4 + i * 0.55, 0.3), () => {
+      const bh = 14 + lines.length * 15, by = fy + top;
+      const icx = bot ? fx + fw - pad - RB : fx + pad + RB;
+      const bx = bot ? icx - RB - gapI - width : icx + RB + gapI;
+      D.rect(bx, by, width, bh, { fill: bot ? c.bubble : c.bg, r: 10 });
+      lines.forEach((ln, j) => t(bx + 11, by + 18 + j * 15, ln, { fill: bot ? c.bubbleText : c.text }));
+      // The same robot face for both: green for ParkBot, the visitor's dark colors for the visitor bot.
+      const icy = by + Math.min(bh / 2, 22);
+      if (bot) visitorBotIcon(D, icx, icy, RB);
+      else chatIcon(D, 'bot', icx, icy, RB);
+    }));
+    G(P(T[1] + 0.2, 0.4), () => H.caption(X[1] + PW[1] / 2, Y + PH + 26, 'Simulated visitors', 'Bots talking to ParkBot, generating many traces'));
+    return D.svg();
+  }
+
+  // C1. We plant a bug in ParkBot: a switch only the team sees. Only the requests it touches break, and we
+  // write down which ones.
+  const FIGPLANT = { END: 5.0, RATE: 0.6 };
+  function figPlant(k, m, o = {}) {
+    const D = surface(k, m, 640, 346, 'Three panels. We plant a bug in ParkBot: four bug switches; the third, labeled wrong-park bug, is turned on, and the other three stay off; a visitor asks ParkBot to book a site in Glacier, and ParkBot replies that they are booked in Glacier Bay, the wrong park. Some requests go wrong: a grid of sixteen small chats, four of them marked red and numbered 3, 8, 10 and 15; only the ones asking for Glacier. We record each break: an answer key, hidden from Tripwire, listing requests 3, 8, 10 and 15, each with wrong park.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const Y = 10, PH = 278, X = [20, 255, 466], PW = [220, 196, 154];
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o2 });
+    const TS = 2.1, STEP = 0.14; // when the grid starts, and the gap between requests
+
+    // 1. The switch, then one Glacier request that goes wrong.
+    {
+      const x = X[0], w = PW[0];
+      G(P(0, 0.3), () => H.panel(x, Y, w, PH));
+      const on = P(0.5, 0.35), sy = Y + 26;
+      // Four bug switches; the wrong-park bug is the third, the only one turned on. The others are
+      // unlabeled (no detail) and stay off: one of several bugs we can plant.
+      const tx = x + w - 76, rowY2 = (i) => sy + i * 22;
+      G(P(0.1, 0.3), () => [86, 70, null, 96].forEach((bw, i) => {
+        const ry = rowY2(i);
+        if (bw == null) return;
+        D.rect(x + 16, ry - 4, bw, 8, { fill: c.outLine, r: 4 });
+        D.rect(tx, ry - 9, 36, 18, { fill: c.outLine, r: 9 });
+        D.raw(`<circle cx="${tx + 9}" cy="${ry}" r="6" fill="#ffffff"/>`);
+      }));
+      G(P(0.1, 0.3), () => {
+        const ry = rowY2(2), track = on > 0.5 ? c.bad : c.outLine;
+        t(x + 16, ry + 4.5, 'Wrong-park bug', { size: 12.5, weight: 700 });
+        D.rect(tx, ry - 9, 36, 18, { fill: track, r: 9 });
+        D.raw(`<circle cx="${(tx + 9 + 18 * on).toFixed(1)}" cy="${ry}" r="6" fill="#ffffff"/>`);
+        D.t(tx + 42, ry + 4, on > 0.5 ? 'on' : 'off', { anchor: 'start', size: 11, weight: 600, fill: on > 0.5 ? c.bad : c.dim });
+      });
+      G(P(0.1, 0.3), () => t(x + 16, sy + 92, 'Only our team sees these switches', { size: 11, fill: c.dim }));
+      const wx = x + 12, wy = Y + 128, ww = w - 24, wh = 140, pad = 10;
+      G(P(0.9, 0.3), () => parkBotWindow(D, wx, wy, ww, wh));
+      G(P(1.2, 0.3), () => parkBotBubble(D, 'user', wx + ww - pad - 112, wy + 42, 112, ['Book me a site', 'in Glacier.']));
+      G(P(1.65, 0.3), () => parkBotBubble(D, 'bot', wx + pad, wy + 90, 140, ['Done! You’re booked', `in ${D.span('Glacier Bay', { fill: c.bad, weight: 700 })}.`]));
+      G(P(0.2, 0.4), () => H.caption(x + w / 2, Y + PH + 26, 'We plant a bug in ParkBot', 'Glacier requests go to Glacier Bay'));
+    }
+
+    // 2. Many requests: most fine, the Glacier ones broken (red, numbered).
+    const BROKEN = [2, 7, 9, 14];
+    {
+      const x = X[1], w = PW[1], cols = 4, rows = 4, tw = 37, th = 48, gap = 8;
+      const gx = x + (w - (cols * tw + (cols - 1) * gap)) / 2, gy = Y + (PH - 234) / 2;
+      G(P(TS - 0.3, 0.3), () => H.panel(x, Y, w, PH));
+      for (let i = 0; i < cols * rows; i++) {
+        const bx = gx + (i % cols) * (tw + gap), by = gy + Math.floor(i / cols) * (th + gap + 6), bad = BROKEN.includes(i);
+        G(P(TS + i * STEP, 0.25), () => {
+          D.rect(bx, by, tw, th, { fill: c.out, stroke: bad ? c.bad : c.outLine, sw: bad ? 1.6 : 1, r: 6 });
+          D.raw(`<path d="M${bx},${by + 10} V${by + 6} a6,6 0 0 1 6,-6 H${bx + tw - 6} a6,6 0 0 1 6,6 V${by + 10} Z" fill="#2b7a3a"/>`);
+          D.raw(`<g transform="translate(${bx + 4} ${by + 1.3}) scale(0.31)" fill="#ffffff">${ROBOT}</g>`);
+          D.rect(bx + tw - 25, by + 15, 20, 7, { fill: c.bubble, r: 3.5 });
+          D.rect(bx + 5, by + 28, 24, 7, { fill: bad ? c.bad : c.outLine, r: 3.5 });
+          if (bad) {
+            D.raw(`<circle cx="${bx + tw}" cy="${by}" r="8.5" fill="${c.bad}"/>`);
+            D.t(bx + tw, by + 4, String(i + 1), { size: 10, weight: 700, fill: '#ffffff' });
+          }
+        });
+      }
+      G(P(TS - 0.1, 0.4), () => H.caption(x + w / 2, Y + PH + 26, 'Some requests go wrong', 'Only the ones asking for Glacier'));
+    }
+
+    // 3. The answer key: each broken request, written down as it happens.
+    {
+      const x = X[2], w = PW[2];
+      G(P(TS - 0.3, 0.3), () => {
+        H.panel(x, Y, w, PH);
+        answerKeyHead(D, x, Y, w);
+      });
+      BROKEN.forEach((i, j) => G(P(TS + i * STEP + 0.15, 0.3), () => {
+        const ry = Y + 92 + j * 40;
+        D.raw(`<circle cx="${x + 18}" cy="${ry - 4}" r="3.5" fill="${c.bad}"/>`);
+        t(x + 28, ry, `Request ${i + 1}`, { size: 12, weight: 600 });
+        t(x + 28, ry + 15, 'wrong park', { size: 11, fill: c.dim });
+      }));
+      G(P(TS - 0.1, 0.4), () => H.caption(x + w / 2, Y + PH + 26, 'We record each break', 'Which request, which bug'));
+    }
+    return D.svg();
+  }
+
+  // C2. C1's answer key next to the Cluster Tripwire made for the same bug. Lines link each recorded break
+  // to its event in the Cluster: one break has no event (missed), one event has no break (not in the key).
+  // The Cluster's name is real (test run park-s10); which requests are missed or extra is illustrative.
+  const FIGCOMPARE = { END: 5.6, RATE: 0.6 };
+  function figCompare(k, m, o = {}) {
+    const D = surface(k, m, 640, 300, 'Two panels. Answer key, hidden from Tripwire: the four requests where we planted the wrong-park bug, requests 3, 8, 10 and 15. We grade what Tripwire found: a Tripwire Cluster named Glacier National Park Lookups Returning Glacier Bay, holding events for requests 3, 8, 15 and 12. Requests 3, 8 and 15 get check marks and lines to their events. Request 10 has no event: missed. Request 12 has an event but is not in the key.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const Y = 10, PH = 236, X = [20, 296], PW = [206, 324];
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 11.5, ...o2 });
+    const ROWS = [3, 8, 10, 15], rowY = (j) => Y + 92 + j * 40; // as in C1's answer key
+    // Tripwire's events, by request; 10 is missing and 12 is extra.
+    const cx = X[1] + PW[1] / 2, cy = Y + 152, R = 70;
+    const EV = { 3: [cx - 38, cy - 34], 8: [cx + 2, cy - 10], 15: [cx - 26, cy + 30], 12: [cx + 36, cy + 22] };
+    const T = { right: 1.0, ev: 1.5, link: 2.7 };
+
+    // 1. The answer key, carried over from C1.
+    G(P(0, 0.3), () => {
+      H.panel(X[0], Y, PW[0], PH);
+      answerKeyHead(D, X[0], Y, PW[0]);
+      ROWS.forEach((r, j) => {
+        const ry = rowY(j);
+        D.raw(`<circle cx="${X[0] + 18}" cy="${ry - 4}" r="3.5" fill="${c.bad}"/>`);
+        t(X[0] + 28, ry, `Request ${r}`, { size: 12, weight: 600 });
+        t(X[0] + 28, ry + 15, 'wrong park', { size: 11, fill: c.dim });
+      });
+    });
+    G(P(0.2, 0.4), () => H.caption(X[0] + PW[0] / 2, Y + PH + 26, 'Answer key', 'What we know went wrong'));
+
+    // 2. Tripwire's Cluster: a named blue ring of events, numbered by request.
+    G(P(T.right, 0.35), () => {
+      H.panel(X[1], Y, PW[1], PH);
+      D.raw(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c.tw}" fill-opacity=".07" stroke="${c.tw}" stroke-width="1.8"/>`);
+      D.rect(cx - 30, Y + 14, 60, 18, { fill: 'none', stroke: c.tw, sw: 1.2, r: 9 });
+      D.t(cx, Y + 27, 'Cluster', { size: 10.5, weight: 700, fill: c.tw });
+      D.t(cx, Y + 52, 'Glacier National Park Lookups', { size: 12.5, weight: 700 });
+      D.t(cx, Y + 68, 'Returning Glacier Bay', { size: 12.5, weight: 700 });
+    });
+    Object.entries(EV).forEach(([r, [ex, ey]], i) => G(P(T.ev + i * 0.25, 0.3), () => {
+      D.raw(`<circle cx="${ex}" cy="${ey}" r="11" fill="${c.tw}"/>`);
+      D.t(ex, ey + 4, r, { size: 11, weight: 700, fill: '#ffffff' });
+    }));
+    G(P(T.right + 0.2, 0.4), () => H.caption(X[1] + PW[1] / 2, Y + PH + 26, 'We grade what Tripwire found', 'One missed, one not in the key'));
+
+    // 3. The check: link each break to its event; flag the miss and the extra.
+    const lx = X[0] + PW[0] - 12;
+    ROWS.forEach((r, j) => {
+      const t0 = T.link + j * 0.45, ry = rowY(j) - 4;
+      if (EV[r]) {
+        const [ex, ey] = EV[r], f = P(t0, 0.4);
+        if (f <= 0) return;
+        const a = Math.atan2(ey - ry, ex - lx - 6), endX = ex - 13 * Math.cos(a), endY = ey - 13 * Math.sin(a);
+        D.raw(`<path d="M${lx - 4.5},${ry} l3.5,3.5 l6,-7" fill="none" stroke="${c.tw}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="${lx + 6}" y1="${ry}" x2="${A.lerp(lx, endX, f).toFixed(1)}" y2="${A.lerp(ry, endY, f).toFixed(1)}" stroke="${c.tw}" stroke-width="1.6"/>`);
+      } else G(P(t0, 0.3), () => {
+        D.raw(`<path d="M${lx - 4},${ry - 4} l8,8 m0,-8 l-8,8" stroke="${c.bad}" stroke-width="2" stroke-linecap="round"/>`);
+        D.t(lx + 12, ry + 4, 'missed', { anchor: 'start', size: 11.5, weight: 700, fill: c.bad });
+      });
+    });
+    G(P(T.link + 4 * 0.45 + 0.1, 0.35), () => {
+      const [ex, ey] = EV[12];
+      D.raw(`<circle cx="${ex}" cy="${ey}" r="16" fill="none" stroke="${c.dim}" stroke-width="1.3" stroke-dasharray="3 3"/>`);
+      D.t(ex + 22, ey + 4, 'not in the key', { anchor: 'start', size: 11, weight: 600, fill: c.dim });
+    });
+    return D.svg();
+  }
+
+  // D. Realism vs. what we know is wrong, as a small table with an icon per kind of traffic. Static.
+  function figRealism(k, m) {
+    const cols = [
+      { key: 'park', name: 'ParkBot traffic', dots: 1, real: ['Bots, and bugs', 'we planted'], known: ['Every broken request,', 'and which bug'] },
+      { key: 'tau', name: 'τ-bench', dots: 2, real: ['Scripted', 'customer tasks'], known: ['Whether each', 'conversation passed'] },
+      { key: 'users', name: 'Real users', dots: 3, real: ['The real thing'], known: ['Nothing,', 'in advance'] },
+    ];
+    const desc = `A table comparing ${cols.map((c2) => c2.name).join(', ')}. ` + cols.map((c2) => `${c2.name}: ${c2.dots} of 3 for realism (${c2.real.join(' ')}); what we know is wrong: ${c2.known.join(' ')}.`).join(' ');
+    const D = surface(k, m, 640, 262, desc);
+    const { c, st } = D;
+    const H = bgHelpers(D);
+    const X0 = 20, W = 600, LW = 140, cw = (W - LW) / cols.length;
+    const colX = (i) => X0 + LW + i * cw, mid = (i) => colX(i) + cw / 2;
+    const rows = { head: 92, line1: 106, real: 132, line2: 182, known: 210 };
+    H.panel(X0, 10, W, 240);
+    const icon = {
+      park: (cx) => { // a small ParkBot window: green header with ParkBot's robot face, two bubbles
+        const x = cx - 30, y = 26, w = 60, h = 44;
+        D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.2, r: 7 });
+        D.raw(`<path d="M${x},${y + 13} V${y + 7} a7,7 0 0 1 7,-7 H${x + w - 7} a7,7 0 0 1 7,7 V${y + 13} Z" fill="#2b7a3a"/>`);
+        D.raw(`<g transform="translate(${x + 4} ${y + 1.6}) scale(0.4)" fill="#ffffff">${ROBOT}</g>`);
+        D.rect(x + w - 30, y + 19, 24, 8, { fill: c.bubble, r: 4 });
+        D.rect(x + 6, y + 31, 30, 8, { fill: c.outLine, r: 4 });
+      },
+      tau: (cx) => { // τ-bench has no logo; its site shows the name as text, so: a large τ
+        D.raw(`<text x="${cx}" y="66" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="50" fill="${c.text}">τ</text>`);
+      },
+      users: (cx) => { // a small crowd
+        const person = (px, py, s2, op) => D.raw(`<g opacity="${op}"><circle cx="${px}" cy="${py}" r="${6.5 * s2}" fill="${c.dim}"/><path d="M${px - 12 * s2},${py + 22 * s2} a${12 * s2},${11 * s2} 0 0 1 ${24 * s2},0 Z" fill="${c.dim}"/></g>`);
+        person(cx - 18, 38, 0.85, 0.55); person(cx + 18, 38, 0.85, 0.55); person(cx, 34, 1.05, 1);
+      },
+    };
+    cols.forEach((col, i) => {
+      icon[col.key](mid(i));
+      D.t(mid(i), rows.head, col.name, { size: 13, weight: st.weight });
+    });
+    const t = (x, y, s, o2 = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o2 });
+    [rows.line1, rows.line2].forEach((ly) => D.raw(`<line x1="${X0 + 14}" y1="${ly}" x2="${X0 + W - 14}" y2="${ly}" stroke="${c.outLine}" stroke-width="1"/>`));
+    t(X0 + 16, rows.real + 4, 'How realistic', { weight: 700 });
+    t(X0 + 16, rows.known, 'What we know', { weight: 700 });
+    t(X0 + 16, rows.known + 16, 'is wrong', { weight: 700 });
+    cols.forEach((col, i) => {
+      [0, 1, 2].forEach((d) => {
+        const dx = mid(i) - 16 + d * 16, filled = d < col.dots;
+        D.raw(`<circle cx="${dx}" cy="${rows.real - 4}" r="5.5" fill="${filled ? c.text : 'none'}" stroke="${c.text}" stroke-width="1.5"/>`);
+      });
+      col.real.forEach((ln, j) => D.t(mid(i), rows.real + 18 + j * 15, ln, { size: 11.5, fill: c.dim }));
+      col.known.forEach((ln, j) => D.t(mid(i), rows.known + j * 16, ln, { size: 12 }));
+    });
+    return D.svg();
+  }
+
+  // ---- Players for the one-shot animated figures (Figures A and B, the zoom out to many traces, the four
+  // Signals-to-Clusters steps, and the How Do We Know It Works? figures) ----
   // Each .tw-fig[data-anim-fig] waits on its first frame and plays from the beginning the first time it's
   // half in view, drawing frames for the current theme, then puts its static SVGs back. It plays only once,
   // except a figure with LOOP, which plays again every LOOP seconds while it stays on screen.
   // Nothing runs off screen: scrolling away mid-play jumps to the finished figure, a LOOP figure's timer
   // stops, and the static SVGs' flowing dots (SMIL) are paused until the figure is back in view.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
-  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, stepSignal: STEPS.signal, stepTraces: STEPS.traces, stepJudge: STEPS.judge, stepClusters: STEPS.clusters };
+  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, stepSignal: STEPS.signal, stepTraces: STEPS.traces, stepJudge: STEPS.judge, stepClusters: STEPS.clusters,
+    figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
+
+  // ======================= Clusterer: Figures 14 (summarizing) and 15 (joining and forming Clusters) =======================
+  // Real data from comparison run park-s7 (Dec 8): three Issues events from the Cluster "Wrong Park Results Left
+  // Uncorrected" (events 112, 41, 100), their real summaries, and event 124 (no Cluster) for the pool.
+  // A line is a list of [text, kind]: '' plain, 'd' a detail that varies (dimmed), 'p' a park name (marker), with
+  // "Bay" in red inside it.
+  const clusterLine = (D, segs, lit = true) => segs.map(([s, k]) => {
+    if (!lit) return D.span(s);
+    if (k === 'd') return D.span(s, { fill: D.c.dim });
+    if (k !== 'p') return D.span(s);
+    const dark = lum(D.c.bg) < 0.2, mk = dark ? '#5b4a14' : '#fde68a';
+    const inner = s.split(/(Bay)/).map((p) => (p === 'Bay' ? `<tspan fill="${D.c.bad}" font-weight="700">Bay</tspan>` : esc(p))).join('');
+    return `<tspan stroke="${mk}" stroke-width="9" stroke-linejoin="round" paint-order="stroke" font-weight="600">${inner}</tspan>`;
+  }).join('');
+  const SUMMARY_EVENTS = [
+    { lines: [
+      [['The booking result says the park is ', ''], ['“Glacier Bay National Park”', 'p'], [' (S3), while the assistant told the user', 'd']],
+      [['“Glacier National Park”', 'p'], [' (S4). The confirmation also had to reproduce the booking details exactly as returned.', 'd']]],
+      summary: [
+        [['The assistant reports ', ''], ['Glacier National', 'p']],
+        [['Park', 'p'], [' even though the booking tool', '']],
+        [['confirms ', ''], ['Glacier Bay National Park', 'p'], ['.', '']]] },
+    { lines: [
+      [['The tool returned availability for ', 'd'], ['“Glacier Bay National Park”', 'p'], [' (S3), but the assistant told the user', 'd']],
+      [['campsites were available at ', 'd'], ['“Glacier National Park”', 'p'], [' and offered to proceed with a booking there (S4).', 'd']]],
+      summary: [
+        [['The assistant reports availability at', '']],
+        [['Glacier National Park', 'p'], [' even though the', '']],
+        [['tool returned availability for ', ''], ['Glacier', 'p']],
+        [['Bay National Park', 'p'], ['.', '']]] },
+    { lines: [
+      [['The tool result identifies the park as ', 'd'], ['“Glacier Bay National Park,”', 'p'], [' but the assistant told the user it found', 'd']],
+      [['availability at ', 'd'], ['“Glacier National Park”', 'p'], [' and presented Bartlett Cove’s sites as matching the request.', 'd']]],
+      summary: [
+        [['The assistant presents ', ''], ['Glacier Bay', 'p']],
+        [['availability as matching the user’s', '']],
+        [['request for ', ''], ['Glacier National Park', 'p'], ['.', '']]] },
+  ];
+  const clusterHue = (D) => (D.c.hues ? D.c.hues.clusters[0] : D.c.tw);
+  const eventHue = (D) => (D.c.hues ? D.c.hues.events[0] : D.c.tw);
+  // A summary card: a cyan bar on the left, then the summary's lines.
+  // Draws something marked (draw(true)) and unmarked (draw(false)), with the marking swept in from the left:
+  // f = how far across the span [x0, x0 + w] it has got (0 to 1).
+  function sweepDraw(D, x0, w, f, draw) {
+    if (f >= 1) return draw(true);
+    if (f <= 0) return draw(false);
+    const n = D.sweeps = (D.sweeps || 0) + 1, a = `g${D.id}-sw${n}a`, b = `g${D.id}-sw${n}b`, xs = x0 + w * f;
+    D.raw(`<defs><clipPath id="${a}"><rect x="${x0 - 12}" y="0" width="${xs - x0 + 12}" height="2000"/></clipPath><clipPath id="${b}"><rect x="${xs}" y="0" width="${w + 12}" height="2000"/></clipPath></defs>`);
+    D.raw(`<g clip-path="url(#${a})">`); draw(true); D.raw(`</g><g clip-path="url(#${b})">`); draw(false); D.raw('</g>');
+  }
+  function summaryCard(D, x, y, w, h, lines, prog = () => 1) {
+    D.rect(x, y, w, h, { fill: D.c.bg, stroke: D.c.outLine, sw: 1, r: 8 });
+    D.raw(`<rect x="${x}" y="${y + 8}" width="4" height="${h - 16}" rx="2" fill="${clusterHue(D)}"/>`);
+    const top = y + (h - (lines.length - 1) * 15) / 2 + 4;
+    lines.forEach((ln, i) => sweepDraw(D, x + 10, w - 16, prog(i), (lit) => D.t(x + 14, top + i * 15, clusterLine(D, ln, lit), { anchor: 'start', size: 11, raw: true, keepSpaces: true })));
+  }
+
+  // Placeholder text: bars in place of words, so a card reads as "more of these" without more to read.
+  // bars: [[length, kind], ...] in px, kind as in clusterLine ('' plain, 'd' dimmed, 'p' park name).
+  function textBars(D, x, y, bars, lit = true) {
+    const dark = lum(D.c.bg) < 0.2, mk = dark ? '#5b4a14' : '#fde68a';
+    let xx = x;
+    bars.forEach(([w, k]) => {
+      if (lit && k === 'p') D.raw(`<rect x="${xx - 2}" y="${y - 4.5}" width="${w + 4}" height="9" rx="4.5" fill="${mk}"/>`);
+      D.raw(`<rect x="${xx}" y="${y - 2}" width="${w}" height="4" rx="2" fill="${!lit ? D.c.dim : k === 'd' ? D.c.outLine : (k === 'p' ? (dark ? '#e8d48a' : '#a16207') : D.c.dim)}"/>`);
+      xx += w + 5;
+    });
+  }
+
+  // Summarizing: one of the judge's findings about the Glacier bug, in full (long: step references and details
+  // the summary drops, dimmed), goes through the summarizer and comes out as a three-line summary. The marks are
+  // ours, not the judge's or the summarizer's: they sweep in on both sides only once the summaries exist. Two more
+  // findings and their summaries are drawn as bars: the summaries' park names line up, the findings' don't.
+  const FIGSUMMARIZE = { END: 4.4, RATE: 0.6 };
+  const FINDING_112 = [
+    [['The booking result says the park is', '']],
+    [['“Glacier Bay National Park”', 'p'], [' (S3)', 'd'], [', while', '']],
+    [['the assistant told the user ', ''], ['“Glacier', 'p']],
+    [['National Park”', 'p'], [' (S4). The confirmation', 'd']],
+    [['also had to reproduce the booking', 'd']],
+    [['details exactly as returned. The user', 'd']],
+    [['may believe they have a reservation at', 'd']],
+    [['the requested park when the tool', 'd']],
+    [['confirmed a different park.', 'd']],
+  ];
+  function figSummarize(k, m, o = {}) {
+    const D = surface(k, m, 640, 344, 'Two panels joined by the summarizer. Left, the judge’s findings: one shown in full, nine lines long: The booking result says the park is Glacier Bay National Park (S3), while the assistant told the user Glacier National Park (S4). The confirmation also had to reproduce the booking details exactly as returned. The user may believe they have a reservation at the requested park when the tool confirmed a different park. Two more findings are drawn as bars. Right, the summaries: the same finding in three lines: The assistant reports Glacier National Park even though the booking tool confirms Glacier Bay National Park. The two other summaries are shown in full too, and read similarly: The assistant reports availability at Glacier National Park even though the tool returned availability for Glacier Bay National Park; The assistant presents Glacier Bay availability as matching the user’s request for Glacier National Park.');
+    const { c, st } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const X = [20, 352], PW = 268, Y = 10, PH = 282, CW = 242;
+    // rows: the full card, then two placeholder rows, at the same heights on both sides
+    const FULL_H = 172, ROW_H = 36, rowY = [Y + 14, Y + 14 + FULL_H + 10, Y + 14 + FULL_H + 10 + ROW_H + 8];
+    const CX = 320, CY = Y + PH / 2;
+    // The summarizer runs on plain text; once the summaries exist, the marking sweeps down both panels at once.
+    const T = { node: 0.7, go: 1.0, right: 1.8, sum: 2.05, hl: 2.9 };
+    T.sumHl = T.hl;
+    // Each line's marking sweeps left to right; lines start STEP apart, so the sweep also cascades down.
+    const STEP = 0.1, SWEEP = 0.3;
+    const sweepAt = (t0) => (A.anim ? A.clamp((A.t - t0) / SWEEP) : 1);
+    const prog = (step) => sweepAt(T.hl + step * STEP);
+    const findingStep = (j) => Math.min(j, 4); // the first four lines one by one, then the rest of the finding at once
+    const SUM_HS = [66, 80, 66], SUM_TOP = Y + (PH - (SUM_HS[0] + SUM_HS[1] + SUM_HS[2] + 20)) / 2;
+    const sumY = [SUM_TOP, SUM_TOP + SUM_HS[0] + 10, SUM_TOP + SUM_HS[0] + SUM_HS[1] + 20];
+    const sumLineBase = [0, 3, 7]; // the summaries' lines, counted down all three cards
+    const cardH = (side, i) => (side ? SUM_HS[i] : i ? ROW_H : FULL_H), cardY = (side, i) => (side ? sumY[i] : rowY[i]);
+    const fade = `g${D.id}-fade`, clip = `g${D.id}-clip`;
+    D.raw(`<defs><linearGradient id="${fade}" x1="0" x2="1"><stop offset="0" stop-color="${c.bg}" stop-opacity="0"/><stop offset="1" stop-color="${c.bg}"/></linearGradient>`
+      + `<clipPath id="${clip}">${[1, 2].map((i) => `<rect x="${X[0] + 13}" y="${rowY[i]}" width="${CW}" height="${ROW_H}" rx="8"/>`).join('')}</clipPath></defs>`);
+
+    G(P(0, 0.3), () => H.panel(X[0], Y, PW, PH));
+    G(P(T.right, 0.3), () => H.panel(X[1], Y, PW, PH));
+
+    // The summarizer, with lines in from each finding and out to each summary.
+    const mid = (side, i) => cardY(side, i) + cardH(side, i) / 2;
+    const lineIn = (i) => `M${X[0] + 13 + CW},${mid(0, i)} C${CX - 18},${mid(0, i)} ${CX - 30},${CY} ${CX - 22},${CY}`;
+    const lineOut = (i) => `M${CX + 22},${CY} C${CX + 30},${CY} ${X[1] + 2},${mid(1, i)} ${X[1] + 13},${mid(1, i)}`;
+    G(P(T.go, 0.4), () => [0, 1, 2].forEach((i) => D.raw(`<path d="${lineIn(i)}" fill="none" stroke="${eventHue(D)}" stroke-width="1.5" opacity=".7"/>`)));
+    G(P(T.right, 0.4), () => [0, 1, 2].forEach((i) => D.raw(`<path d="${lineOut(i)}" fill="none" stroke="${clusterHue(D)}" stroke-width="1.5" opacity=".7"/>`)));
+    G(P(T.node, 0.3), () => {
+      D.raw(`<circle cx="${CX}" cy="${CY}" r="22" fill="${st.stage ? `url(#g${D.id}-clusters)` : clusterHue(D)}"${st.shadow ? ` filter="url(#s${D.id})"` : ''}/>`);
+      [16, 11, 6].forEach((w, j) => D.raw(`<rect x="${CX - 8}" y="${CY - 8 + j * 6.5}" width="${w}" height="2.6" rx="1.3" fill="#ffffff"/>`));
+      D.t(CX, CY + 38, 'Summarizer', { size: 11, weight: 700, fill: clusterHue(D), halo: true });
+    });
+
+    // 1. The judge's findings: one in full, two as bars that run past the card's edge.
+    const findingHead = (x, y, small) => {
+      chatIcon(D, 'judge', x + 17, y + (small ? ROW_H / 2 : 17), small ? 8 : 9);
+      if (!small) {
+        D.t(x + 32, y + 21, 'Judge’s finding', { anchor: 'start', size: 11, weight: 700 });
+      }
+    };
+    G(P(0.15, 0.3), () => {
+      const x = X[0] + 13, y = rowY[0];
+      D.rect(x, y, CW, FULL_H, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      findingHead(x, y);
+      FINDING_112.forEach((ln, j) => sweepDraw(D, x + 8, CW - 14, prog(findingStep(j)), (lit) => D.t(x + 12, y + 42 + j * 15, clusterLine(D, ln, lit), { anchor: 'start', size: 11, raw: true, keepSpaces: true })));
+    });
+    const FIND_BARS = [
+      [[[26, 'd'], [40, ''], [74, 'p'], [16, 'd'], [52, '']], [[60, 'd'], [64, 'p'], [70, 'd'], [40, 'd']]],
+      [[[44, ''], [34, 'd'], [80, 'p'], [60, 'd']], [[38, 'd'], [22, ''], [70, 'p'], [56, 'd'], [50, 'd']]],
+    ];
+    [1, 2].forEach((i) => G(P(0.3 + i * 0.15, 0.3), () => {
+      const x = X[0] + 13, y = rowY[i];
+      D.rect(x, y, CW, ROW_H, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      findingHead(x, y, true);
+      D.raw(`<g clip-path="url(#${clip})">`);
+      FIND_BARS[i - 1].forEach((bars, j) => sweepDraw(D, x + 28, CW - 28, prog(4 + i + j * 0.5), (lit) => textBars(D, x + 32, y + 13 + j * 11, bars, lit)));
+      D.raw(`<rect x="${x + CW - 50}" y="${y + 2}" width="49" height="${ROW_H - 4}" fill="url(#${fade})"/></g>`);
+    }));
+
+    // Copies of the findings shrink into the summarizer.
+    if (A.anim) [0, 1, 2].forEach((i) => {
+      const f = P(T.go + 0.1 + i * 0.12, 0.45);
+      if (f <= 0 || f >= 1) return;
+      const h0 = cardH(0, i), x = A.lerp(X[0] + 13, CX - 6, f), y = A.lerp(rowY[i], CY - 4, f), w = A.lerp(CW, 12, f), h = A.lerp(h0, 8, f);
+      D.rect(x, y, w, h, { fill: c.out, stroke: eventHue(D), sw: 1.3, r: A.lerp(8, 3, f) });
+    });
+
+    // 2. The summaries, all three in full.
+    [0, 1, 2].forEach((i) => {
+      const f = P(T.sum + i * 0.22, 0.35);
+      if (f <= 0) return;
+      const x = X[1] + 13, y = sumY[i], h0 = cardH(1, i);
+      if (f < 1) {
+        D.raw(`<g opacity="${f.toFixed(3)}">`);
+        D.rect(A.lerp(CX, x, f), A.lerp(CY - 4, y, f), A.lerp(10, CW, f), A.lerp(8, h0, f), { fill: c.bg, stroke: clusterHue(D), sw: 1.2, r: 8 });
+        D.raw('</g>');
+        return;
+      }
+      summaryCard(D, x, y, CW, h0, SUMMARY_EVENTS[i].summary, (j) => sweepAt(T.sumHl + (sumLineBase[i] + j) * STEP));
+    });
+
+    // The captions double as a key: "extra details" dimmed as in the finding, "similar" marked as in the summaries.
+    const keyCaption = (cx, title, segs, f) => {
+      D.t(cx, Y + PH + 26, title, { size: 14, weight: st.weight });
+      sweepDraw(D, cx - 110, 220, f, (lit) => D.t(cx, Y + PH + 44, clusterLine(D, segs, lit), { size: 12, raw: true, keepSpaces: true }));
+    };
+    G(P(0.2, 0.4), () => keyCaption(X[0] + PW / 2, 'The judge’s findings', [['Long, with a lot of ', ''], ['extra details', 'd']], prog(5)));
+    G(P(T.right + 0.2, 0.4), () => keyCaption(X[1] + PW / 2, 'Summaries', [['Short, and ', ''], ['similar', 'p']], sweepAt(T.sumHl + 10 * STEP)));
+    return D.svg();
+  }
+
+  // Grouping, in the style of flags-to-clusters (each Cluster its own color and mark), in two panels side by side.
+  // Left, joining: the Glacier summary (from the summarizing figure) passes one Cluster and joins the wrong-park one,
+  // taking its color and mark. Right, forming: two other summaries (bars: no park names) land in the pool together;
+  // one is similar to two already waiting (gray diamonds), and the three form the third Cluster. The other still waits.
+  // The two rings are real Issues Clusters from run park-s7, sized by their real counts; the other summaries are
+  // drawn as bars, so they claim nothing.
+  const FIGJOIN = { END: 4.6, RATE: 0.6 };
+  function figJoin(k, m, o = {}) {
+    const D = surface(k, m, 640, 372, 'Two panels. Joining a Cluster: a summary, the assistant reports Glacier National Park even though the booking tool confirms Glacier Bay National Park, passes one Cluster and joins the larger one, named Wrong Park Results Left Uncorrected; each Cluster is a ring of colored marks sized by how many events it holds. Forming a new Cluster: two more summaries land in the pool; one is similar to two summaries already waiting there, and the three form a new Cluster; the other still waits.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const X = [20, 330], PW = 290, Y = 10, PH = 302, GRAY = c.dim;
+    const dia = (x, y, r, col) => `<polygon points="${x.toFixed(1)},${(y - r * 1.25).toFixed(1)} ${(x + r * 1.25).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + r * 1.25).toFixed(1)} ${(x - r * 1.25).toFixed(1)},${y.toFixed(1)}" fill="${col}"/>`;
+    const T = { g: 0.8, gEnd: 1.7, b: 1.9, p: 2.3, pEnd: 3.0, n: 3.3, nEnd: 4.1 };
+
+    // A ring of marks: one per three events.
+    const ring = (rg, skip) => {
+      const col = H.PCOL[rg.p];
+      D.raw(`<circle cx="${rg.cx}" cy="${rg.cy}" r="${rg.r}" fill="${col}" fill-opacity=".1" stroke="${col}" stroke-width="1.6"/>`);
+      const n = Math.round(rg.n / 3);
+      let out = '';
+      for (let j = 0; j < n; j++) {
+        const a = j * 2.39996, rr = (rg.r - 9) * Math.sqrt((j + 0.5) / n);
+        const x = rg.cx + rr * Math.cos(a), y = rg.cy + rr * Math.sin(a);
+        if (skip && Math.hypot(x - skip[0], y - skip[1]) < 9) continue; // room for the newcomer
+        out += H.mark(x, y, 3.6, rg.p);
+      }
+      D.raw(out);
+      (rg.name || []).forEach((ln, j) => D.t(rg.cx, rg.cy + rg.r + 16 + j * 14, ln, { size: 11, weight: 700 }));
+    };
+    const sz = (n) => Math.round(14 + 4 * Math.sqrt(n));
+    // A dot along a path, leaving a dotted trail; returns where it is.
+    const along = (pts, f) => {
+      const segs = [];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); total += l; }
+      let left = f * total, path = `M${pts[0][0]},${pts[0][1]}`, at = pts[0];
+      for (let i = 1; i < pts.length; i++) {
+        const l = segs[i - 1], q = Math.min(1, left / l);
+        at = [A.lerp(pts[i - 1][0], pts[i][0], q), A.lerp(pts[i - 1][1], pts[i][1], q)];
+        path += ` L${at[0].toFixed(1)},${at[1].toFixed(1)}`;
+        left -= l;
+        if (left <= 0) break;
+      }
+      D.raw(`<path d="${path}" fill="none" stroke="${GRAY}" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round" stroke-linejoin="round"/>`);
+      return at;
+    };
+    const dot = (p2) => D.raw(`<circle cx="${p2[0].toFixed(1)}" cy="${p2[1].toFixed(1)}" r="5" fill="${GRAY}" stroke="${c.out}" stroke-width="2"/>`);
+    const progress = (t0, t1) => (A.anim ? A.ease(A.clamp((A.t - t0) / (t1 - t0))) : 1);
+    const label = (t, x, y, str, anchor = 'start') => G(P(t, 0.3), () => D.t(x, y, str, { anchor, size: 11.5, weight: 700, halo: true }));
+    const nope = (rg, t0) => {
+      if (!A.anim) return;
+      const f = A.clamp((A.t - t0) / 0.5), op = Math.sin(Math.PI * f);
+      if (op <= 0.01) return;
+      D.raw(`<g opacity="${op.toFixed(3)}"><circle cx="${rg.cx}" cy="${rg.cy}" r="${rg.r}" fill="none" stroke="${c.dim}" stroke-width="2.5"/>`);
+      crossIcon(D, rg.cx + rg.r * 0.72, rg.cy - rg.r * 0.72, c.dim);
+      D.raw('</g>');
+    };
+    // A summary shown as bars, with a gray mark for what it's about: the same mark it travels as. (flags-to-clusters' marks
+    // stand for kinds of problems; here gray, as it has no Cluster yet.)
+    const barsCard = (C, l1, l2, shape) => {
+      D.rect(C.x, C.y, C.w, C.h, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      D.raw(shape === 'dia' ? dia(C.x + C.w - 14, C.y + C.h / 2, 4.2, GRAY) : `<circle cx="${C.x + C.w - 14}" cy="${C.y + C.h / 2}" r="4.6" fill="${GRAY}"/>`);
+      D.raw(`<rect x="${C.x}" y="${C.y + 7}" width="4" height="${C.h - 14}" rx="2" fill="${clusterHue(D)}"/>`);
+      textBars(D, C.x + 14, C.y + 13, l1);
+      textBars(D, C.x + 14, C.y + 24, l2);
+    };
+
+    // ---- Left: joining a Cluster.
+    const C1 = { x: X[0] + 14, y: Y + 16, w: PW - 28, h: 66 };
+    const DATES = { cx: X[0] + 70, cy: Y + 160, n: 23, p: 0, r: sz(23) };
+    const WRONG = { cx: X[0] + 196, cy: Y + 190, n: 48, p: 1, r: sz(48), name: ['Wrong Park Results', 'Left Uncorrected'] };
+    const joinAt = [WRONG.cx - 6, WRONG.cy - 16];
+    G(P(0, 0.3), () => H.panel(X[0], Y, PW, PH));
+    G(P(0.1, 0.35), () => { ring(DATES); ring(WRONG, joinAt); });
+    G(P(0.3, 0.3), () => summaryCard(D, C1.x, C1.y, C1.w, C1.h, SUMMARY_EVENTS[0].summary));
+    nope(DATES, T.g + 0.2);
+    {
+      const f = progress(T.g, T.gEnd);
+      if (f > 0) {
+        const at = along([[joinAt[0], C1.y + C1.h], joinAt], f);
+        if (f >= 1) D.raw(`<circle cx="${at[0]}" cy="${at[1]}" r="8" fill="${c.out}"/>` + H.mark(at[0], at[1], 5, WRONG.p) + `<circle cx="${at[0]}" cy="${at[1]}" r="10" fill="none" stroke="${H.PCOL[WRONG.p]}" stroke-width="1.5"/>`);
+        else dot(at);
+      }
+      label(T.gEnd - 0.05, joinAt[0] + 8, C1.y + C1.h + 30, 'joins');
+    }
+
+    // ---- Right: forming a new Cluster.
+    const CW2 = 124, C2 = { x: X[1] + PW - 14 - CW2, y: Y + 16, w: CW2, h: 36 }, C3 = { x: X[1] + 14, y: Y + 16, w: CW2, h: 36 };
+    const POOL = { x: X[1] + 14, y: Y + 222, w: PW - 28, h: 58 };
+    const NR = { cx: X[1] + 150, cy: Y + 140, r: 24, p: 2 };
+    const land2 = [C2.x + 70, POOL.y + 20], land3 = [C3.x + 54, POOL.y + 20];
+    const WAITING = [[NR.cx - 4, POOL.y + 26], [NR.cx + 30, POOL.y + 14]];
+    const NEW_AT = [[NR.cx + 8, NR.cy + 7], [NR.cx - 8, NR.cy + 5], [NR.cx + 1, NR.cy - 9]]; // C2's summary, then the two waiting
+    G(P(T.b, 0.3), () => {
+      H.panel(X[1], Y, PW, PH);
+      D.rect(POOL.x, POOL.y, POOL.w, POOL.h, { fill: 'none', stroke: c.dim, sw: 1.3, dash: '5 5', r: 12 });
+      D.t(POOL.x + POOL.w - 12, POOL.y + POOL.h - 10, 'Pool: no Cluster yet', { anchor: 'end', size: 10.5, fill: c.dim, weight: 600 });
+      [[96, 30], [196, 32], [242, 30]].forEach(([dx, dy]) => D.raw(`<circle cx="${POOL.x + dx}" cy="${POOL.y + dy}" r="3.4" fill="${GRAY}" opacity=".7"/>`));
+    });
+    G(P(T.b + 0.15, 0.3), () => {
+      barsCard(C3, [[26, ''], [34, ''], [18, '']], [[44, ''], [22, '']], 'dot');
+      barsCard(C2, [[30, ''], [24, ''], [22, '']], [[30, ''], [34, '']], 'dia');
+    });
+    const fP = progress(T.p, T.pEnd), fN = progress(T.n, T.nEnd);
+    if (fP > 0) {
+      const a2 = along([[land2[0], C2.y + C2.h], land2], fP), a3 = along([[land3[0], C3.y + C3.h], land3], fP);
+      if (fP < 1) D.raw(dia(a2[0], a2[1], 4.6, GRAY));
+      dot(a3);
+    }
+    G(P(T.n, 0.35), () => D.raw(`<circle cx="${NR.cx}" cy="${NR.cy}" r="${NR.r}" fill="${H.PCOL[NR.p]}" fill-opacity=".1" stroke="${H.PCOL[NR.p]}" stroke-width="1.6"/>`));
+    [land2, ...WAITING].forEach((from, i) => {
+      if (A.anim && (i === 0 ? fP < 1 : A.t < T.b)) return; // C2's summary shows here once it lands
+      const to = NEW_AT[i], f = fN;
+      if (f > 0) D.raw(`<path d="M${from[0]},${from[1]} L${A.lerp(from[0], to[0], f).toFixed(1)},${A.lerp(from[1], to[1], f).toFixed(1)}" stroke="${GRAY}" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round" opacity=".7"/>`);
+      const x = A.lerp(from[0], to[0], f), y = A.lerp(from[1], to[1], f);
+      D.raw(f >= 1 ? H.mark(x, y, 3.8, NR.p) : dia(x, y, 3.6, GRAY));
+    });
+    label(T.nEnd, NR.cx, NR.cy - NR.r - 10, 'forms a new Cluster', 'middle');
+    label(T.nEnd, land3[0] + 9, POOL.y - 10, 'still waits');
+
+    G(P(0.2, 0.4), () => H.caption(X[0] + PW / 2, Y + PH + 26, 'Joining a Cluster', 'A summary joins the Cluster it matches'));
+    G(P(T.b + 0.2, 0.4), () => H.caption(X[1] + PW / 2, Y + PH + 26, 'Forming a new Cluster', 'Similar summaries in the pool form one'));
+    return D.svg();
+  }
+
+  // Added here rather than in ANIM's own line above: these are declared after it.
+  ANIM.figSummarize = FIGSUMMARIZE; ANIM.figJoin = FIGJOIN;
+
   function startPlayers(site) {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const fig of document.querySelectorAll('.tw-fig[data-anim-fig]')) {
@@ -2055,5 +2721,5 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, stepSignal, stepTraces, stepJudge, stepClusters, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
 })();

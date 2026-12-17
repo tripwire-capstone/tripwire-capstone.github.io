@@ -1157,7 +1157,7 @@ const FIGS = (() => {
 
   // Who starts: Laminar never tells Tripwire about new traces, so the poller asks Laminar every 10 seconds.
   function pollerChecks(k, m) {
-    const D = surface(k, m, 640, 128, 'How new traces reach Tripwire. Left: an arrow from Laminar to Tripwire, crossed out: Laminar does not tell Tripwire about new traces. Right: an arrow from the poller to Laminar, labelled every few seconds, with a check mark: the poller asks Laminar instead.');
+    const D = surface(k, m, 640, 128, 'How new traces reach Tripwire. Left: an arrow from Laminar to Tripwire, crossed out: Laminar does not tell Tripwire about new traces. Right: an arrow from the poller to Laminar, labelled periodically, with a check mark: the poller asks Laminar instead.');
     const { c } = D;
     const H = bgHelpers(D);
     const Y = 54, BW = 84, BH = 44, mid = Y + BH / 2;
@@ -1171,11 +1171,11 @@ const FIGS = (() => {
 
     D.raw(`<line x1="320" y1="${Y - 8}" x2="320" y2="${Y + BH + 8}" stroke="${c.outLine}" stroke-width="1.2"/>`);
 
-    // So the poller asks, every few seconds
+    // So the poller asks, periodically
     D.box(336, Y, BW, BH, 'tw', 'Poller', null, { size: 14, hue: 'traces' });
     D.box(540, Y, BW, BH, 'out', 'Laminar', null, { size: 14 });
     D.edge([[336 + BW + 4, mid], [536, mid]], { flow: 'traces' });
-    D.label(480, mid - 12, 'every few seconds', { flow: 'traces' });
+    D.label(480, mid - 12, 'periodically', { flow: 'traces' });
     D.raw(H.check(470, mid + 8, 20, H.green, 2.2));
     return D.svg();
   }
@@ -1230,7 +1230,7 @@ const FIGS = (() => {
   // Signals are picked once, when the trace arrives: Issues judges Monday's booking;
   // Wrong Dates, added on Wednesday, was never connected to it.
   function pollerFilters(k, m) {
-    const D = surface(k, m, 640, 248, 'Which Signals judge a trace. On Monday the booking trace arrives, and the Issues Signal gets a run to judge it. On Wednesday the team adds a Wrong Dates Signal. It is not connected to Monday’s booking, so it gets no run for it.');
+    const D = surface(k, m, 640, 248, 'Which Signals judge a trace. On Monday a trace arrives, and a Signal gets a run to judge it. On Wednesday the team adds a new Signal. It is not connected to Monday’s trace, so it gets no run for it.');
     const { c, st } = D;
     const H = bgHelpers(D);
     const t = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 12, ...o });
@@ -1240,19 +1240,19 @@ const FIGS = (() => {
     // Monday: the trace arrives, and the Signals are picked
     t(20, 58, 'Monday', { size: 14, weight: st.weight });
     const TX = 20, TY = 90, TW = 172, TH = 44;
-    D.box(TX, TY, TW, TH, 'out', 'Yellowstone booking', null, { size: 13 });
+    D.box(TX, TY, TW, TH, 'out', 'Trace', null, { size: 13 });
     D.group(222, 74, 398, 76, null);
     t(408, 68, 'Checked on arrival', { size: 11.5, weight: 600, fill: c.group });
 
     // Wednesday: a new Signal
     t(222, 178, 'Wednesday', { size: 14, weight: st.weight });
     const rows = [
-      { y: 90, kind: 'tw', name: 'Issues', mark: 'run', head: 'run' },
-      { y: 190, kind: 'ghost', name: 'Wrong Dates', mark: 'never', head: 'no run' },
+      { y: 90, kind: 'tw', name: 'Signal', mark: 'run', head: 'run' },
+      { y: 190, kind: 'ghost', name: 'New Signal', mark: 'never', head: 'no run' },
     ];
     rows.forEach(({ y, kind, name, mark, head }) => {
       const mid = y + BH / 2;
-      // Wrong Dates didn't exist when the booking arrived, so nothing connects them.
+      // The new Signal didn't exist when the booking arrived, so nothing connects them.
       if (mark !== 'never') D.edge([[TX + TW + 2, mid], [BX - 2, mid]], { flow: 'traces' });
       D.box(BX, y, BW, BH, kind, name, null, { size: 14, hue: 'core' });
       D.edge([[BX + BW + 4, mid], [RX - 6, mid]], { plain: true });

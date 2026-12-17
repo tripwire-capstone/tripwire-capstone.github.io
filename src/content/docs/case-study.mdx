@@ -246,7 +246,7 @@ The poller brings traces from Laminar into Tripwire. One issue is that Laminar h
 
 **Figure 7:** Laminar doesn't tell Tripwire about new traces. Instead, the poller keeps asking.
 
-**When is a trace ready to read?** A trace finishes when the app sends its reply. However, some of a trace's steps can reach Laminar after that. In the booking from Figure 1, the step that saved July 17 could arrive late. Without it, the reply "You're booked for July 16" looks right. The judge then has nothing to flag. For this reason, **the poller waits a short time before reading a trace.** The wait gives late steps time to arrive.
+**When is a trace ready to read?** A trace finishes when the app sends its reply. However, some of a trace's steps can reach Laminar after that. In the booking shown below, the step that saved July 17 could arrive late. Without it, the reply "You're booked for July 16" looks right. The judge then has nothing to flag. For this reason, **the poller waits a short time before reading a trace.** The wait gives late steps time to arrive.
 
 ::figure{name="poller-wait"}
 
@@ -254,11 +254,11 @@ The poller brings traces from Laminar into Tripwire. One issue is that Laminar h
 
 Once the poller reads a trace, **Tripwire keeps only a short record of it.** The full trace stays in Laminar. This avoids storing every trace twice. The drawback is that if Laminar is down, judging will be delayed.
 
-Next, **the poller decides which Signals will judge the trace.** It goes through each Signal that is turned on. If the trace matches a Signal's filters, the poller adds a run to the database. A run is a to-do item for the runner. It identifies which Signal should judge which trace. The poller makes this decision **only once, when the trace arrives.** As a result, a Signal never judges the same trace twice, which prevents unneeded LLM calls. The downside is that a Signal added or edited later cannot judge older traces. A Wrong Dates Signal added on Wednesday will never judge Monday's booking trace.
+Next, **the poller decides which Signals will judge the trace.** It goes through each Signal that is turned on. If the trace matches a Signal's filters, the poller adds a run to the database. A run is a to-do item for the runner. It identifies which Signal should judge which trace. The poller makes this decision **only once, when the trace arrives.** As a result, a Signal never judges the same trace twice, which prevents unneeded LLM calls. The downside is that a Signal added or edited later cannot judge older traces. A Signal added on Wednesday will never judge Monday's trace.
 
 ::figure{name="poller-filters"}
 
-**Figure 9:** A Signal added after the booking arrived never judges it.
+**Figure 9:** A Signal added after the trace arrived never judges it.
 
 The trace is now ready to be judged. Its steps have had time to arrive, and its runs are stored in the database. The runner takes it from there.
 
@@ -270,7 +270,7 @@ The trace is now ready to be judged. Its steps have had time to arrive, and its 
 
 The runner judges traces. For each run, **it reads the full trace from Laminar and asks an LLM judge whether the trace shows the Signal's problem.** The LLM reports each problem it sees as a finding.
 
-**How do we know a finding is real?** LLMs can make things up. So, **every finding must cite the steps that prove it.** Otherwise, it is dropped. In the booking from Figure 1, the judge must cite two steps: the one that saved July 17 and the one that mentions July 16. This lets a person quickly verify any finding.
+**How do we know a finding is real?** LLMs can make things up. So, **the judge must cite evidence from the trace.** Otherwise, it is dropped. In the booking shown below, the judge must cite two steps: the one that saved July 17 and the one that mentions July 16. This lets a person quickly verify any finding.
 
 ::figure{name="runner-proof"}
 

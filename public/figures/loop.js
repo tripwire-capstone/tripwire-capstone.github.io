@@ -819,7 +819,7 @@ const FIGS = (() => {
   // Step 1: the team writes a plain-language Signal, and it's saved in Tripwire.
   // ---- Figures 4 to 7: Jack's story, in the style of the ParkBot figures (Background) ----
   // Each is three app windows in a row with a label under each, drawn in over a few seconds.
-  const STORY = { y: 10, w: 190, h: 176, gap: 15, pad: 12, PARK: '#2b7a3a', TW: '#d9622b', JUDGE: '#4b5260', ALERT: '#5b3b8c', STAR: '#e0a526', TRACE: '#c43c3c' };
+  const STORY = { y: 10, w: 190, h: 176, gap: 15, pad: 12, PARK: '#2b7a3a', TW: '#d9622b', JUDGE: '#4b5260', ALERT: '#5b3b8c', STAR: '#e0a526', TRACE: '#475569' };
   function storyKit(D, A, opt = {}) {
     const { c, st } = D, { P, G } = A, { y, w, pad } = STORY, h = opt.h || STORY.h;
     const xs = [0, 1, 2].map((i) => 20 + i * (w + STORY.gap));
@@ -866,7 +866,7 @@ const FIGS = (() => {
       ry += hh + 5;
       G(P(0.3 + 0.25 * i, 0.3), () => {
         S.card(xs[0], top, hh);
-        D.raw(`<circle cx="${xs[0] + pad + 14}" cy="${top + 11.5}" r="6.5" fill="${S.TRACE}"/>`);
+        D.raw(`<circle cx="${xs[0] + pad + 14}" cy="${top + 11.5}" r="6.5" fill="#c43c3c"/>`);
         t(xs[0] + pad + 14, top + 15, '!', { size: 9, weight: 700, fill: '#ffffff', anchor: 'middle' });
         lines.forEach((line, j) => t(xs[0] + pad + 27, top + 15 + j * 13, line, { size: 10 }));
       });

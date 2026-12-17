@@ -91,7 +91,7 @@ Tripwire detects Jack's newly created Signal named "Issues" and starts sending e
 
 **Figure 3c:** Tripwire creates events from the judge's findings.
 
-Shortly after creating the Signal, Jack starts receiving Slack notifications about Clusters forming. He then proceeds to Tripwire's dashboard to gain more insights on each individual cluster.
+Tripwire goes a step further and Clusters (or groups) all related Events together. Each Cluster represents one silent failure and provides all the Events as evidence. Our developer Jack, will then receive Slack notifications about the Cluster formations. Jack and the team can now shift their attention to implementing fixes into ParkBot's codebase and improve their user's experience with the app.
 
 ::figure{name="step-clusters"}
 
@@ -115,9 +115,9 @@ Tripwire at its core is meant to assist in surfacing silent failures with its op
 
 ### Tripwire's SDK
 
-Tripwire's SDK is how traces get out of an LLM application and into Tripwire. It wraps Laminar's TypeScript and Python SDKs, pinned to the versions we've tested Tripwire against, so the application's code only ever calls `tripwire`, and a new Laminar release can't reach it until we've checked it.
+Tripwire's SDK is how traces get out of an LLM application and into Tripwire. It wraps Laminar's TypeScript and Python SDKs, pinned to the versions we've tested Tripwire against, so the application's code only ever calls Tripwire, and a new Laminar release can't reach it until we've checked it.
 
-How it's set up matters: without structure, each LLM call arrives as its own trace, so the judge can't see how a request moved from routing to tool calls to the final reply, or follow a conversation across messages. Wrapping each user message as one trace, with a session ID for the conversation and the user and metadata attached, gives Tripwire one complete tree of steps per request to judge, and makes related traces easy to find and group.
+It's very important to set up the structure of a trace, so that Tripwire can correctly judge its contents. Tripwire expects wrapping each user message as one trace, with a session ID for the conversation. Each tool the application runs should also be wrapped as a tool step, so its arguments, result and any errors are recorded too. Tracking user id's and metadata is optional. This structure makes related traces easy to find and group.
 
 <Tabs syncKey="sdk-language">
 <TabItem label="TypeScript">

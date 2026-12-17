@@ -615,22 +615,28 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  // Too many traces: first Alice's trace between its two readers, held long enough to read. Then the card shrinks into
-  // its place among hundreds of others, and the judge joins the developer on the left, with all of them to read.
+  // Too many traces, in two panels. Top: Alice's trace between its two readers, held long enough to read. It stays
+  // there, so the finished figure still shows what one trace is. Bottom: as the view zooms out, a copy of the card
+  // shrinks into its place among hundreds of others, and the readers move down beside them, with all of them to read.
   // The grid fades out at its edges, so it seems to keep going.
   const PARK_BOT_TRACES = { END: 7.7, RATE: 1 };
   function parkBotTraces(k, m, o = {}) {
-    const D = surface(k, m, 640, 280, 'First, the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. A developer and an LLM judge each read it with a magnifying glass. Then the view zooms out. Alice’s trace is now one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
-    const { c } = D, A = animKit(D, o), { P, G, lerp } = A;
+    const D = surface(k, m, 640, 576, 'Two panels. Top: the trace of Alice’s booking, in order: her message, book me a site in Glacier National Park; ParkBot searches campsites in Glacier National Park, then books a campsite in Glacier Bay National Park; its reply, you’re booked in Glacier Bay National Park. Bottom: Alice’s trace is one small card in a grid of hundreds of traces that fades out at the edges. On the left, a developer and, below, an LLM judge each hold a magnifying glass up to all of them.');
+    const { c } = D, A = animKit(D, o), { P, G, lerp } = A, H = bgHelpers(D);
     const { x, y, w, h } = TRACE_CARD;
-    const COLS = 18, ROWS = 12, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = 11, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
-    // The camera: Alice's card goes from full size to its place in the grid, and the others keep their places around it.
+    // Panel 1 holds the card as parkBotTrace draws it, DY lower; panel 2 holds the grid and, at the end, the readers.
+    const DY = 20, TOP_PANEL = { y: 10, h: 290 }, BOT = { y: 316, h: 250 };
+    const COLS = 18, ROWS = 11, PITCH_X = 27, PITCH_Y = 21.9, LEFT = 152, TOP = BOT.y + 7, SMALL = 22 / w, ALICE = { col: 7, row: 5 };
+    // Alice's copy flies from panel 1 to its slot, shrinking as it goes. Panel 2 zooms out around that slot at the same
+    // time, so the copy lands among the others at their size.
     const ZOOM_AT = 4, zoom = P(ZOOM_AT, 2.6), scale = SMALL ** zoom, moved = (1 - scale) / (1 - SMALL);
-    const aliceX = lerp(x, LEFT + ALICE.col * PITCH_X, moved), aliceY = lerp(y, TOP + ALICE.row * PITCH_Y, moved);
-    const spread = scale / SMALL;
+    const slotX = LEFT + ALICE.col * PITCH_X, slotY = TOP + ALICE.row * PITCH_Y;
+    const aliceX = lerp(x, slotX, moved), aliceY = lerp(y + DY, slotY, moved);
+    const gridScale = SMALL * lerp(3.5, 1, P(ZOOM_AT + 0.4, 2.2)), spread = gridScale / SMALL;
+    const centerX = slotX + (w * SMALL) / 2, centerY = slotY + (h * SMALL) / 2;
 
     // A trace too small to read: a header and four rows, as in the full card. Many cards share each path, to keep the SVG small.
-    const smallCards = (cards) => {
+    const smallCards = (cards, scale) => {
       const n = (v) => +v.toFixed(scale < 0.2 ? 2 : 1);
       const at = (cx, cy, dx, dy) => `M${n(cx + dx * scale)} ${n(cy + dy * scale)}`;
       const rowsY = [58, 107, 159, 212];
@@ -646,38 +652,46 @@ const FIGS = (() => {
       path(bars([1, 2, 3]), line(c.outLine, 26));
     };
 
+    H.panel(20, TOP_PANEL.y, 600, TOP_PANEL.h);
+    G(P(ZOOM_AT - 0.2, 0.4), () => H.panel(20, BOT.y, 600, BOT.h));
+    // Alice's trace stays in panel 1 for good.
+    D.raw(`<g transform="translate(0 ${DY})">`);
+    traceCard(D);
+    D.raw('</g>');
+
     // Every other trace, with rows of varying length (fixed seed).
     let seed = 11;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const others = [];
     for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
       const widths = [0, 1, 2, 3].map(() => 80 + random() * 140);
-      const cx = aliceX + (col - ALICE.col) * PITCH_X * spread, cy = aliceY + (row - ALICE.row) * PITCH_Y * spread;
-      const onScreen = cx < 640 && cx + w * scale > 0 && cy < 280 && cy + h * scale > 0;
-      if (onScreen && !(row === ALICE.row && col === ALICE.col)) others.push({ cx, cy, widths });
+      const cx = centerX + (LEFT + col * PITCH_X - centerX) * spread, cy = centerY + (TOP + row * PITCH_Y - centerY) * spread;
+      const inPanel = cx < 620 && cx + w * gridScale > 20 && cy < BOT.y + BOT.h && cy + h * gridScale > BOT.y;
+      if (inPanel && !(row === ALICE.row && col === ALICE.col)) others.push({ cx, cy, widths });
     }
-    // The grid keeps clear of the readers: always on the left, and on the right until the judge has left.
-    const judgeMove = P(ZOOM_AT, 1.5);
-    const fade = (id, x2, y2, stops) => `<linearGradient id="g${D.id}-${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([offset, opacity]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${opacity}"/>`).join('')}</linearGradient><mask id="g${D.id}-${id}mask" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="280"><rect width="640" height="280" fill="url(#g${D.id}-${id})"/></mask>`;
-    D.raw(fade('across', 640, 0, [[0.19, 0], [0.235, 1], [lerp(0.6, 0.8, judgeMove).toFixed(3), 1], [lerp(0.78, 1, judgeMove).toFixed(3), 0]]) + fade('down', 0, 280, [[0, 0], [0.25, 1], [0.75, 1], [1, 0]]));
+    // The grid shows only inside panel 2, fading out at its edges and keeping clear of the readers on the left.
+    const fade = (id, x1, y1, x2, y2, stops) => `<linearGradient id="g${D.id}-${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([offset, opacity]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${opacity}"/>`).join('')}</linearGradient><mask id="g${D.id}-${id}mask" maskUnits="userSpaceOnUse" x="20" y="${BOT.y}" width="600" height="${BOT.h}"><rect x="20" y="${BOT.y}" width="600" height="${BOT.h}" rx="12" fill="url(#g${D.id}-${id})"/></mask>`;
+    D.raw(fade('across', 0, 0, 640, 0, [[0.19, 0], [0.235, 1], [0.8, 1], [0.97, 0]]) + fade('down', 0, BOT.y, 0, BOT.y + BOT.h, [[0, 0], [0.18, 1], [0.82, 1], [1, 0]]));
     G(P(ZOOM_AT, 0.5), () => {
       D.raw(`<g mask="url(#g${D.id}-acrossmask)"><g mask="url(#g${D.id}-downmask)">`);
-      if (others.length) smallCards(others);
+      if (others.length) smallCards(others, gridScale);
       D.raw('</g></g>');
     });
 
-    // Alice's trace: the full card while it's big enough to read, then a small one like the rest.
+    // Alice's copy: the full card while it's big enough to read, then a small one like the rest.
     const detail = A.clamp((scale - 0.25) / 0.25);
-    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [220, 220, 220, 170] }]);
+    if (detail < 1) smallCards([{ cx: aliceX, cy: aliceY, widths: [220, 220, 220, 170] }], scale);
     G(detail, () => {
       D.raw(`<g transform="translate(${aliceX.toFixed(2)} ${aliceY.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-x} ${-y})">`);
       traceCard(D);
       D.raw('</g>');
     });
-    // The judge leaves from the right and comes back below the developer, so it never crosses the cards.
-    traceReader(D, 'developer', 'Developer', lerp(76, 66, judgeMove), 1, lerp(142, 73, judgeMove));
-    G(1 - P(ZOOM_AT, 0.4), () => traceReader(D, 'judge', 'LLM judge', 564, -1));
-    G(P(ZOOM_AT + 1.2, 0.5), () => traceReader(D, 'judge', 'LLM judge', 66, 1, 183));
+    // The readers move down beside the grid. The judge leaves from the right and comes back below the developer,
+    // so it never crosses the cards.
+    const move = P(ZOOM_AT, 1.5);
+    traceReader(D, 'developer', 'Developer', lerp(76, 66, move), 1, lerp(142 + DY, BOT.y + 64, move));
+    G(1 - P(ZOOM_AT, 0.4), () => traceReader(D, 'judge', 'LLM judge', 564, -1, 142 + DY));
+    G(P(ZOOM_AT + 1.2, 0.5), () => traceReader(D, 'judge', 'LLM judge', 66, 1, BOT.y + 174));
     return D.svg();
   }
 

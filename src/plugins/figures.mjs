@@ -36,7 +36,7 @@ const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bo
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin' };
 // Animated figures whose opening frame matters too: figure name -> the still figure shown above it for readers who
 // won't see the animation (.tw-fig--still in figures.css).
-const STILLS = { 'park-bot-traces': 'park-bot-trace' };
+const STILLS = {};
 const REPLAY = '<div class="loop-controls"><button type="button" data-replay>Replay</button></div>';
 const LOOP_SCRIPT = '<script src="/figures/loop.js" defer></script>';
 

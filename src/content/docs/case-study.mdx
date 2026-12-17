@@ -29,7 +29,7 @@ An exasperated Alice closes the website and asks herself: How did the developers
 
 ### Silent Failures
 
-The developer of ParkBot did set up tests before launch. The problem lies in handling the Large Language Models (LLMs) that power AI chatbots such as ParkBot. LLMs are non-deterministic. Sending an LLM the same prompt twice doesn't guarantee the same response. A booking request that passed the developer's test could still fail Alice.
+The developer of ParkBot did set up tests before launch. The problem lies in handling the Large Language Models (LLMs) that power AI applications such as ParkBot. LLMs are non-deterministic. Sending an LLM the same prompt twice doesn't guarantee the same response. A booking request that passed the developer's test could still fail Alice.
 
 ::figure{name="park-bot-test"}
 
@@ -43,13 +43,15 @@ If ParkBot's actions can change with each request, passing tests don't guarantee
 
 ### Too Many Traces
 
-Debugging LLM applications such as ParkBot require a record of what happened. These records are called traces: one user message, the LLM and tool calls the LLM application makes, and its response. Developers can read traces manually to spot issues themselves, or use another LLM to do so in a technique known as LLM-as-a-judge.
+Debugging LLM applications such as ParkBot requires a record of what happened. These records are called traces: one user message, the actions the LLM application makes, and its response.
 
-Analyzing traces to spot silent failures shows the developer what to debug in their LLM application. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day. 
+In a process known as [error analysis](https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html), the developer reads these traces, notes down what went wrong in each, and groups similar notes into common failures. The result is a short list of problems with the size of each letting the developer know what to address first. 
+
+This process works and teams should do it. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day.
 
 ::figure{name="park-bot-traces"}
 
-Existing AI observability platforms store traces for teams, but as one of these platforms [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." An LLM-as-a-judge helps by automating some of the grading, but it can still leave teams with more flagged traces than they can meaningfully go through. Many of those flags will also point to the same few underlying failures. Some observability platforms are beginning to address this by grouping similar failures together. Instead of tens of thousands of traces, or thousands of flagged ones, developers see a handful of distinct problems to address.
+Another LLM can help with some of the reading in a process known as LLM-as-a-judge. Even with a judge, however, there are still more flagged traces than a team can keep up with. The team still has to group the flagged traces as well. To handle this, LLM observability platforms are starting to take on the whole process: reading traces, flagging failures, and grouping related ones together.
 
 ::figure{name="flags-to-clusters"}
 

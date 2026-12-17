@@ -25,7 +25,7 @@ Tripwire is an open-source, self-hosted service that **detects silent failures**
 
 ## Background
 
-### LLM Based Applications
+### Meet ParkBot
 
 Let's imagine a regular online user, Alice, is looking to book a date to visit her favorite park on a national park website. In the corner of her eye she spots ParkBot, a new AI chatbot introduced by the website's dev team to help users find information about parks and assist in booking. 
 
@@ -59,7 +59,7 @@ Analyzing traces to spot silent failures shows the developer what to debug in th
 
 ::figure{name="park-bot-traces"}
 
-Existing AI observability platforms store traces for teams, but as one of these platforms [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." An LLM-as-a-judge helps with automating some grading, but it may flag the same underlying failure many times over, still leaving teams with an excess of flagged traces to meaningfully go through. Some observability platforms are beginning to go further, grouping similarly flagged failures into a handful of distinct problems.
+Existing AI observability platforms store traces for teams, but as one of these platforms [puts it](https://news.ycombinator.com/item?id=50154029), "You can end up paying to store traces that nobody has time to read or extract value from." An LLM-as-a-judge helps by automating some of the grading, but it can still leave teams with more flagged traces than they can meaningfully go through. Many of those flags will also point to the same few underlying failures. Some observability platforms are beginning to address this by grouping similar failures into a handful of distinct problems.
 
 ::figure{name="flags-to-clusters"}
 

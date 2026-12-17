@@ -1718,6 +1718,317 @@ const FIGS = (() => {
   // attribute and a Replay button), drawing frames for the current theme, then puts its static SVGs back.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
   const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
+
+  // ======================= Clusterer: Figures 14 (summarizing) and 15 (joining and forming Clusters) =======================
+  // Real data from comparison run park-s7 (Dec 8): three Issues events from the Cluster "Wrong Park Results Left
+  // Uncorrected" (events 112, 41, 100), their real summaries, and event 124 (no Cluster) for the pool.
+  // A line is a list of [text, kind]: '' plain, 'd' a detail that varies (dimmed), 'p' a park name (marker), with
+  // "Bay" in red inside it.
+  const clusterLine = (D, segs, lit = true) => segs.map(([s, k]) => {
+    if (!lit) return D.span(s);
+    if (k === 'd') return D.span(s, { fill: D.c.dim });
+    if (k !== 'p') return D.span(s);
+    const dark = lum(D.c.bg) < 0.2, mk = dark ? '#5b4a14' : '#fde68a';
+    const inner = s.split(/(Bay)/).map((p) => (p === 'Bay' ? `<tspan fill="${D.c.bad}" font-weight="700">Bay</tspan>` : esc(p))).join('');
+    return `<tspan stroke="${mk}" stroke-width="9" stroke-linejoin="round" paint-order="stroke" font-weight="600">${inner}</tspan>`;
+  }).join('');
+  const SUMMARY_EVENTS = [
+    { lines: [
+      [['The booking result says the park is ', ''], ['“Glacier Bay National Park”', 'p'], [' (S3), while the assistant told the user', 'd']],
+      [['“Glacier National Park”', 'p'], [' (S4). The confirmation also had to reproduce the booking details exactly as returned.', 'd']]],
+      summary: [
+        [['The assistant reports ', ''], ['Glacier National', 'p']],
+        [['Park', 'p'], [' even though the booking tool', '']],
+        [['confirms ', ''], ['Glacier Bay National Park', 'p'], ['.', '']]] },
+    { lines: [
+      [['The tool returned availability for ', 'd'], ['“Glacier Bay National Park”', 'p'], [' (S3), but the assistant told the user', 'd']],
+      [['campsites were available at ', 'd'], ['“Glacier National Park”', 'p'], [' and offered to proceed with a booking there (S4).', 'd']]],
+      summary: [
+        [['The assistant reports availability at', '']],
+        [['Glacier National Park', 'p'], [' even though the', '']],
+        [['tool returned availability for ', ''], ['Glacier', 'p']],
+        [['Bay National Park', 'p'], ['.', '']]] },
+    { lines: [
+      [['The tool result identifies the park as ', 'd'], ['“Glacier Bay National Park,”', 'p'], [' but the assistant told the user it found', 'd']],
+      [['availability at ', 'd'], ['“Glacier National Park”', 'p'], [' and presented Bartlett Cove’s sites as matching the request.', 'd']]],
+      summary: [
+        [['The assistant presents ', ''], ['Glacier Bay', 'p']],
+        [['availability as matching the user’s', '']],
+        [['request for ', ''], ['Glacier National Park', 'p'], ['.', '']]] },
+  ];
+  const clusterHue = (D) => (D.c.hues ? D.c.hues.clusters[0] : D.c.tw);
+  const eventHue = (D) => (D.c.hues ? D.c.hues.events[0] : D.c.tw);
+  // A summary card: a cyan bar on the left, then the summary's lines.
+  // Draws something marked (draw(true)) and unmarked (draw(false)), with the marking swept in from the left:
+  // f = how far across the span [x0, x0 + w] it has got (0 to 1).
+  function sweepDraw(D, x0, w, f, draw) {
+    if (f >= 1) return draw(true);
+    if (f <= 0) return draw(false);
+    const n = D.sweeps = (D.sweeps || 0) + 1, a = `g${D.id}-sw${n}a`, b = `g${D.id}-sw${n}b`, xs = x0 + w * f;
+    D.raw(`<defs><clipPath id="${a}"><rect x="${x0 - 12}" y="0" width="${xs - x0 + 12}" height="2000"/></clipPath><clipPath id="${b}"><rect x="${xs}" y="0" width="${w + 12}" height="2000"/></clipPath></defs>`);
+    D.raw(`<g clip-path="url(#${a})">`); draw(true); D.raw(`</g><g clip-path="url(#${b})">`); draw(false); D.raw('</g>');
+  }
+  function summaryCard(D, x, y, w, h, lines, prog = () => 1) {
+    D.rect(x, y, w, h, { fill: D.c.bg, stroke: D.c.outLine, sw: 1, r: 8 });
+    D.raw(`<rect x="${x}" y="${y + 8}" width="4" height="${h - 16}" rx="2" fill="${clusterHue(D)}"/>`);
+    const top = y + (h - (lines.length - 1) * 15) / 2 + 4;
+    lines.forEach((ln, i) => sweepDraw(D, x + 10, w - 16, prog(i), (lit) => D.t(x + 14, top + i * 15, clusterLine(D, ln, lit), { anchor: 'start', size: 11, raw: true, keepSpaces: true })));
+  }
+
+  // Placeholder text: bars in place of words, so a card reads as "more of these" without more to read.
+  // bars: [[length, kind], ...] in px, kind as in clusterLine ('' plain, 'd' dimmed, 'p' park name).
+  function textBars(D, x, y, bars, lit = true) {
+    const dark = lum(D.c.bg) < 0.2, mk = dark ? '#5b4a14' : '#fde68a';
+    let xx = x;
+    bars.forEach(([w, k]) => {
+      if (lit && k === 'p') D.raw(`<rect x="${xx - 2}" y="${y - 4.5}" width="${w + 4}" height="9" rx="4.5" fill="${mk}"/>`);
+      D.raw(`<rect x="${xx}" y="${y - 2}" width="${w}" height="4" rx="2" fill="${!lit ? D.c.dim : k === 'd' ? D.c.outLine : (k === 'p' ? (dark ? '#e8d48a' : '#a16207') : D.c.dim)}"/>`);
+      xx += w + 5;
+    });
+  }
+
+  // Summarizing: one of the judge's findings about the Glacier bug, in full (long: step references and details
+  // the summary drops, dimmed), goes through the summarizer and comes out as a three-line summary. The marks are
+  // ours, not the judge's or the summarizer's: they sweep in on both sides only once the summaries exist. Two more
+  // findings and their summaries are drawn as bars: the summaries' park names line up, the findings' don't.
+  const FIGSUMMARIZE = { END: 4.4, RATE: 0.6 };
+  const FINDING_112 = [
+    [['The booking result says the park is', '']],
+    [['“Glacier Bay National Park”', 'p'], [' (S3)', 'd'], [', while', '']],
+    [['the assistant told the user ', ''], ['“Glacier', 'p']],
+    [['National Park”', 'p'], [' (S4). The confirmation', 'd']],
+    [['also had to reproduce the booking', 'd']],
+    [['details exactly as returned. The user', 'd']],
+    [['may believe they have a reservation at', 'd']],
+    [['the requested park when the tool', 'd']],
+    [['confirmed a different park.', 'd']],
+  ];
+  function figSummarize(k, m, o = {}) {
+    const D = surface(k, m, 640, 344, 'Two panels joined by the summarizer. Left, the judge’s findings: one shown in full, nine lines long: The booking result says the park is Glacier Bay National Park (S3), while the assistant told the user Glacier National Park (S4). The confirmation also had to reproduce the booking details exactly as returned. The user may believe they have a reservation at the requested park when the tool confirmed a different park. Two more findings are drawn as bars. Right, the summaries: the same finding in three lines: The assistant reports Glacier National Park even though the booking tool confirms Glacier Bay National Park. The two other summaries are shown in full too, and read similarly: The assistant reports availability at Glacier National Park even though the tool returned availability for Glacier Bay National Park; The assistant presents Glacier Bay availability as matching the user’s request for Glacier National Park.');
+    const { c, st } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const X = [20, 352], PW = 268, Y = 10, PH = 282, CW = 242;
+    // rows: the full card, then two placeholder rows, at the same heights on both sides
+    const FULL_H = 172, ROW_H = 36, rowY = [Y + 14, Y + 14 + FULL_H + 10, Y + 14 + FULL_H + 10 + ROW_H + 8];
+    const CX = 320, CY = Y + PH / 2;
+    // The summarizer runs on plain text; once the summaries exist, the marking sweeps down both panels at once.
+    const T = { node: 0.7, go: 1.0, right: 1.8, sum: 2.05, hl: 2.9 };
+    T.sumHl = T.hl;
+    // Each line's marking sweeps left to right; lines start STEP apart, so the sweep also cascades down.
+    const STEP = 0.1, SWEEP = 0.3;
+    const sweepAt = (t0) => (A.anim ? A.clamp((A.t - t0) / SWEEP) : 1);
+    const prog = (step) => sweepAt(T.hl + step * STEP);
+    const findingStep = (j) => Math.min(j, 4); // the first four lines one by one, then the rest of the finding at once
+    const SUM_HS = [66, 80, 66], SUM_TOP = Y + (PH - (SUM_HS[0] + SUM_HS[1] + SUM_HS[2] + 20)) / 2;
+    const sumY = [SUM_TOP, SUM_TOP + SUM_HS[0] + 10, SUM_TOP + SUM_HS[0] + SUM_HS[1] + 20];
+    const sumLineBase = [0, 3, 7]; // the summaries' lines, counted down all three cards
+    const cardH = (side, i) => (side ? SUM_HS[i] : i ? ROW_H : FULL_H), cardY = (side, i) => (side ? sumY[i] : rowY[i]);
+    const fade = `g${D.id}-fade`, clip = `g${D.id}-clip`;
+    D.raw(`<defs><linearGradient id="${fade}" x1="0" x2="1"><stop offset="0" stop-color="${c.bg}" stop-opacity="0"/><stop offset="1" stop-color="${c.bg}"/></linearGradient>`
+      + `<clipPath id="${clip}">${[1, 2].map((i) => `<rect x="${X[0] + 13}" y="${rowY[i]}" width="${CW}" height="${ROW_H}" rx="8"/>`).join('')}</clipPath></defs>`);
+
+    G(P(0, 0.3), () => H.panel(X[0], Y, PW, PH));
+    G(P(T.right, 0.3), () => H.panel(X[1], Y, PW, PH));
+
+    // The summarizer, with lines in from each finding and out to each summary.
+    const mid = (side, i) => cardY(side, i) + cardH(side, i) / 2;
+    const lineIn = (i) => `M${X[0] + 13 + CW},${mid(0, i)} C${CX - 18},${mid(0, i)} ${CX - 30},${CY} ${CX - 22},${CY}`;
+    const lineOut = (i) => `M${CX + 22},${CY} C${CX + 30},${CY} ${X[1] + 2},${mid(1, i)} ${X[1] + 13},${mid(1, i)}`;
+    G(P(T.go, 0.4), () => [0, 1, 2].forEach((i) => D.raw(`<path d="${lineIn(i)}" fill="none" stroke="${eventHue(D)}" stroke-width="1.5" opacity=".7"/>`)));
+    G(P(T.right, 0.4), () => [0, 1, 2].forEach((i) => D.raw(`<path d="${lineOut(i)}" fill="none" stroke="${clusterHue(D)}" stroke-width="1.5" opacity=".7"/>`)));
+    G(P(T.node, 0.3), () => {
+      D.raw(`<circle cx="${CX}" cy="${CY}" r="22" fill="${st.stage ? `url(#g${D.id}-clusters)` : clusterHue(D)}"${st.shadow ? ` filter="url(#s${D.id})"` : ''}/>`);
+      [16, 11, 6].forEach((w, j) => D.raw(`<rect x="${CX - 8}" y="${CY - 8 + j * 6.5}" width="${w}" height="2.6" rx="1.3" fill="#ffffff"/>`));
+      D.t(CX, CY + 38, 'Summarizer', { size: 11, weight: 700, fill: clusterHue(D), halo: true });
+    });
+
+    // 1. The judge's findings: one in full, two as bars that run past the card's edge.
+    const findingHead = (x, y, small) => {
+      chatIcon(D, 'judge', x + 17, y + (small ? ROW_H / 2 : 17), small ? 8 : 9);
+      if (!small) {
+        D.t(x + 32, y + 21, 'Judge’s finding', { anchor: 'start', size: 11, weight: 700 });
+      }
+    };
+    G(P(0.15, 0.3), () => {
+      const x = X[0] + 13, y = rowY[0];
+      D.rect(x, y, CW, FULL_H, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      findingHead(x, y);
+      FINDING_112.forEach((ln, j) => sweepDraw(D, x + 8, CW - 14, prog(findingStep(j)), (lit) => D.t(x + 12, y + 42 + j * 15, clusterLine(D, ln, lit), { anchor: 'start', size: 11, raw: true, keepSpaces: true })));
+    });
+    const FIND_BARS = [
+      [[[26, 'd'], [40, ''], [74, 'p'], [16, 'd'], [52, '']], [[60, 'd'], [64, 'p'], [70, 'd'], [40, 'd']]],
+      [[[44, ''], [34, 'd'], [80, 'p'], [60, 'd']], [[38, 'd'], [22, ''], [70, 'p'], [56, 'd'], [50, 'd']]],
+    ];
+    [1, 2].forEach((i) => G(P(0.3 + i * 0.15, 0.3), () => {
+      const x = X[0] + 13, y = rowY[i];
+      D.rect(x, y, CW, ROW_H, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      findingHead(x, y, true);
+      D.raw(`<g clip-path="url(#${clip})">`);
+      FIND_BARS[i - 1].forEach((bars, j) => sweepDraw(D, x + 28, CW - 28, prog(4 + i + j * 0.5), (lit) => textBars(D, x + 32, y + 13 + j * 11, bars, lit)));
+      D.raw(`<rect x="${x + CW - 50}" y="${y + 2}" width="49" height="${ROW_H - 4}" fill="url(#${fade})"/></g>`);
+    }));
+
+    // Copies of the findings shrink into the summarizer.
+    if (A.anim) [0, 1, 2].forEach((i) => {
+      const f = P(T.go + 0.1 + i * 0.12, 0.45);
+      if (f <= 0 || f >= 1) return;
+      const h0 = cardH(0, i), x = A.lerp(X[0] + 13, CX - 6, f), y = A.lerp(rowY[i], CY - 4, f), w = A.lerp(CW, 12, f), h = A.lerp(h0, 8, f);
+      D.rect(x, y, w, h, { fill: c.out, stroke: eventHue(D), sw: 1.3, r: A.lerp(8, 3, f) });
+    });
+
+    // 2. The summaries, all three in full.
+    [0, 1, 2].forEach((i) => {
+      const f = P(T.sum + i * 0.22, 0.35);
+      if (f <= 0) return;
+      const x = X[1] + 13, y = sumY[i], h0 = cardH(1, i);
+      if (f < 1) {
+        D.raw(`<g opacity="${f.toFixed(3)}">`);
+        D.rect(A.lerp(CX, x, f), A.lerp(CY - 4, y, f), A.lerp(10, CW, f), A.lerp(8, h0, f), { fill: c.bg, stroke: clusterHue(D), sw: 1.2, r: 8 });
+        D.raw('</g>');
+        return;
+      }
+      summaryCard(D, x, y, CW, h0, SUMMARY_EVENTS[i].summary, (j) => sweepAt(T.sumHl + (sumLineBase[i] + j) * STEP));
+    });
+
+    // The captions double as a key: "extra details" dimmed as in the finding, "similar" marked as in the summaries.
+    const keyCaption = (cx, title, segs, f) => {
+      D.t(cx, Y + PH + 26, title, { size: 14, weight: st.weight });
+      sweepDraw(D, cx - 110, 220, f, (lit) => D.t(cx, Y + PH + 44, clusterLine(D, segs, lit), { size: 12, raw: true, keepSpaces: true }));
+    };
+    G(P(0.2, 0.4), () => keyCaption(X[0] + PW / 2, 'The judge’s findings', [['Long, with a lot of ', ''], ['extra details', 'd']], prog(5)));
+    G(P(T.right + 0.2, 0.4), () => keyCaption(X[1] + PW / 2, 'Summaries', [['Short, and ', ''], ['similar', 'p']], sweepAt(T.sumHl + 10 * STEP)));
+    return D.svg();
+  }
+
+  // Grouping, in the style of flags-to-clusters (each Cluster its own color and mark), in two panels side by side.
+  // Left, joining: the Glacier summary (from the summarizing figure) passes one Cluster and joins the wrong-park one,
+  // taking its color and mark. Right, forming: two other summaries (bars: no park names) land in the pool together;
+  // one is similar to two already waiting (gray diamonds), and the three form the third Cluster. The other still waits.
+  // The two rings are real Issues Clusters from run park-s7, sized by their real counts; the other summaries are
+  // drawn as bars, so they claim nothing.
+  const FIGJOIN = { END: 4.6, RATE: 0.6 };
+  function figJoin(k, m, o = {}) {
+    const D = surface(k, m, 640, 372, 'Two panels. Joining a Cluster: a summary, the assistant reports Glacier National Park even though the booking tool confirms Glacier Bay National Park, passes one Cluster and joins the larger one, named Wrong Park Results Left Uncorrected; each Cluster is a ring of colored marks sized by how many events it holds. Forming a new Cluster: two more summaries land in the pool; one is similar to two summaries already waiting there, and the three form a new Cluster; the other still waits.');
+    const { c } = D;
+    const H = bgHelpers(D), A = animKit(D, o), { P, G } = A;
+    const X = [20, 330], PW = 290, Y = 10, PH = 302, GRAY = c.dim;
+    const dia = (x, y, r, col) => `<polygon points="${x.toFixed(1)},${(y - r * 1.25).toFixed(1)} ${(x + r * 1.25).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + r * 1.25).toFixed(1)} ${(x - r * 1.25).toFixed(1)},${y.toFixed(1)}" fill="${col}"/>`;
+    const T = { g: 0.8, gEnd: 1.7, b: 1.9, p: 2.3, pEnd: 3.0, n: 3.3, nEnd: 4.1 };
+
+    // A ring of marks: one per three events.
+    const ring = (rg, skip) => {
+      const col = H.PCOL[rg.p];
+      D.raw(`<circle cx="${rg.cx}" cy="${rg.cy}" r="${rg.r}" fill="${col}" fill-opacity=".1" stroke="${col}" stroke-width="1.6"/>`);
+      const n = Math.round(rg.n / 3);
+      let out = '';
+      for (let j = 0; j < n; j++) {
+        const a = j * 2.39996, rr = (rg.r - 9) * Math.sqrt((j + 0.5) / n);
+        const x = rg.cx + rr * Math.cos(a), y = rg.cy + rr * Math.sin(a);
+        if (skip && Math.hypot(x - skip[0], y - skip[1]) < 9) continue; // room for the newcomer
+        out += H.mark(x, y, 3.6, rg.p);
+      }
+      D.raw(out);
+      (rg.name || []).forEach((ln, j) => D.t(rg.cx, rg.cy + rg.r + 16 + j * 14, ln, { size: 11, weight: 700 }));
+    };
+    const sz = (n) => Math.round(14 + 4 * Math.sqrt(n));
+    // A dot along a path, leaving a dotted trail; returns where it is.
+    const along = (pts, f) => {
+      const segs = [];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); total += l; }
+      let left = f * total, path = `M${pts[0][0]},${pts[0][1]}`, at = pts[0];
+      for (let i = 1; i < pts.length; i++) {
+        const l = segs[i - 1], q = Math.min(1, left / l);
+        at = [A.lerp(pts[i - 1][0], pts[i][0], q), A.lerp(pts[i - 1][1], pts[i][1], q)];
+        path += ` L${at[0].toFixed(1)},${at[1].toFixed(1)}`;
+        left -= l;
+        if (left <= 0) break;
+      }
+      D.raw(`<path d="${path}" fill="none" stroke="${GRAY}" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round" stroke-linejoin="round"/>`);
+      return at;
+    };
+    const dot = (p2) => D.raw(`<circle cx="${p2[0].toFixed(1)}" cy="${p2[1].toFixed(1)}" r="5" fill="${GRAY}" stroke="${c.out}" stroke-width="2"/>`);
+    const progress = (t0, t1) => (A.anim ? A.ease(A.clamp((A.t - t0) / (t1 - t0))) : 1);
+    const label = (t, x, y, str, anchor = 'start') => G(P(t, 0.3), () => D.t(x, y, str, { anchor, size: 11.5, weight: 700, halo: true }));
+    const nope = (rg, t0) => {
+      if (!A.anim) return;
+      const f = A.clamp((A.t - t0) / 0.5), op = Math.sin(Math.PI * f);
+      if (op <= 0.01) return;
+      D.raw(`<g opacity="${op.toFixed(3)}"><circle cx="${rg.cx}" cy="${rg.cy}" r="${rg.r}" fill="none" stroke="${c.dim}" stroke-width="2.5"/>`);
+      crossIcon(D, rg.cx + rg.r * 0.72, rg.cy - rg.r * 0.72, c.dim);
+      D.raw('</g>');
+    };
+    // A summary shown as bars, with a gray mark for what it's about: the same mark it travels as. (flags-to-clusters' marks
+    // stand for kinds of problems; here gray, as it has no Cluster yet.)
+    const barsCard = (C, l1, l2, shape) => {
+      D.rect(C.x, C.y, C.w, C.h, { fill: c.bg, stroke: c.outLine, sw: 1, r: 8 });
+      D.raw(shape === 'dia' ? dia(C.x + C.w - 14, C.y + C.h / 2, 4.2, GRAY) : `<circle cx="${C.x + C.w - 14}" cy="${C.y + C.h / 2}" r="4.6" fill="${GRAY}"/>`);
+      D.raw(`<rect x="${C.x}" y="${C.y + 7}" width="4" height="${C.h - 14}" rx="2" fill="${clusterHue(D)}"/>`);
+      textBars(D, C.x + 14, C.y + 13, l1);
+      textBars(D, C.x + 14, C.y + 24, l2);
+    };
+
+    // ---- Left: joining a Cluster.
+    const C1 = { x: X[0] + 14, y: Y + 16, w: PW - 28, h: 66 };
+    const DATES = { cx: X[0] + 70, cy: Y + 160, n: 23, p: 0, r: sz(23) };
+    const WRONG = { cx: X[0] + 196, cy: Y + 190, n: 48, p: 1, r: sz(48), name: ['Wrong Park Results', 'Left Uncorrected'] };
+    const joinAt = [WRONG.cx - 6, WRONG.cy - 16];
+    G(P(0, 0.3), () => H.panel(X[0], Y, PW, PH));
+    G(P(0.1, 0.35), () => { ring(DATES); ring(WRONG, joinAt); });
+    G(P(0.3, 0.3), () => summaryCard(D, C1.x, C1.y, C1.w, C1.h, SUMMARY_EVENTS[0].summary));
+    nope(DATES, T.g + 0.2);
+    {
+      const f = progress(T.g, T.gEnd);
+      if (f > 0) {
+        const at = along([[joinAt[0], C1.y + C1.h], joinAt], f);
+        if (f >= 1) D.raw(`<circle cx="${at[0]}" cy="${at[1]}" r="8" fill="${c.out}"/>` + H.mark(at[0], at[1], 5, WRONG.p) + `<circle cx="${at[0]}" cy="${at[1]}" r="10" fill="none" stroke="${H.PCOL[WRONG.p]}" stroke-width="1.5"/>`);
+        else dot(at);
+      }
+      label(T.gEnd - 0.05, joinAt[0] + 8, C1.y + C1.h + 30, 'joins');
+    }
+
+    // ---- Right: forming a new Cluster.
+    const CW2 = 124, C2 = { x: X[1] + PW - 14 - CW2, y: Y + 16, w: CW2, h: 36 }, C3 = { x: X[1] + 14, y: Y + 16, w: CW2, h: 36 };
+    const POOL = { x: X[1] + 14, y: Y + 222, w: PW - 28, h: 58 };
+    const NR = { cx: X[1] + 150, cy: Y + 140, r: 24, p: 2 };
+    const land2 = [C2.x + 70, POOL.y + 20], land3 = [C3.x + 54, POOL.y + 20];
+    const WAITING = [[NR.cx - 4, POOL.y + 26], [NR.cx + 30, POOL.y + 14]];
+    const NEW_AT = [[NR.cx + 8, NR.cy + 7], [NR.cx - 8, NR.cy + 5], [NR.cx + 1, NR.cy - 9]]; // C2's summary, then the two waiting
+    G(P(T.b, 0.3), () => {
+      H.panel(X[1], Y, PW, PH);
+      D.rect(POOL.x, POOL.y, POOL.w, POOL.h, { fill: 'none', stroke: c.dim, sw: 1.3, dash: '5 5', r: 12 });
+      D.t(POOL.x + POOL.w - 12, POOL.y + POOL.h - 10, 'Pool: no Cluster yet', { anchor: 'end', size: 10.5, fill: c.dim, weight: 600 });
+      [[96, 30], [196, 32], [242, 30]].forEach(([dx, dy]) => D.raw(`<circle cx="${POOL.x + dx}" cy="${POOL.y + dy}" r="3.4" fill="${GRAY}" opacity=".7"/>`));
+    });
+    G(P(T.b + 0.15, 0.3), () => {
+      barsCard(C3, [[26, ''], [34, ''], [18, '']], [[44, ''], [22, '']], 'dot');
+      barsCard(C2, [[30, ''], [24, ''], [22, '']], [[30, ''], [34, '']], 'dia');
+    });
+    const fP = progress(T.p, T.pEnd), fN = progress(T.n, T.nEnd);
+    if (fP > 0) {
+      const a2 = along([[land2[0], C2.y + C2.h], land2], fP), a3 = along([[land3[0], C3.y + C3.h], land3], fP);
+      if (fP < 1) D.raw(dia(a2[0], a2[1], 4.6, GRAY));
+      dot(a3);
+    }
+    G(P(T.n, 0.35), () => D.raw(`<circle cx="${NR.cx}" cy="${NR.cy}" r="${NR.r}" fill="${H.PCOL[NR.p]}" fill-opacity=".1" stroke="${H.PCOL[NR.p]}" stroke-width="1.6"/>`));
+    [land2, ...WAITING].forEach((from, i) => {
+      if (A.anim && (i === 0 ? fP < 1 : A.t < T.b)) return; // C2's summary shows here once it lands
+      const to = NEW_AT[i], f = fN;
+      if (f > 0) D.raw(`<path d="M${from[0]},${from[1]} L${A.lerp(from[0], to[0], f).toFixed(1)},${A.lerp(from[1], to[1], f).toFixed(1)}" stroke="${GRAY}" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round" opacity=".7"/>`);
+      const x = A.lerp(from[0], to[0], f), y = A.lerp(from[1], to[1], f);
+      D.raw(f >= 1 ? H.mark(x, y, 3.8, NR.p) : dia(x, y, 3.6, GRAY));
+    });
+    label(T.nEnd, NR.cx, NR.cy - NR.r - 10, 'forms a new Cluster', 'middle');
+    label(T.nEnd, land3[0] + 9, POOL.y - 10, 'still waits');
+
+    G(P(0.2, 0.4), () => H.caption(X[0] + PW / 2, Y + PH + 26, 'Joining a Cluster', 'A summary joins the Cluster it matches'));
+    G(P(T.b + 0.2, 0.4), () => H.caption(X[1] + PW / 2, Y + PH + 26, 'Forming a new Cluster', 'Similar summaries in the pool form one'));
+    return D.svg();
+  }
+
+  // Added here rather than in ANIM's own line above: these are declared after it.
+  ANIM.figSummarize = FIGSUMMARIZE; ANIM.figJoin = FIGJOIN;
+
   function startPlayers(site) {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const fig of document.querySelectorAll('.tw-fig[data-anim-fig]')) {
@@ -1968,7 +2279,7 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN };
 })();
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";

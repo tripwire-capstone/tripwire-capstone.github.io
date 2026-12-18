@@ -298,9 +298,11 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ### Inheriting Laminar
 
-Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes Laminar and its components. Laminar itself consists of its own codebase backed by four third-party services. Since Tripwire already runs on ECS on Fargate, we run Laminar's codebase as two more ECS services.
+Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes the Laminar components necessary for this. These components consist of Laminar's codebase, backed by four third-party services. Laminar's codebase handles trace ingestion and processing, while third-party services such as ClickHouse handle storage. Since Tripwire already runs on ECS on Fargate, we run Laminar's codebase as two more ECS services.
 
-Three of those third-party services are ClickHouse, Quickwit, and Valkey. These run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
+The [poller](#poller) and [runner](#runner) retrieve traces through the API in Laminar's codebase rather than directly from ClickHouse. Laminar stores parts of a trace separately, and its API returns them already put back together. Reading from ClickHouse directly would mean rebuilding that logic ourselves. Using the API instead let us focus on surfacing and grouping silent failures.
+
+Three of Laminar's third-party services, ClickHouse, Quickwit, and Valkey, run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
 
 ::figure{name="aws-laminar"}
 
@@ -308,7 +310,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ### Shared PostgreSQL on RDS
 
-Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both our databases. Sharing one instance keeps the deployment smaller in exchange for tying both systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
+Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run two databases. Sharing one instance keeps the deployment smaller in exchange for tying both systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
 
 ::figure{name="aws-postgres"}
 

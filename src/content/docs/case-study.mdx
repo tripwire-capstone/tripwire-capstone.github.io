@@ -113,7 +113,7 @@ Tripwire automates the loop Jack ran by hand, freeing up his development time fo
 
 ### Tripwire's Backend: Workers and a Shared Database
 
-Tripwire's backend runs as five services: four workers, background programs that each handle one stage of processing a trace, and an API that serves the dashboard and the MCP server. Tripwire's coupling with Laminar is confined to a few of these components, which treat Laminar as a black box, only reading traces and spans from it.
+Tripwire's backend runs as five services: four workers that each handle one stage of processing a trace, and an API that serves the dashboard and hosts the MCP server. The workers never talk to each other directly. Instead, they use PostgreSQL as a queue.
 
 ::figure{name="system-map"}
 

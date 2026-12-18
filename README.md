@@ -1,6 +1,6 @@
 # Tripwire case study site
 
-The Tripwire case study, built with [Astro Starlight](https://starlight.astro.build/) and published at https://tripwire-capstone.github.io/.
+The Tripwire case study, built with [Astro Starlight](https://starlight.astro.build/) and published at https://tripwire-dev.github.io/.
 
 ## Edit the write-up
 

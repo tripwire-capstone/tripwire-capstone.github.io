@@ -8,7 +8,7 @@ import { caseStudyFigures } from './src/plugins/figures.mjs';
 // https://astro.build/config
 export default defineConfig({
 	// The address the site is served from. Change this if the org or repo is renamed.
-	site: 'https://tripwire-capstone.github.io',
+	site: 'https://tripwire-dev.github.io',
 	// Figures (::figure) and cards (:::tradeoff, :::limitation, :::keynumbers): see src/plugins/figures.mjs.
 	markdown: { processor: satteri({ mdastPlugins: [caseStudyFigures()] }) },
 	integrations: [
@@ -25,7 +25,7 @@ export default defineConfig({
 				alt: 'Tripwire',
 				replacesTitle: true,
 			},
-			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tripwire-capstone/tripwire' }],
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tripwire-dev/tripwire' }],
 			// The whole write-up is one page. Its sections are listed in the left sidebar,
 			// and the page links are buttons in the title bar (see src/components/).
 			components: {

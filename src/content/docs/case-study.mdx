@@ -350,12 +350,13 @@ Remember Alice's bad experience with ParkBot? ParkBot is a real chatbot we built
 
 - We didn't have an LLM application in production
 - Even with real users, we wouldn't know when Tripwire's events and Clusters were right without reading every conversation
+- It's the recommended starting point: Hamel Husain and Shreya Shankar advise teams to ["use synthetic data to start error analysis before you have enough production traffic"](https://hamel.dev/blog/posts/evals-faq/what-is-the-best-approach-for-generating-synthetic-data.html)
 
 Because we couldn't generate enough traffic by hand, we had bots play ParkBot's visitors.
 
 ::figure{name="bots-visit"}
 
-Now that we had simulated visitors, we needed to plant bugs in ParkBot for Tripwire to find. Because we planted them ourselves, we had an answer key, hidden from Tripwire, of the exact requests each bug affected.
+Now that we had simulated visitors, we needed to plant bugs ([or seed faults](https://en.wikipedia.org/wiki/Bebugging)) in ParkBot for Tripwire to find. Because we planted them ourselves, we had an answer key, hidden from Tripwire, of the exact requests each bug affected.
 
 ::figure{name="plant-bug"}
 
@@ -363,11 +364,22 @@ With an answer key and batches of simulated traffic, we graded Tripwire and iter
 
 ::figure{name="grade-tripwire"}
 
+To see how Tripwire compared, we sent the same traffic to Laminar Cloud, which has its own Signals and Clusters, and graded both against the same answer key. Across 8 runs of 100 conversations each, none used for tuning, both systems flagged planted bugs at similar rates. The main difference was grouping: Tripwire grouped nearly all of the requests it flagged; Laminar grouped about half. Tripwire had a home advantage, though: we tuned it on earlier runs of the same traffic.
+
+| | Grouped into a Cluster | Flagged, not grouped | Not flagged |
+| --- | --- | --- | --- |
+| Tripwire | 71% | 6% | 23% |
+| Laminar Cloud | 42% | 38% | 20% |
+
+**Table 2:** Where the requests our planted bugs broke ended up, across 8 runs, with the Issues Signal on both systems.
+
 **Isn't this contrived?**
 
-Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent.
+Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent. Tripwire again grouped more requests into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
 
 ::figure{name="realism"}
+
+We used ParkBot traffic to benefit from the answer key, at the cost of realism; we used τ-bench to see how Tripwire behaved on traffic we didn't build.
 
 ### Onboarding: From First Project to First Trace
 

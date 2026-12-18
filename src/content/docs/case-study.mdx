@@ -171,6 +171,8 @@ The clusterer starts by using a fast, low-cost model to summarize each new event
 
 ::figure{name="clusterer-summarize"}
 
+::caption[Three findings about the wrong-park bug, each worded differently, become three short summaries that read alike.]
+
 The clusterer adds each summary to an existing Cluster if it's [similar enough](https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use). Otherwise, it waits in the pool, where similar summaries are grouped using [agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf).
 
 **Why agglomerative clustering?**
@@ -179,6 +181,8 @@ The clusterer adds each summary to an existing Cluster if it's [similar enough](
 - Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
 
 ::figure{name="clusterer-join"}
+
+::caption[One summary joins the wrong-park Cluster it matches; in the pool, three similar summaries form a new Cluster while another keeps waiting.]
 
 **What makes a good Cluster?**
 
@@ -334,13 +338,19 @@ Because we couldn't generate enough traffic by hand, we had bots play ParkBot's 
 
 ::figure{name="bots-visit"}
 
+::caption[With no real visitors, bots played them, and every conversation with ParkBot became traces for Tripwire.]
+
 Now that we had simulated visitors, we needed to plant bugs ([or seed faults](https://en.wikipedia.org/wiki/Bebugging)) in ParkBot for Tripwire to find. Because we planted them ourselves, we had an answer key, hidden from Tripwire, of the exact requests each bug affected.
 
 ::figure{name="plant-bug"}
 
+::caption[With the wrong-park bug switched on, it breaks only the requests asking for Glacier, and each one is recorded in an answer key that Tripwire never sees.]
+
 With an answer key and batches of simulated traffic, we graded Tripwire and iterated on Signal and Cluster quality.
 
 ::figure{name="grade-tripwire"}
+
+::caption[Tripwire's Cluster checked against the answer key: one request missed, one event not in the key.]
 
 To see how Tripwire compared, we ran the same traces through Laminar Cloud. It's the Laminar team's hosted service, which adds [closed-source](#existing-solutions) Signals and Clusters to the open-source Laminar we built Tripwire on. We graded Tripwire and Laminar Cloud against the same answer key. Across 8 runs of 100 conversations each, none used for tuning, both systems flagged planted bugs at similar rates. The main difference was grouping: Tripwire grouped nearly all of the requests it flagged; Laminar Cloud grouped about half. Tripwire had a home advantage, though: we tuned it on earlier runs of the same traffic.
 
@@ -356,6 +366,8 @@ To see how Tripwire compared, we ran the same traces through Laminar Cloud. It's
 Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent. Tripwire again grouped more requests into more Clusters than Laminar Cloud, but without an answer key, we can't score the grouping or tell whether that's better.
 
 ::figure{name="realism"}
+
+::caption[The more realistic the traffic, the less we know in advance about what went wrong.]
 
 We used ParkBot traffic to benefit from the answer key, at the cost of realism; we used τ-bench to see how Tripwire behaved on traffic we didn't build.
 

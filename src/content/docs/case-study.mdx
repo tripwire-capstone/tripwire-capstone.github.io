@@ -47,9 +47,9 @@ If ParkBot's actions can change with each request, passing tests don't guarantee
 
 Debugging LLM applications such as ParkBot requires a record of what happened. These records are called traces: one user message, the actions the LLM application makes, and its response.
 
-In a process known as [error analysis](https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html), the developer reads these traces, notes down what went wrong in each, and groups similar notes into common failures. The result is a short list of problems with the size of each letting the developer know what to address first. 
+In a process known as [error analysis](https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html), the developer reads these traces, notes down what went wrong in each, and groups similar notes into common failures. The result is a short list of problems with the size of each, letting the developer know what to address first. 
 
-This process works and teams should do it. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day.
+This process works, and teams should do it. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day.
 
 ::figure{name="park-bot-traces"}
 
@@ -59,11 +59,11 @@ Another LLM can help with some of the reading in a process known as LLM-as-a-jud
 
 ::figure{name="flags-to-clusters"}
 
-::caption[An LLM judge still flags too many traces to review, so related ones are grouped into a short list of problems.]
+::caption[An LLM judge still flags too many traces to review, so grouping related ones turns them into a short list of problems.]
 
 ## Existing Solutions
 
-Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag silent failures and group similar ones together. In our research in this area, we've found these flagging and grouping features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source. Open-core platforms such as Laminar offer an open-source codebase for storing traces, but their flagging and grouping features are closed-source. Teams can only get those features through the hosted version, Laminar Cloud, or by self-hosting with an enterprise license.
+Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag silent failures and group similar ones together. In our research in this area, we've found that these flagging and grouping features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source. Open-core platforms such as Laminar offer an open-source codebase for storing traces, but their flagging and grouping features are closed-source. Teams can only get those features through the hosted version, Laminar Cloud, or by self-hosting with an enterprise license.
 
 ::figure{name="existing-solutions"}
 
@@ -225,7 +225,7 @@ The tool call results are short enough for the agent to read without filling up 
 
 Tripwire's SDK is how traces get out of an LLM application and into Tripwire. It wraps Laminar's TypeScript and Python SDKs, pinned to the versions we've tested Tripwire against, so the application's code only ever calls Tripwire, and a new Laminar release can't reach it until we've checked it.
 
-It's very important to set up the structure of a trace, so that Tripwire can correctly judge its contents. Tripwire expects wrapping each user message as one trace, with a session ID for the conversation. Each tool the application runs should also be wrapped as a tool step, so its arguments, result and any errors are recorded too. Tracking user id's and metadata is optional. This structure makes related traces easy to find and group.
+Tripwire can only judge a trace correctly if the trace has the right structure. Each trace should hold one user message, the reply, and a session ID that links the trace to the rest of the conversation. Each tool call should be its own step within the trace, so that Tripwire also records its arguments, result, and any errors. Tripwire provides a skill that lets a coding agent set this up for you ([see Onboarding](#onboarding-from-first-project-to-first-trace)).
 
 <Tabs syncKey="sdk-language">
 <TabItem label="TypeScript">
@@ -290,7 +290,7 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ::figure{name="aws-ecs"}
 
-::caption[One Tripwire image, run as five services on ECS on Fargate.]
+::caption[One Tripwire image runs as five services on ECS on Fargate.]
 
 ### Inheriting Laminar
 
@@ -318,7 +318,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-::caption[One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.]
+::caption[One load balancer takes in both traces and HTTPS traffic. The supporting services handle everything else, such as DNS, secrets, and login.]
 
 ## Challenges
 

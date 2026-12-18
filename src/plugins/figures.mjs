@@ -28,14 +28,14 @@ const zoomable = (svg) => {
 
 // Figures set on a card of their own, so they stand out from the page (.tw-fig--card in figures.css).
 const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'park-bot-trace', 'park-bot-traces', 'step-signal', 'step-traces', 'step-judge', 'step-clusters', 'silent-failure', 'prompt-runs', 'flags-to-clusters',
-  'bots-visit', 'plant-bug', 'grade-tripwire', 'realism', 'clusterer-summarize', 'clusterer-join', 'cli-commands', 'existing-solutions'];
+  'bots-visit', 'plant-bug', 'grade-tripwire', 'realism', 'clusterer-summarize', 'clusterer-join', 'cli-commands', 'existing-solutions', 'api-mcp', 'mcp-investigate', 'mcp-tools'];
 // Figures that play an animation once they scroll into view (FIGS.startPlayers in scripts/figures/figs.js):
 // figure name -> drawing function. Their static SVGs stay in the page for no-JS, print and reduced motion.
 const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bot-traces': 'parkBotTraces',
   'step-traces': 'stepTraces', 'step-clusters': 'stepClusters',
   'bots-visit': 'figBots', 'plant-bug': 'figPlant', 'grade-tripwire': 'figCompare',
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
-  'poller-checks': 'pollerChecks' };
+  'poller-checks': 'pollerChecks', 'mcp-investigate': 'mcpInvestigate' };
 // Animated figures whose opening frame matters too: figure name -> the still figure shown above it for readers who
 // won't see the animation (.tw-fig--still in figures.css).
 const STILLS = {};

@@ -17,6 +17,14 @@
 /* Off screen, the dashes stop: a running CSS animation makes the browser repaint its figure every frame,
    even where nobody can see it. loop.js marks figures on screen; without it (no JS) they always run. */
 .tw-flows-managed .tw-fig:not(.tw-fig--onscreen) .flowline { animation-play-state: paused; }
+/* Arrows that draw themselves once, start to end, then their arrowhead appears. Held until the figure is
+   on screen; with reduced motion they are simply there. */
+.tw-fig .tw-draw { stroke-dashoffset: 1; animation: tw-draw 0.8s ease-out forwards; }
+@keyframes tw-draw { to { stroke-dashoffset: 0; } }
+.tw-fig .tw-draw-head { opacity: 0; animation: tw-appear 0.2s ease-out forwards; }
+@keyframes tw-appear { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tw-fig .tw-draw { animation: none; stroke-dashoffset: 0; } .tw-fig .tw-draw-head { animation: none; opacity: 1; } }
+.tw-flows-managed .tw-fig:not(.tw-fig--onscreen) :is(.tw-draw, .tw-draw-head) { animation-play-state: paused; }
 
 /* Closed-loop animation controls */
 .loop-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }

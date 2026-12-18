@@ -848,8 +848,9 @@ const FIGS = (() => {
     const shoe = (sx, sy, size, bg) => `<svg x="${sx}" y="${sy}" width="${size}" height="${size * 0.606}" viewBox="46 350 452 274">${TRIPWIRE_SHOE
       .replace(/#1D1B1F|#F26833/g, '#ffffff').replace(/#FCE7D6/g, bg)}</svg>`;
     // An app window like ParkBot's: a coloured header with an icon and a title.
-    const frame = (x, title, fill, icon, fw = w) => {
-      const w = fw;
+    // fy and fh place a window of its own height, for windows stacked in a column.
+    const frame = (x, title, fill, icon, fw = w, fy = y, fh = h) => {
+      const w = fw, y = fy, h = fh;
       D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.5, r: 12, shadow: true });
       D.raw(`<path d="M${x},${y + 34} V${y + 12} a12,12 0 0 1 12,-12 H${x + w - 12} a12,12 0 0 1 12,12 V${y + 34} Z" fill="${fill}"/>`);
       const ix = x + 21, iy = y + 17;
@@ -857,6 +858,7 @@ const FIGS = (() => {
         : icon === 'judge' ? `<circle cx="${ix}" cy="${iy}" r="6.5" fill="none" stroke="#ffffff" stroke-width="2"/><circle cx="${ix}" cy="${iy}" r="2.2" fill="#ffffff"/>`
         : icon === 'slack' ? `<rect x="${x + 10}" y="${y + 7}" width="21" height="21" rx="5" fill="#ffffff"/><image href="${SLACK_MARK}" x="${x + 13}" y="${y + 10}" width="15" height="15"/>`
         : icon === 'hash' ? `<text x="${ix}" y="${iy + 5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">#</text>`
+        : icon === 'term' ? `<path d="M${x + 15},${y + 12} l5,5 l-5,5" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M${x + 22},${y + 23} h6" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>`
         : shoe(x + 10, y + 10.5, 22, fill));
       D.t(x + 36, y + 22, title, { anchor: 'start', size: 13, weight: 700, fill: '#ffffff' });
     };
@@ -1084,6 +1086,255 @@ const FIGS = (() => {
     S.caption(X2, 'Clusters reveal silent failures', 0.3, W2);
     return D.svg();
   }
+
+  // ---- API and MCP: the MCP server lives inside Tripwire, next to the API routes, and goes through them ----
+  // No data, just the shapes: the dashboard's request goes to the API routes, which read the database. A coding
+  // agent's call goes to the MCP server, which calls the same API routes.
+  function apiMcp(k, m) {
+    const D = surface(k, m, 640, 226, 'The dashboard and a coding agent on the left, Tripwire in the middle, and the database on the right. Tripwire holds two parts: its API routes, marked with a padlock because they need a signed-in user, and its MCP server, joined by a line. Dashed arrows show the way requests flow: the dashboard’s go to the API routes, which read the database. The coding agent’s go to the MCP server, which calls the same API routes.');
+    const { c } = D, H = bgHelpers(D), A = animKit(D, {}), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A);
+    const TW = STORY.TW, BLUE = K.dark ? '#6b9bff' : '#3d6ad6', PURPLE = K.dark ? '#a78bfa' : '#7c5cc4';
+    const DASH = { x: 20, y: 10, w: 150, h: 106 }, AGENT = { x: 20, y: 126, w: 150, h: 90 };
+    const TX = 222, TWW = 230, TH = 206;
+    const RT = { x: TX + 12, y: 54, w: TWW - 24, h: 54 }, MC = { x: TX + 12, y: 148, w: TWW - 24, h: 54 };
+    const DB = { x: 524, w: 92, y: RT.y + RT.h / 2 - 38, h: 76 };
+    const rtMid = RT.y + RT.h / 2, mcMid = MC.y + MC.h / 2;
+    const termHeader = K.dark ? '#334155' : '#202124';
+    // The flow of requests: dashed orange arrows. When the figure first comes on screen each one draws itself once,
+    // start to end, in the order a request travels, and its arrowhead appears as the line arrives (.tw-draw and
+    // .tw-draw-head in figures.css, held until the figure is on screen). The draw is a mask over the dashes: a solid
+    // stroke with pathLength 1 whose dash offset runs from 1 to 0.
+    let arrows = 0;
+    const arrow = (a, b, delay, v) => {
+      const n = ++arrows, AL = 9, dir = v ? [0, Math.sign(b[1] - a[1])] : [Math.sign(b[0] - a[0]), 0];
+      const e = [b[0] - dir[0] * AL, b[1] - dir[1] * AL];
+      const d = v ? `M${a} L${e}` : `M${a} C${(a[0] + e[0]) / 2},${a[1]} ${(a[0] + e[0]) / 2},${e[1]} ${e}`;
+      const mid = `m${D.id}-${n}`;
+      D.raw(`<mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="226"><path d="${d}" fill="none" stroke="#fff" stroke-width="12" pathLength="1" stroke-dasharray="1 1" class="tw-draw" style="animation-delay:${delay}s"/></mask>`);
+      D.raw(`<path d="${d}" fill="none" stroke="${TW}" stroke-width="2.6" stroke-dasharray="7 4" mask="url(#${mid})"/>`);
+      const px = [-dir[1], dir[0]], tip = b, l = [e[0] + px[0] * 5.5, e[1] + px[1] * 5.5], r = [e[0] - px[0] * 5.5, e[1] - px[1] * 5.5];
+      D.raw(`<polygon points="${tip} ${l} ${r}" fill="${TW}" class="tw-draw-head" style="animation-delay:${(delay + 0.75).toFixed(2)}s"/>`);
+    };
+    // From window edge to window edge, so every arrowhead shows.
+    arrow([DASH.x + DASH.w, DASH.y + 60], [TX - 1, rtMid], 0);
+    arrow([TX + TWW, rtMid], [DB.x - 1, rtMid], 0.9);
+    arrow([AGENT.x + AGENT.w, AGENT.y + 60], [TX - 1, mcMid], 1.8);
+
+    // The database, as before: a plain cylinder with a slate top.
+    G(P(0.1, 0.3), () => {
+      const { x, y, w, h } = DB, ry = 11;
+      D.raw(`<path d="M${x},${y + ry} V${y + h - ry} A${w / 2},${ry} 0 0 0 ${x + w},${y + h - ry} V${y + ry} Z" fill="${c.out}" stroke="${c.outLine}" stroke-width="1.5"/>`);
+      D.raw(`<ellipse cx="${x + w / 2}" cy="${y + ry}" rx="${w / 2}" ry="${ry}" fill="${STORY.TRACE}"/>`);
+      D.t(x + w / 2, y + h / 2 + 12, 'Database', { size: 12, weight: 700 });
+    });
+
+    // The dashboard: four tiles, each a different kind of chart, to say "dashboard" without any data.
+    G(P(0.2, 0.3), () => {
+      S.frame(DASH.x, 'Dashboard', TW, null, DASH.w, DASH.y, DASH.h);
+      const tw = 61, th = 26, gap = 5, x0 = DASH.x + 11, y0 = DASH.y + 43;
+      const tile = (i, j) => { const x = x0 + j * (tw + gap), y = y0 + i * (th + gap); D.rect(x, y, tw, th, { fill: c.bg, r: 5 }); return [x, y]; };
+      const line = (pts, col, op = 1) => D.raw(`<polyline points="${pts.map((q) => q.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`);
+      // Bars.
+      let [x, y] = tile(0, 0);
+      [[9, BLUE], [15, TW], [11, PURPLE], [18, H.green], [13, BLUE]].forEach(([hh, col], i) => D.rect(x + 7 + i * 10, y + th - 4 - hh, 6, hh, { fill: col, r: 1.5 }));
+      // Two lines.
+      [x, y] = tile(0, 1);
+      line([[0, 15], [10, 11], [20, 13], [30, 6], [40, 9], [49, 3]].map(([px, py]) => [x + 6 + px, y + 3 + py]), BLUE);
+      line([[0, 19], [10, 17], [20, 19], [30, 14], [40, 16], [49, 12]].map(([px, py]) => [x + 6 + px, y + 3 + py]), TW, 0.85);
+      // A donut and its legend.
+      [x, y] = tile(1, 0);
+      const cx = x + 15, cy = y + th / 2, r = 7.5, C = 2 * Math.PI * r;
+      [[0.45, BLUE], [0.3, TW], [0.25, H.green]].reduce((off, [f, col]) => {
+        D.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="${(f * C).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off * C).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`);
+        return off + f;
+      }, 0);
+      [[BLUE, 22], [TW, 16], [H.green, 12]].forEach(([col, w], i) => { D.rect(x + 29, y + 6 + i * 6, 4, 3, { fill: col, r: 1 }); D.rect(x + 35, y + 6 + i * 6, w, 3, { fill: c.outLine, r: 1.5 }); });
+      // An area chart with a figure above it.
+      [x, y] = tile(1, 1);
+      const area = [[0, 16], [8, 13], [16, 14], [24, 9], [32, 11], [40, 6], [49, 7]].map(([px, py]) => [x + 6 + px, y + 3 + py]);
+      D.raw(`<polygon points="${[...area, [x + 55, y + th - 3], [x + 6, y + th - 3]].map((q) => q.join(',')).join(' ')}" fill="${H.green}" opacity="0.25"/>`);
+      line(area, H.green);
+      D.rect(x + 6, y + 4, 16, 4, { fill: c.text, r: 2 });
+    });
+    // The coding agent: a terminal with lines of text, drawn as coloured strokes.
+    G(P(0.3, 0.3), () => {
+      S.frame(AGENT.x, 'Coding agent', termHeader, 'term', AGENT.w, AGENT.y, AGENT.h);
+      const x0 = AGENT.x + 14, y0 = AGENT.y + 52;
+      [[0, 52, TW], [1, 96, c.dim], [2, 40, H.green]].forEach(([i, w, col]) => {
+        if (i === 0) D.raw(`<path d="M${x0},${y0 - 3} l3.5,3 l-3.5,3" fill="none" stroke="${c.dim}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+        D.rect(x0 + (i === 0 ? 9 : 0), y0 - 2 + i * 13, w, 4, { fill: col, r: 2 });
+      });
+    });
+
+    // Tripwire, holding the API routes and the MCP server, joined by a line.
+    G(P(0, 0.3), () => S.frame(TX, 'Tripwire', TW, null, TWW, 10, TH));
+    const box = (r, title, on, locked) => {
+      D.rect(r.x, r.y, r.w, r.h, { fill: c.bg, stroke: on ? TW : c.dim, sw: on ? 1.6 : 1.2, r: 9, dash: on ? null : '4 3' });
+      const cx = r.x + r.w / 2 + (locked ? 9 : 0), cy = r.y + r.h / 2;
+      D.t(cx, cy + 5, title, { size: 12.5, weight: 700 });
+      // The routes need a signed-in user: a padlock before their name, a little larger than lockD's.
+      if (locked) D.raw(`<g transform="translate(${cx - 52} ${cy - 9}) scale(1.35)">${lockD(0, 0, on ? TW : c.text)}</g>`);
+    };
+    G(P(0.15, 0.3), () => { box(RT, 'API routes', false, true); box(MC, 'MCP server', false); });
+    // Between them, on top: the MCP server calls the API routes.
+    arrow([RT.x + RT.w / 2, MC.y], [RT.x + RT.w / 2, RT.y + RT.h + 1], 2.7, true);
+
+    return D.svg();
+  }
+
+  // A developer asks their coding agent (Claude Code) three questions, the same as in Figure 16b. Each becomes a tool call that
+  // goes to Tripwire: the MCP server verifies the token, then calls the matching API route, which says what
+  // the tool answers and returns, and the response comes back to Claude. Then Claude explains Cluster A's cause,
+  // proposes a fix, and the developer says yes. Modelled on the real session in the MCP screenshots, retold with ParkBot.
+  const INVESTIGATE = { END: 6.2, RATE: 0.95 };
+  function mcpInvestigate(k, m, o = {}) {
+    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters: 1, weekend bookings saved wrong, and 2, groups over 6 refused. What’s wrong with the bookings? calls get cluster. Claude then explains that bookings dates that fall on the weekends are being stored incorrectly because of parse date in booking.py, shows a one-line fix, and asks whether to apply it.');
+    const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 394 });
+    const X = 20, Y = 10, W = 370, WH = 394, L = X + 22, now = A.t, TW = STORY.TW, green = H.green;
+    const TX = 470, TWW = 180, TWH = 190;
+    const tm = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 10.5, mono: true, ...o });
+    const tx = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 10, ...o });
+    const T = { qs: [0.2, 2.7], tools: [0.8, 3.3], done: 1.2, ans: 4.7, cause: 4.9, minus: 5.15, plus: 5.3, ask: 5.6 };
+    // Inside each call: the token arrow drawn in, the check, the hop down to the API, and the response arrow drawn
+    // back. Every arrow grows at one speed, 200 units per figure-second (the arrows in and out are 80 long, the hop
+    // 30), so the whole figure speeds up or slows down with RATE.
+    const fig = (len) => len / 200;
+    const IN = fig(80), HOP = fig(30), OUT = fig(80), atMcp = (i) => T.tools[i] + IN, atRoute = (i) => atMcp(i) + 0.1 + HOP, back = (i) => atRoute(i) + 0.05;
+    const lit = (t0, t1) => A.anim && now >= t0 && now < t1;
+    const busy = A.anim && now >= T.tools[0] - 0.2 && now < T.ask;
+
+    const MS = { x: TX + 12, y: Y + 46, w: TWW - 24, h: 50 }, RS = { x: TX + 12, y: Y + 126, w: TWW - 24, h: 50 };
+    const TOOLS = [
+      { q: 'Any new clusters in the last 24 hours?', qy: Y + 46, name: 'list_problem_clusters', y: Y + 84, result: '2 Clusters, last 24 hours',
+        route: 'GET /api/overview', ask: 'What’s going wrong?', lines: ['Clusters with the most warning', 'and critical events, biggest', 'first, for any number of days.'] },
+      { q: 'What’s wrong with the bookings?', qy: Y + 151, name: 'get_cluster', y: Y + 189, result: '112 events in 38 conversations',
+        route: 'GET /api/clusters/{id}', ask: 'Why?', lines: ['Its events and conversations,', 'first and last seen, likely', 'causes and example events.'] },
+    ];
+    
+    const mcpMid = MS.y + MS.h / 2, routeMid = RS.y + RS.h / 2;
+
+    // 1. The terminal: each question, its tool call (sending the token) and its result.
+    G(P(0, 0.3), () => terminalWindow(D, X, Y, W, WH, 'Claude Code'));
+    TOOLS.forEach((tool, i) => {
+      G(P(T.qs[i] - 0.1, 0.25), () => { D.rect(X + 10, tool.qy, W - 20, 24, { fill: c.bg, r: 7 }); tm(L, tool.qy + 16, '❯', { fill: c.dim, weight: 700 }); });
+      const q = K.typed(tool.q, T.qs[i], 0.45);
+      if (q) tm(L + 16, tool.qy + 16, q, { weight: 700 });
+      const t0 = T.tools[i], y = tool.y, done = !A.anim || now >= t0 + T.done, on = lit(t0, t0 + T.done);
+      // The tool call, small and grey: "⏺ Calling tripwire... <tool>", the dot blinking while it runs and green
+      // once it returns.
+      G(P(t0, 0.25), () => {
+        if (done || Math.floor(now * 4) % 2 === 0) tm(L, y, '⏺', { fill: done ? green : c.dim, size: 10 });
+        tm(L + 14, y, `Calling tripwire... ${tool.name}`, { size: 9.5, fill: c.dim });
+      });
+    });
+    // list_problem_clusters' answer: the Clusters, biggest first.
+    // Written like Claude's other answers: plain text, no boxes or markers.
+    // In bold, like Claude's other answer; the list indented under its lead line, with a gap between them.
+    [[L, Y + 106, 'I found two new clusters:'], [L + 12, Y + 121, '1. Weekend bookings saved wrong'], [L + 12, Y + 136, '2. Groups over 6 refused']].forEach(([x, y, line], i) => {
+      G(P(T.tools[0] + T.done + 0.1 + 0.15 * i, 0.25), () => tm(x, y, line, { size: 10, weight: 700 }));
+    });
+
+    // 2. The API, as in Figure 16b: the MCP server verifies each call's token, then calls the matching dashboard
+    // route.
+    G(P(0.1, 0.3), () => S.frame(TX, 'Tripwire', TW, null, TWW, Y, TWH));
+    const mcpOn = [0, 1].some((i) => lit(atMcp(i) - 0.05, atRoute(i))), routeOn = [0, 1].some((i) => lit(atRoute(i) - 0.05, back(i) + OUT));
+    G(P(0.15, 0.3), () => {
+      D.rect(MS.x, MS.y, MS.w, MS.h, { fill: c.bg, stroke: mcpOn ? TW : c.outLine, sw: mcpOn ? 1.6 : 1, r: 9, dash: mcpOn ? null : '4 3' });
+      tx(MS.x + 10, MS.y + 18, 'MCP Server', { size: 10.5, weight: 700 });
+      D.rect(RS.x, RS.y, RS.w, RS.h, { fill: c.bg, stroke: routeOn ? TW : c.outLine, sw: routeOn ? 1.6 : 1, r: 9, dash: routeOn ? null : '4 3' });
+      tx(RS.x + 10, RS.y + 18, 'API', { size: 10.5, weight: 700 });
+    });
+    [['Token is valid']].forEach(([line], j) => {
+      const yy = MS.y + 38 + j * 32;
+      G(P(atMcp(0) + 0.1 * j, 0.3), () => {
+        D.raw(H.check(MS.x + 8, yy - 12, 15, green, 2.1));
+        tx(MS.x + 28, yy, line, { weight: 700 });
+      });
+      TOOLS.forEach((_, i) => K.pulse(MS.x + 15, yy - 4, 5, green, atMcp(i) + 0.05 * j));
+    });
+    // Its routes, as one: GET, then /api/* letter-spaced on a tinted chip, outlined while a call is answered.
+    G(P(atRoute(0) - 0.1, 0.3), () => {
+      const route = '/api/*', step = 7.4, cy = RS.y + 27, gx = RS.x + 10, cx = gx + 26, w = route.length * step + 24;
+      tm(gx, cy + 11.5, 'GET', { size: 9.5, weight: 700 });
+      D.raw(`<rect x="${cx}" y="${cy}" width="${w}" height="16" rx="4" fill="${TW}" fill-opacity="${K.dark ? 0.22 : 0.12}"${routeOn ? ` stroke="${TW}" stroke-width="1.2"` : ''}/>`);
+      [...route].forEach((ch, k) => tm(cx + 10 + k * step, cy + 11.5, ch, { size: 9.5, weight: 700 }));
+    });
+
+    // Claude's answer: the cause, a fix, and its question.
+    G(P(T.ans, 0.3), () => ['Bookings dates that fall on the weekends are', 'being stored incorrectly.'].forEach((line, i) => tm(L, Y + 211 + i * 15, line, { weight: 700, size: 10 })));
+    G(P(T.cause, 0.3), () => { tm(L, Y + 247, 'Cause:', { size: 10, weight: 700 }); tm(L + 7 * 6.05, Y + 247, 'parse_date() in booking.py.', { size: 10 }); });
+    G(P((T.cause + T.minus) / 2, 0.3), () => tm(L, Y + 262, 'Fix:', { size: 10, weight: 700 }));
+    G(P(T.minus, 0.3), () => { D.rect(L, Y + 270, W - 44, 17, { fill: c.badFill, r: 4 }); tm(L + 7, Y + 282, '-  return date + timedelta(days=1)', { size: 9.5, fill: c.bad }); });
+    G(P(T.plus, 0.3), () => { D.rect(L, Y + 289, W - 44, 17, { fill: K.dark ? '#183324' : '#e3f4e8', r: 4 }); tm(L + 7, Y + 301, '+  return date', { size: 9.5, fill: green }); });
+    G(P(T.ask, 0.3), () => tm(L, Y + 332, 'Want me to apply this fix to ParkBot’s booking.py?', { weight: 700, size: 10 }));
+
+    // While Claude works, a status line above the input box.
+    if (busy) tm(L, Y + 332, `✻ Investigating${'.'.repeat(1 + (Math.floor(now * 3) % 3))}`, { fill: TW, size: 10 });
+    // The input box, always at the bottom as in a terminal: a bordered line with the prompt and a cursor, where
+    // the developer would type; a hint below it.
+    const IB = { x: X + 10, y: Y + 344, w: W - 20, h: 26 };
+    G(P(0.1, 0.3), () => {
+      D.rect(IB.x, IB.y, IB.w, IB.h, { fill: 'none', stroke: c.dim, sw: 1, r: 6 });
+      tm(L, IB.y + 17, '❯', { fill: c.dim, weight: 700 });
+      tm(IB.x + 2, IB.y + IB.h + 14, 'enter to send', { size: 9, fill: c.dim });
+    });
+    // An empty prompt with a steady block cursor.
+    D.rect(L + 16, IB.y + 7, 6.5, 13, { fill: c.text, r: 1 });
+    // The arrows, as in Figure 15: dashed orange, ending in an arrowhead, window edge to window edge. Each question
+    // draws them again: the token arrow in to the MCP Server, the hop down to the API, then the response arrow back.
+    // The first question's arrows go once the second is asked; the second's stay, as in the finished figure.
+    const arrow = (a, b, p) => {
+      if (p <= 0) return;
+      const AL = 9, dx = Math.sign(b[0] - a[0]), dy = Math.sign(b[1] - a[1]);
+      const tip = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p], len = Math.abs(tip[0] - a[0]) + Math.abs(tip[1] - a[1]);
+      const e = len > AL ? [tip[0] - dx * AL, tip[1] - dy * AL] : a;
+      if (len > AL) D.raw(`<path d="M${a} L${e}" fill="none" stroke="${TW}" stroke-width="2.6" stroke-dasharray="7 4"/>`);
+      const px = [-dy, dx];
+      D.raw(`<polygon points="${tip} ${e[0] + px[0] * 5.5},${e[1] + px[1] * 5.5} ${e[0] - px[0] * 5.5},${e[1] - px[1] * 5.5}" fill="${TW}"/>`);
+    };
+    const legs = [
+      { a: [X + W, mcpMid], b: [TX - 1, mcpMid], at: (i) => T.tools[i], d: IN, label: 'token' },
+      { a: [MS.x + MS.w / 2, MS.y + MS.h], b: [MS.x + MS.w / 2, RS.y + 1], at: (i) => atMcp(i) + 0.1, d: HOP },
+      { a: [TX, routeMid], b: [X + W + 1, routeMid], at: back, d: OUT, label: 'response' },
+    ];
+    const last = TOOLS.length - 1, shown = (i) => (A.anim ? now >= T.tools[i] && (i === last || now < T.qs[i + 1]) : i === last);
+    TOOLS.forEach((_, i) => {
+      if (!shown(i)) return;
+      legs.forEach((leg) => {
+        const p = A.anim ? A.clamp((now - leg.at(i)) / leg.d) : 1;
+        arrow(leg.a, leg.b, p);
+        if (leg.label && p > 0) D.t((X + W + TX) / 2, leg.a[1] - 9, leg.label, { size: 9.5, fill: c.dim, mono: true });
+      });
+    });
+    return D.svg();
+  }
+  // A small key, its ring's top-left corner at (x, y).
+  const keyD = (x, y, col) => `<circle cx="${x + 4}" cy="${y + 4}" r="3.2" fill="none" stroke="${col}" stroke-width="1.7"/><path d="M${x + 6.4},${y + 6.4} L${x + 12},${y + 12} M${x + 9.5},${y + 9.5} L${x + 11.5},${y + 7.5}" stroke="${col}" stroke-width="1.7" stroke-linecap="round"/>`;
+  // ---- The MCP server's three tools: a card each, with its name, the question it answers, what it returns
+  // and the dashboard route it calls. A still figure. ----
+  function mcpTools(k, m) {
+    const D = surface(k, m, 640, 134, 'Three cards, one for each of Tripwire’s MCP tools. list_projects answers which projects can I see, returning every project the developer has access to, from GET /api/workspaces. list_problem_clusters answers what’s going wrong, returning the biggest Clusters for any number of days, from GET /api/overview. get_cluster answers why it is happening, returning a Cluster’s events, likely causes and example traces, from GET /api/clusters/{id}.');
+    const { c } = D, TW = STORY.TW;
+    const TOOLS = [
+      ['list_projects', 'Which projects can I see?', ['Every project the developer', 'has access to.'], 'GET /api/workspaces'],
+      ['list_problem_clusters', 'What’s going wrong?', ['The biggest Clusters, for', 'any number of days.'], 'GET /api/overview'],
+      ['get_cluster', 'Why is it happening?', ['A Cluster’s events, likely', 'causes and example traces.'], 'GET /api/clusters/{id}'],
+    ];
+    const w = 192, gap = 12, y = 10, h = 114;
+    TOOLS.forEach(([name, q, lines, route], i) => {
+      const x = 20 + i * (w + gap);
+      D.rect(x, y, w, h, { fill: c.out, stroke: c.outLine, sw: 1.2, r: 10 });
+      D.rect(x, y, 4, h, { fill: TW, r: 2 });
+      D.t(x + 16, y + 24, name, { anchor: 'start', size: 11.5, weight: 700, fill: TW, mono: true });
+      D.t(x + 16, y + 46, q, { anchor: 'start', size: 11, weight: 700 });
+      lines.forEach((l, j) => D.t(x + 16, y + 64 + j * 14, l, { anchor: 'start', size: 10, fill: c.dim }));
+      D.t(x + 16, y + h - 12, route, { anchor: 'start', size: 9, fill: c.dim, mono: true });
+    });
+    return D.svg();
+  }
+
+  // A small padlock, its body's top-left corner at (x, y + 4).
+  const lockD = (x, y, col) => `<path d="M${x + 1.8},${y + 4.5} v-1.6 a2.7,2.7 0 0 1 5.4,0 v1.6" fill="none" stroke="${col}" stroke-width="1.4"/><rect x="${x}" y="${y + 4.5}" width="9" height="6.5" rx="1.5" fill="${col}"/>`;
 
   function poller(k, m) {
     const D = surface(k, m, 640, 350, 'Periodically the poller asks Laminar for new traces and saves a short record of each trace to the database. For each Signal that is turned on, it also saves a run. The runner picks the runs up later.');
@@ -1949,10 +2200,11 @@ const FIGS = (() => {
     // A theme switch while paused: the newly shown copy already has the same frame (draw with all = true).
   }
   // The "data flowing along the arrows" dashes (.flowline, a CSS animation) are paused while their
-  // figure is off screen (figures.css). Without this script they simply always run.
+  // figure is off screen, and arrows that draw themselves once (.tw-draw) wait until it is on screen
+  // (figures.css). Without this script they simply always run.
   function pauseOffscreenFlows() {
     if (!('IntersectionObserver' in window)) return;
-    const figs = [...document.querySelectorAll('.tw-fig')].filter((f) => f.querySelector('.flowline'));
+    const figs = [...document.querySelectorAll('.tw-fig')].filter((f) => f.querySelector('.flowline, .tw-draw'));
     const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('tw-fig--onscreen', e.isIntersecting); });
     for (const f of figs) io.observe(f);
     document.documentElement.classList.add('tw-flows-managed');
@@ -2296,7 +2548,7 @@ const FIGS = (() => {
   // stops, and the static SVGs' flowing dots (SMIL) are paused until the figure is back in view.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
   const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, stepTraces: STEPS.traces, stepClusters: STEPS.clusters,
-    figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
+    figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE, mcpInvestigate: INVESTIGATE };
 
   // ======================= Clusterer: Figures 14 (summarizing) and 15 (joining and forming Clusters) =======================
   // Real data from comparison run park-s7 (Dec 8): three Issues events from the Cluster "Wrong Park Results Left
@@ -2926,5 +3178,5 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, manualLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, existingSolutions, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, manualLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, existingSolutions, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters, apiMcp, mcpInvestigate, mcpTools };
 })();

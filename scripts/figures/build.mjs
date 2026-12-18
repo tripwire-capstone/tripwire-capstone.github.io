@@ -51,6 +51,7 @@ const FIGURES = {
   'cli-commands': 'cliCommands',
   'existing-solutions': 'existingSolutions',
   'manual-loop': 'manualLoop',
+  'api-mcp': 'apiMcp', 'mcp-investigate': 'mcpInvestigate', 'mcp-tools': 'mcpTools',
 };
 
 const out = new URL('src/figures/', root);

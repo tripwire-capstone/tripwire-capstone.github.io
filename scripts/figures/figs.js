@@ -961,7 +961,7 @@ const FIGS = (() => {
 
   // Figure 6 (shown still, not played: its timing only sets where the drawing ends): Tripwire sends each trace, with Jack's Signal, to the LLM judge, and turns what the judge finds into events.
   function stepJudge(k, m, o = {}) {
-    const D = surface(k, m, 640, 288, 'Two panels joined by two lines. Tripwire holds two sections. The first shows two small windows: a Trace window with the trace being checked, and a Signal window with Jack’s Signal, Issues, marked active and described as spot errors, loops, hallucinations and wrong tool usage. A line carries each trace and the Signal to the LLM judge. The judge reads each trace and notes that weekend bookings are created for the following day, that ParkBot refused 8 guests although the trace says up to 8 are allowed, and that ParkBot asked for the park name 4 times in a row. A second line carries the findings back to Tripwire’s Events section, which lists: weekend date saved wrong, group of 8 refused, and stuck asking the same question.');
+    const D = surface(k, m, 640, 288, 'Two panels joined by two lines. Tripwire holds two sections. The first shows two small windows: a Trace window with the trace being checked, and a Signal window with Jack’s Signal, Issues, marked active and described as spot errors, loops, hallucinations and wrong tool usage. A line carries each trace and the Signal to the LLM judge. The judge reads each trace and notes that a user asked for Glacier but ParkBot booked Glacier Bay, that ParkBot promised a 90-day refund although no such policy exists, and that ParkBot asked tent or RV after the user had said RV. A second line carries the findings back to Tripwire’s Events section, which lists: wrong park booked, refund policy made up, and stuck asking the same question.');
     const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 234 });
     const { y, h, pad, t } = S;
     const X1 = 20, W1 = 320, X2 = 440, W2 = 180;
@@ -973,7 +973,7 @@ const FIGS = (() => {
       [['msg', 0.8], ['tool', 0.45], ['reply', 0.5]],
     ];
     const KIND = { msg: c.bubble, tool: '#64748b', reply: S.PARK };
-    const EVENTS = [[0, 'Weekend date saved wrong'], [2, 'Group of 8 refused'], [1, 'Stuck asking the same question']];
+    const EVENTS = [[0, 'Wrong park booked'], [2, 'Refund policy made up'], [1, 'Stuck asking the same question']];
     const sendAt = (i) => 0.9 + 0.95 * i, GO = 0.5, BACK = 0.5;
     const backAt = (i) => sendAt(i) + GO + 0.25, eventAt = (i) => backAt(i) + BACK;
     const sent = TRACES.filter((_, i) => now >= sendAt(i) - 0.3).length || 1;
@@ -1032,9 +1032,9 @@ const FIGS = (() => {
     S.caption(X1, 'Sends trace + Signal, creates events', 0.3, W1);
     // 2. The LLM judge, reading each trace against the Signal and saying what went wrong.
     G(P(0.3, 0.3), () => { S.frame(X2, 'LLM judge', S.JUDGE, 'judge', W2); S.small(X2 + pad, y + 54, 'FINDINGS'); });
-    G(P(sendAt(0) + GO, 0.3), () => S.bubble(X2, y + 60, 156, ['Weekend bookings created', `for ${D.span('the following day', { fill: c.bad, weight: 700 })}.`], false, 10.5));
-    G(P(sendAt(1) + GO, 0.3), () => S.bubble(X2, y + 108, 156, [`${D.span('Refused 8 guests', { fill: c.bad, weight: 700 })}; the`, 'trace says up to 8.'], false, 10.5));
-    G(P(sendAt(2) + GO, 0.3), () => S.bubble(X2, y + 156, 156, ['Asked for the park name', `${D.span('4 times in a row', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(0) + GO, 0.3), () => S.bubble(X2, y + 60, 156, ['Asked for Glacier, but', `${D.span('booked Glacier Bay', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(1) + GO, 0.3), () => S.bubble(X2, y + 108, 156, ['Promised a 90-day refund;', `${D.span('no such policy', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(2) + GO, 0.3), () => S.bubble(X2, y + 156, 156, [`${D.span('Asked tent or RV', { fill: c.bad, weight: 700 })} after`, 'the user said RV.'], false, 10.5));
     S.caption(X2, 'Analyzes trace against Signal', 0.3, W2);
     return D.svg();
   }

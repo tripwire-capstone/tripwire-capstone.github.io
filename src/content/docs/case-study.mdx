@@ -93,7 +93,7 @@ Looking for tools to help, Jack and his team find Tripwire a good fit and decide
 
 Jack [deploys Tripwire to his AWS account](#infrastructure) and [instruments ParkBot's codebase](#tripwires-sdk) to send its traces there. As park enthusiasts chat with ParkBot, Tripwire stores every interaction.
 
-Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books weekend reservations for the wrong date, turns away groups that the park's own rules allow, and repeats itself. Tripwire records each finding from the judge as an event.
+Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books the wrong park, makes up a refund policy, and asks users to repeat themselves. Tripwire records each finding from the judge as an event.
 
 ::figure{name="step-judge"}
 

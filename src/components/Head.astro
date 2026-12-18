@@ -1,0 +1,21 @@
+---
+// Page <head>: Starlight's own, plus Astro's client router. With it, a link to another page of the
+// site swaps the new page in instead of doing a full browser reload.
+// Scripts run once per visit, not once per page, so a script that sets up things on a page must
+// also run on `astro:page-load` (see ImageCarousel.astro and scripts/figures/build.mjs).
+import DefaultHead from '@astrojs/starlight/components/Head.astro';
+import { ClientRouter } from 'astro:transitions';
+---
+
+<DefaultHead />
+<ClientRouter />
+
+<style is:global>
+	/* Swap pages instantly. The router's default fade takes about 0.3s, and the browser ignores
+	   clicks while it plays, so a quick second click would do nothing. */
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+</style>

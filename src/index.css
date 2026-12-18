@@ -154,12 +154,6 @@
 }
 
 /* Page links (Case Study, Our Team) below the section list. */
-.section-list-page-links {
-	margin-top: 1.5rem;
-	padding-top: 1rem;
-	border-top: 1px solid var(--sl-color-hairline-light);
-}
-
 /* No right column. Starlight only makes room for it when a page has a heading list, and the
    left sidebar needs that list, so on wide screens (72rem is Starlight's breakpoint) the column
    is hidden here and the write-up is centred in the space it leaves, a little wider than
@@ -187,6 +181,22 @@
 		--sl-content-margin-inline: auto;
 		width: 100%;
 		padding-inline-end: 6rem;
+	}
+}
+
+/* A page with no section list (Our Team) has nothing to put in the sidebar, so on wide screens it
+   has none and its content is centred in the window. On phones the sidebar is still the menu. */
+@media (min-width: 50rem) {
+	[data-has-sidebar]:not(:has(section-list-toc)) .main-frame {
+		--sl-content-inline-start: 0rem;
+	}
+
+	[data-has-sidebar]:not(:has(section-list-toc)) .sidebar-pane {
+		display: none;
+	}
+
+	[data-has-sidebar][data-has-toc]:not(:has(section-list-toc)) .main-pane {
+		padding-inline-end: 0;
 	}
 }
 
@@ -382,21 +392,11 @@ html:has(.team-grid)[data-theme='light'] body::before {
 	opacity: 0.85;
 }
 
-/* The header and sidebar are see-through, blurring what passes under them so their links stay
-   readable over the hills. The sidebar only on wide screens: on phones it is the menu that opens
-   over the page, which keeps Starlight's solid background. */
+/* The header is see-through, blurring what passes under it so its links stay readable over the hills. */
 html:has(.team-grid) header.header {
 	background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
-}
-
-@media (min-width: 50rem) {
-	html:has(.team-grid) .sidebar-pane {
-		background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-	}
 }
 
 /* The write-up's card. */
@@ -550,4 +550,17 @@ html:has(.team-grid) {
 	:root[data-has-hero] {
 		--sl-nav-height: 5.25rem;
 	}
+}
+
+/* Home page: the closed-loop figure under the hero, about the size it has in the write-up, with its
+   caption centred. No rule under the caption: nothing follows it. */
+:root[data-has-hero] .sl-markdown-content :is(.tw-fig, .tw-caption) {
+	max-width: 48rem;
+	margin-inline: auto;
+}
+
+:root[data-has-hero] .sl-markdown-content .tw-caption {
+	padding-bottom: 0;
+	border-bottom: 0;
+	text-align: center;
 }

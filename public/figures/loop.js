@@ -3188,7 +3188,13 @@ const FIGS = (() => {
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";
 FIGS.STYLES["color"].dark.bg = "#17181c";
-FIGS.startLoops();
-FIGS.pauseOffscreenFlows();
-FIGS.startPlayers({ style: "color" });
+const start = () => {
+  if (document.body.dataset.figs || !document.querySelector('.tw-fig')) return;
+  document.body.dataset.figs = '1';
+  FIGS.startLoops();
+  FIGS.pauseOffscreenFlows();
+  FIGS.startPlayers({ style: "color" });
+};
+start();
+document.addEventListener('astro:page-load', start);
 })();

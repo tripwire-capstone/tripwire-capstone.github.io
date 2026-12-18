@@ -26,9 +26,12 @@ export default defineConfig({
 				replacesTitle: true,
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/tripwire-capstone/tripwire' }],
-			// The whole write-up is one page. Its sections are listed in the left sidebar
-			// and these page links sit on the right (see src/components/).
+			// The whole write-up is one page. Its sections are listed in the left sidebar,
+			// and the page links are buttons in the title bar (see src/components/).
 			components: {
+				// Moving between pages swaps the content in place instead of reloading (see Head.astro).
+				Head: './src/components/Head.astro',
+				SiteTitle: './src/components/SiteTitle.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageSidebar: './src/components/PageSidebar.astro',
 				// The case study opens with a cover card instead of the plain title (see PageTitle.astro).
@@ -39,6 +42,7 @@ export default defineConfig({
 			routeMiddleware: './src/routeData.ts',
 			// No site search: the site is one write-up page, so the search bar and its index are turned off.
 			pagefind: false,
+			// The pages: buttons in the title bar, and the previous/next links at the bottom of a page.
 			sidebar: [
 				{ label: 'Case Study', slug: 'case-study' },
 				{ label: 'Our Team', slug: 'team' },

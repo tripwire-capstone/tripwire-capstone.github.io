@@ -10,27 +10,34 @@
 	</svg>
 </button>
 
-{/* Inline, right after the button, so a hidden sidebar is never drawn first and then removed. */}
+{/* Inline, right after the button, so a hidden sidebar is never drawn first and then removed.
+    It runs once per visit: when the client router (Head.astro) swaps a page in, the saved choice
+    is put on the new page before it shows. */}
 <script is:inline>
 	(() => {
 		const KEY = 'tripwire-sidebar-hidden';
-		const root = document.documentElement;
-		const button = document.querySelector('.sidebar-toggle');
-		const apply = (hidden) => {
-			root.toggleAttribute('data-sidebar-hidden', hidden);
+		let hidden = false;
+		// Storage can be blocked (private windows): the button still works, it just isn't remembered.
+		try {
+			hidden = localStorage.getItem(KEY) === '1';
+		} catch {}
+		const apply = (page) => {
+			const button = page.querySelector('.sidebar-toggle');
+			if (!button) return;
+			page.documentElement.toggleAttribute('data-sidebar-hidden', hidden);
 			button.setAttribute('aria-expanded', String(!hidden));
 			button.title = hidden ? 'Show sidebar' : 'Hide sidebar';
 		};
-		// Storage can be blocked (private windows): the button still works, it just isn't remembered.
-		try {
-			apply(localStorage.getItem(KEY) === '1');
-		} catch {}
-		button.addEventListener('click', () => {
-			const hidden = !root.hasAttribute('data-sidebar-hidden');
+		apply(document);
+		document.addEventListener('astro:before-swap', (event) => apply(event.newDocument));
+		document.addEventListener('click', (event) => {
+			if (!event.target.closest('.sidebar-toggle')) return;
+			hidden = !hidden;
 			// Slide only on a click, not when the page loads or the window is resized.
+			const root = document.documentElement;
 			root.setAttribute('data-sidebar-sliding', '');
 			setTimeout(() => root.removeAttribute('data-sidebar-sliding'), 300);
-			apply(hidden);
+			apply(document);
 			try {
 				localStorage.setItem(KEY, hidden ? '1' : '0');
 			} catch {}

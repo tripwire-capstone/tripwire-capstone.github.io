@@ -51,6 +51,8 @@ const { toc } = Astro.locals.starlightRoute;
 	class SectionListTOC extends StarlightTOC {
 		// The ## section being read (its <li>), so the list only changes when that changes.
 		currentSection: Element | null = null;
+		// Stops the scroll tracking when the client router swaps this page out.
+		tracking?: AbortController;
 
 		// Open the section being read and close the rest, so the list stays short: a section's
 		// subsections show while it's being read, and fold away once the reader moves on.
@@ -86,9 +88,15 @@ const { toc } = Astro.locals.starlightRoute;
 				const link = links.find((l) => l.hash === '#' + encodeURIComponent(heading?.id ?? ''));
 				if (link) this.current = link;
 			};
-			window.addEventListener('scroll', update, { passive: true });
-			window.addEventListener('resize', update);
+			this.tracking = new AbortController();
+			const { signal } = this.tracking;
+			window.addEventListener('scroll', update, { passive: true, signal });
+			window.addEventListener('resize', update, { signal });
 			update();
+		}
+
+		disconnectedCallback() {
+			this.tracking?.abort();
 		}
 	}
 

@@ -50,6 +50,7 @@ const FIGURES = {
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
   'cli-commands': 'cliCommands',
   'existing-solutions': 'existingSolutions',
+  'manual-loop': 'manualLoop',
   'api-mcp': 'apiMcp', 'mcp-investigate': 'mcpInvestigate', 'mcp-tools': 'mcpTools',
 };
 

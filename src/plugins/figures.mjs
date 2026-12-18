@@ -32,23 +32,25 @@ const CARD_FIGURES = ['park-bot', 'park-bot-fails', 'park-bot-test', 'park-bot-t
 // Figures that play an animation once they scroll into view (FIGS.startPlayers in scripts/figures/figs.js):
 // figure name -> drawing function. Their static SVGs stay in the page for no-JS, print and reduced motion.
 const PLAYED = { 'silent-failure': 'figA', 'flags-to-clusters': 'figB', 'park-bot-traces': 'parkBotTraces',
-  'step-signal': 'stepSignal', 'step-traces': 'stepTraces', 'step-judge': 'stepJudge', 'step-clusters': 'stepClusters',
+  'step-traces': 'stepTraces', 'step-clusters': 'stepClusters',
   'bots-visit': 'figBots', 'plant-bug': 'figPlant', 'grade-tripwire': 'figCompare',
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
-  'mcp-investigate': 'mcpInvestigate' };
+  'poller-checks': 'pollerChecks', 'mcp-investigate': 'mcpInvestigate' };
 // Animated figures whose opening frame matters too: figure name -> the still figure shown above it for readers who
 // won't see the animation (.tw-fig--still in figures.css).
 const STILLS = {};
 const REPLAY = '<div class="loop-controls"><button type="button" data-replay>Replay</button></div>';
 const LOOP_SCRIPT = '<script src="/figures/loop.js" defer></script>';
 
+// Figures drawn narrower than the column, shown at the same scale as the 640-wide ones (.tw-fig--narrow in figures.css).
+const NARROW_FIGURES = ['step-signal'];
 function figureHtml(name, modifier = '') {
   const played = PLAYED[name];
   // No zoom button on animated figures: the player redraws them, and zooming stopped working after it ran.
   const read = (mode) => { const svg = readFileSync(new URL(`${name}.${mode}.svg`, FIG_DIR), 'utf8'); return played ? svg : zoomable(svg); };
-  // The four "From Signals to Clusters" steps play with no Replay button.
+  // The animated "Tripwire in Action" step (3c) plays with no Replay button.
   const extra = played ? (name.startsWith('step-') ? '' : REPLAY) + LOOP_SCRIPT : '';
-  return `<div class="tw-fig${modifier}${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}"${played ? ` data-anim-fig="${played}"` : ''}><div class="tw-fig__light">${read('light')}</div><div class="tw-fig__dark">${read('dark')}</div>${extra}</div>`;
+  return `<div class="tw-fig${modifier}${CARD_FIGURES.includes(name) ? ' tw-fig--card' : ''}${NARROW_FIGURES.includes(name) ? ' tw-fig--narrow' : ''}"${played ? ` data-anim-fig="${played}"` : ''}><div class="tw-fig__light">${read('light')}</div><div class="tw-fig__dark">${read('dark')}</div>${extra}</div>`;
 }
 const figure = (name) => html((STILLS[name] ? figureHtml(STILLS[name], ' tw-fig--still') : '') + figureHtml(name));
 

@@ -171,68 +171,27 @@ Once a run is done, its findings are saved as events. Next, the clusterer groups
 
 ### Clusterer
 
-_[PLACEHOLDER: one or two sentences introducing the clusterer: it summarizes each event, then groups the summaries.]_
+The clusterer starts by using a fast, low-cost model to summarize each new event's finding, an approach we took from [Laminar](https://laminar.sh/docs/signals/clusters).
+
+**Why not group the judge's findings directly?** **Summaries are general enough that events with the same cause read similarly.** The summarizer generates a short summary that leads with what went wrong, and leaves out extra details.
 
 ::figure{name="clusterer-summarize"}
 
-_[PLACEHOLDER: one or two sentences tying the summaries to grouping.]_
+The clusterer adds each summary to an existing Cluster if it's similar enough. Otherwise, it waits in the pool, where similar summaries are grouped bottom-up ([agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf)).
+
+**Why agglomerative clustering?**
+
+- Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
+- Every event does not have to join a Cluster. Event summaries remain in the unclustered pool until there are enough similar events, across multiple conversations, to form a new Cluster, since one conversation repeating itself isn't a pattern
 
 ::figure{name="clusterer-join"}
 
-_[PLACEHOLDER: a bold lead-in with a few bullets on what the figures leave out.]_
+**What makes a good Cluster?**
 
-::::danger[Old text and figures, to be replaced]
-As the runner produces new events, the clusterer uses a fast, low-cost model<sup><a href="#note-clusterer-models" id="ref-clusterer-models">1</a></sup> to summarize each event and why the Signal generated it. It then groups events whose summaries are similar enough to form Clusters of related events. Whenever a new Cluster forms, the notifier reports the Cluster in Slack. The clusterer also uses the database as a queue, and up to 50 new summaries are generated with every 10-second pass. If any step fails during a pass, it runs again on the next pass.
+- Clusters are stable over time. If Tripwire re-clustered constantly, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside is that two different Clusters with the same issue can [never merge](#future-work)
+- A stronger LLM names each new Cluster; cheaper models made up details
 
-**Preparing events**
-
-[Laminar's documentation](https://laminar.sh/docs/signals/clusters) describes a Cluster as "a group of signal events whose summaries are semantically similar," and we take the same approach. To do that, a vector embedding is calculated for each new summary. An embedding is a numerical representation of a piece of text and that numerical representation (1,536 numbers per summary) carries the text's meaning. Calculating the distance between two embeddings gives a good idea of how semantically similar they are.
-
-By embedding summaries instead of the judge's findings, the summary text is general enough that events with the same cause end up close together. The summarizer's system prompt directs the LLM to lead with what went wrong and to leave out names, IDs, amounts and dates, so that Clusters don't form around them. It also has the LLM list the specifics involved (items, places, tools, errors) separately, but doesn't include them in the embedding; the list is only used by the namer later. The goal is to only use those details in the name if most events in the Cluster share them.<sup><a href="#note-namer-rule" id="ref-namer-rule">2</a></sup>
-
-::figure{name="clusterer-prepare"}
-
-**Old figure:** Preparing an event, shown with one real event from a benchmark run.
-
-**Grouping events**
-
-After events are embedded, the clusterer adds events to existing Clusters if their vector embeddings are close enough (within 0.24 of the nearest Cluster's center); otherwise the events join the pool. After this, the clusterer checks if there are 3+ semantically similar events from at least 2 different conversations in the pool, all from the last 14 days. If so, it forms a Cluster. It requires multiple events across conversations because two similar events can simply be a coincidence, and a single conversation with repeated events does not indicate a pattern across users. To settle on the 0.24 threshold distance, we tested thresholds from 0.18 to 0.30 on our synthetic benchmark (see [How Do We Know It Works?](#how-we-tested-it)) and picked the lower end of the best-scoring range, weighing purity twice as much as completeness. This is because a Cluster that mixes several problems is worse than one problem getting split into multiple Clusters.
-
-::figure{name="clusterer-group"}
-
-**Old figure:** Grouping events: join the nearest Cluster, or wait in the pool.
-
-Tripwire adds incoming events to existing Clusters first instead of re-clustering every pass to keep Clusters stable over time. If Tripwire re-clustered on every pass, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside of never re-clustering is that two Clusters with the same issue can never merge; they can just continue to grow side by side. In [one benchmark run](#how-we-tested-it), the wrong-date bug was split almost evenly across two Issues Clusters, formed two minutes apart:
-
-- "Booking Confirmations Contradict Returned Reservation Dates" (12 events)
-- "Campsite Booking Dates Reported One Day Early" (10 events)
-
-Whenever a new Cluster forms, the clusterer makes another LLM call, this time to a stronger model, to give the Cluster a name. We found that a cheaper model invented details that didn't match the Cluster's events. Renaming a Cluster whenever it doubles in size allows the Cluster's name to be reassessed more frequently while it's still small and newly added events have a greater impact on the Cluster's center. Since we use a stronger LLM to name Clusters and the meaning of Clusters becomes increasingly stable over time, reassessing Cluster names every time an event is added would be impractical and wasteful.
-
-The clusterer's [main limitations](#future-work) are that Clusters never merge and that Clusters can form around specific items. The summarizer is allowed to include specific item names, since sometimes a specific item or product, for example, is related to the root cause of an issue, even though this splits one problem into several Clusters when the item isn't the cause. The test runs on [τ-bench retail traffic](#how-we-tested-it) produced about 25 Clusters per run for Intent, a Signal that records what the user was trying to do, compared to Laminar's 7.5, and most of their names mentioned a specific product.
-
-:::limitation[What the clusterer can't do yet]{words="60"}
-
-- Clusters never merge, even when two describe the same problem.
-- Clusters can form around a specific item, such as one product, splitting one problem into several when the item isn't the cause.
-  :::
-
-**Notes**
-
-1. <span id="note-clusterer-models"></span>Summaries use OpenAI's gpt-6-luna,
-   embeddings use text-embedding-3-small (1,536 dimensions), and Cluster names
-   use gpt-6.1-sol.
-   <a href="#ref-clusterer-models" aria-label="Back to text">
-     ↩
-   </a>
-2. <span id="note-namer-rule"></span>The namer is shown the summaries and
-   details of the members closest to the Cluster's center (plus the farthest
-   members, for larger Clusters). It mentions a specific item, place, tool or
-   error only if more than half of those members involve it.
-   <a href="#ref-namer-rule" aria-label="Back to text">
-     ↩
-   </a>
-   ::::
+Whenever a new Cluster forms, the notifier reports it in Slack.
 
 ### Notifier
 

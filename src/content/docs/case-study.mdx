@@ -17,9 +17,13 @@ Let's imagine a regular online user, Alice, is looking to book a date to visit h
 
 ::figure{name="park-bot"}
 
+::caption[A national park website with an AI chatbot, ParkBot, in the corner offering to help.]
+
 As she uses ParkBot she begins getting frustrated with it. At times she finds she needs to repeat herself, at others it seems to make up information, and most frustrating to Alice, she notices on occasion the chatbot makes mistakes in booking.
 
 ::figure{name="park-bot-fails"}
+
+::caption[ParkBot repeats a question, makes up a refund policy, and books the wrong park.]
 
 An exasperated Alice closes the website and asks herself: How did the developers of the website let something so broken go live?
 
@@ -29,11 +33,13 @@ The developer of ParkBot did set up tests before launch. The problem lies in han
 
 ::figure{name="park-bot-test"}
 
+::caption[LLMs are non-deterministic, so the same message can pass a test and still fail in production.]
+
 The developer also set up monitoring to watch ParkBot's live traffic after launch, but it missed the failures Alice encountered. ParkBot replied with low latency, the request succeeded, and nothing crashed. This is a silent failure: an LLM application gives a wrong answer or ignores an instruction while monitoring metrics look normal.
 
 ::figure{name="silent-failure"}
 
-::caption[Alice asked for Glacier National Park, in Montana. ParkBot booked Glacier Bay National Park, in Alaska, but the developer's monitoring sees nothing wrong.]
+::caption[A silent failure: the chatbot does the wrong thing, but monitoring metrics show nothing wrong.]
 
 If ParkBot's actions can change with each request, passing tests don't guarantee a good reply, and monitoring looks normal even when it fails, then how might a developer understand **when** something went wrong and **why**?
 
@@ -47,11 +53,13 @@ This process works and teams should do it. Live LLM applications, however, can p
 
 ::figure{name="park-bot-traces"}
 
+::caption[Developers need to read their traces, but doing it by hand doesn't scale.]
+
 Another LLM can help with some of the reading in a process known as LLM-as-a-judge. Even with a judge, however, there are still more flagged traces than a team can keep up with. The team still has to group the flagged traces as well. To handle this, LLM observability platforms are starting to take on the whole process: reading traces, flagging failures, and grouping related ones together.
 
 ::figure{name="flags-to-clusters"}
 
-::caption[Flagged traces, grouped.]
+::caption[An LLM judge still flags too many traces to review, so related ones are grouped into a short list of problems.]
 
 ## Existing Solutions
 
@@ -59,7 +67,7 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 
 ::figure{name="existing-solutions"}
 
-::caption[What each option offers, as described in this section.]{table}
+::caption[A comparison of existing solutions for flagging and grouping LLM application failures.]
 
 ## Introducing Tripwire
 
@@ -273,6 +281,8 @@ def handle_message(message: str, conversation_id: str, user_id: str):
 Tripwire requires its own services, its trace ingestion engine, and a PostgreSQL database to run. Tripwire's CLI streamlines deployment of all three onto the team's own AWS account.
 
 ::figure{name="cli-commands"}
+
+::caption[Tripwire's CLI sets up and removes the whole deployment with a few commands.]
 
 ### ECS on Fargate
 

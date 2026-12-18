@@ -1188,7 +1188,7 @@ const FIGS = (() => {
   // proposes a fix, and the developer says yes. Modelled on the real session in the MCP screenshots, retold with ParkBot.
   const INVESTIGATE = { END: 12.9, RATE: 1 };
   function mcpInvestigate(k, m, o = {}) {
-    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters: 1, weekend bookings saved wrong, and 2, groups over 6 refused. What’s wrong with the bookings? calls get cluster. Claude then explains that booking dates that fall on weekends are being stored incorrectly because of parse date in booking.py, shows a one-line fix, and asks whether to apply it.');
+    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters: 1, weekend bookings saved wrong, and 2, groups over 6 refused. What’s wrong with the bookings? calls get cluster. Claude then explains that booking dates that fall on weekends are being stored incorrectly because of a function in booking.py, shows a one-line fix, and asks whether to apply it.');
     const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 394 });
     const X = 20, Y = 10, W = 370, WH = 394, L = X + 22, now = A.t, TW = STORY.TW, green = H.green;
     const TX = 470, TWW = 180, TWH = 190;
@@ -1261,12 +1261,14 @@ const FIGS = (() => {
       [...route].forEach((ch, k) => tm(cx + 10 + k * step, cy + 11.5, ch, { size: 9.5, weight: 700 }));
     });
 
-    // Claude's answer: the cause, a fix, and its question.
+    // Claude's answer: the cause, a fix, and its question. The function at fault and the fix are squiggles, not
+    // code: they could be anything. A squiggle is a row of waves, each 8 wide, centered on y.
+    const squiggle = (x, y, waves, stroke) => D.raw(`<path d="M${x},${y} q2,-5 4,0 t4,0${' t4,0 t4,0'.repeat(waves - 1)}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
     G(P(T.ans, 0.3), () => ['Booking dates that fall on weekends are', 'being stored incorrectly.'].forEach((line, i) => tm(L, Y + 211 + i * 15, line, { weight: 700, size: 10 })));
-    G(P(T.cause, 0.3), () => { tm(L, Y + 247, 'Cause:', { size: 10, weight: 700 }); tm(L + 7 * 6.05, Y + 247, 'parse_date() in booking.py.', { size: 10 }); });
+    G(P(T.cause, 0.3), () => { tm(L, Y + 247, 'Cause:', { size: 10, weight: 700 }); squiggle(L + 7 * 6.05, Y + 243.5, 9, c.text); tm(L + 20 * 6.05, Y + 247, 'in booking.py.', { size: 10 }); });
     G(P((T.cause + T.minus) / 2, 0.3), () => tm(L, Y + 262, 'Fix:', { size: 10, weight: 700 }));
-    G(P(T.minus, 0.3), () => { D.rect(L, Y + 270, W - 44, 17, { fill: c.badFill, r: 4 }); tm(L + 7, Y + 282, '-  return date + timedelta(days=1)', { size: 9.5, fill: c.bad }); });
-    G(P(T.plus, 0.3), () => { D.rect(L, Y + 289, W - 44, 17, { fill: K.dark ? '#183324' : '#e3f4e8', r: 4 }); tm(L + 7, Y + 301, '+  return date', { size: 9.5, fill: green }); });
+    G(P(T.minus, 0.3), () => { D.rect(L, Y + 270, W - 44, 17, { fill: c.badFill, r: 4 }); tm(L + 7, Y + 282, '-', { size: 9.5, fill: c.bad }); squiggle(L + 22, Y + 278.5, 22, c.bad); });
+    G(P(T.plus, 0.3), () => { D.rect(L, Y + 289, W - 44, 17, { fill: K.dark ? '#183324' : '#e3f4e8', r: 4 }); tm(L + 7, Y + 301, '+', { size: 9.5, fill: green }); squiggle(L + 22, Y + 297.5, 13, green); });
     G(P(T.ask, 0.3), () => tm(L, Y + 332, 'Want me to apply this fix to ParkBot’s booking.py?', { weight: 700, size: 10 }));
 
     // While Claude works, a status line above the input box.

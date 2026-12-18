@@ -3,11 +3,7 @@ title: Case Study
 description: How we built Tripwire, from the problem it solves to the decisions behind it.
 ---
 
-import ImageCarousel from "../../components/ImageCarousel.astro";
 import { Tabs, TabItem } from "@astrojs/starlight/components";
-import mcpStartImage from "../../assets/mcp-preview/01_mcp.png";
-import mcpClustersImage from "../../assets/mcp-preview/02_mcp.png";
-import mcpClusterImage from "../../assets/mcp-preview/03_mcp.png";
 
 ## Introduction
 
@@ -315,49 +311,23 @@ Sometimes, an alert fails to send, such as when Slack is down. The notifier trie
 
 ### API and MCP
 
-The API is the fifth service, and the only one that isn't a background worker. It serves the dashboard's pages and everything they show, reading what the four workers saved to the database. It also hosts Tripwire's MCP server.
+The API is the fifth service, and the only one that isn't a background worker. Its routes serves the dashboard and the MCP server.
 
-As we studied similar products we realized that the majority of them have added Model Context Protocol (MCP) accessibilities to them. This lead us to the conclusion that while having a user-friendly UI is important, many developers alike are now turning more than ever to their coding-agents for insights, and possible solutions to their codebase. Tripwire works with any agent that supports the protocol, and offers a few tools built around what the user wants to know. Its answers are short enough for the agent to read without filling up its context.
+::figure{name="api-mcp"}
 
-Tripwire's MCP server is a thin, standard layer on top of the infrastructure that was already there. it runs inside Tripwire's API, and its tools call the same routes the dashboard uses. It never queries the database itself. As a result, the agent sees exactly what the user would see in the dashboard, with the same checks on which user can see what. Keeping it inside the API also meant not running a sixth service, which would have needed extra setup on AWS to reach the API. In exchange, the MCP server can't be scaled or restarted on its own.
+**Figure 15:** The dashboard and the MCP Server share the same API.
 
-The first time an agent connects, it uses the standard OAuth flow built into MCP clients to open Cognito in the user's browser. After the user signs in with their dashboard email and password, Cognito generates an OAuth token scoped only to the MCP server and passes it to the agent. From there, the server validates the token directly on every call and checks that it was issued only for MCP usage.
+Tripwire works with any agent that supports the protocol, and all request to the API require authentication. Tripwire also provides coding agents with three tools that the agents can use to retrieve information from the server. Furthermore, the skill `/tripwire-investigate` may be used to tell the agents how to use these tool.
 
-Tripwire equips the agent with the following three tools:
+::figure{name="mcp-tools"}
 
-- **list_projects** which lists the projects the user can see, so the agent can match a project name to its ID. If there's only one project, the agent can skip this step.
-- **list_problem_clusters** answers "what's going wrong?" It supplies the agent with the clusters with the most warning and critical events across every signal, biggest first. By default it looks back 7 days and returns the top 10. Each line gives the cluster's name, its signal, its number of problem events, and its ID.
+**Figure 16:** Tripwire's three MCP tools, the question each one answers, and the API route it calls.
 
-- **get_cluster** answers "why?" for one cluster. It shows how many events and conversations the cluster covers and when it was first and last seen. Each event gets a one-line summary and likely cause, with the most typical first. It also includes a few example events with the judge's analysis, taken from different conversations where possible. This is usually enough for the agent to start looking for the root cause in the developer's LLM Application's code.
+The tool call results are short enough for the agent to read without filling up its context. Let's see an example of a developer interacting with Tripwire through Claude Code.
 
-All three tools are read-only. They give the agent and developer the context they need to find where in the codebase to make a fix. Once a change is deployed, a cluster that stops growing is a good sign the fix worked.
+::figure{name="mcp-investigate"}
 
-<ImageCarousel
-  label="Investigating Tripwire's clusters from a coding agent"
-  slides={[
-    {
-      image: mcpStartImage,
-      alt: "Claude Code in a terminal with the /tripwire-investigate skill typed in and its description shown",
-      title: "Start an investigation",
-      caption:
-        "The developer runs the tripwire-investigate skill from their coding agent.",
-    },
-    {
-      image: mcpClustersImage,
-      alt: "Claude Code listing a park assistant's biggest problem clusters from Tripwire, then tracing the party-size cluster to two different limits in tools.py and proposing a fix",
-      title: "What's going wrong?",
-      caption:
-        "The agent uses the described tools to ask Tripwire for cluster information.",
-    },
-    {
-      image: mcpClusterImage,
-      alt: "Claude Code explaining a cluster where the bot books campsites without asking the user to confirm, with the cause in the system prompt and a proposed prompt change",
-      title: "Why is it happening?",
-      caption:
-        "The user inquires about cluster 7. The agent informs, and proposes a fix.",
-    },
-  ]}
-/>
+**Figure 17:** A developer asks their coding agent two questions. Each tool call goes through the MCP server's token verification to one of the API routes, the response comes back to Claude, and Claude proposes a fix.
 
 ## Infrastructure
 
@@ -371,7 +341,7 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ::figure{name="aws-ecs"}
 
-**Figure 15:** One Tripwire image, run as five services on ECS on Fargate.
+**Figure 18:** One Tripwire image, run as five services on ECS on Fargate.
 
 ### Inheriting Laminar
 
@@ -381,7 +351,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ::figure{name="aws-laminar"}
 
-**Figure 16:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
+**Figure 19:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
 
 ### Shared PostgreSQL on RDS
 
@@ -389,7 +359,7 @@ Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both ou
 
 ::figure{name="aws-postgres"}
 
-**Figure 17:** Tripwire and Laminar share one RDS instance, each with its own database.
+**Figure 20:** Tripwire and Laminar share one RDS instance, each with its own database.
 
 ### Supporting Services
 
@@ -399,7 +369,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-**Figure 18:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
+**Figure 21:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
 
 ## Challenges
 

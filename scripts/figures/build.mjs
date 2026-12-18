@@ -50,6 +50,7 @@ const FIGURES = {
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
   'cli-commands': 'cliCommands',
   'existing-solutions': 'existingSolutions',
+  'api-mcp': 'apiMcp', 'mcp-investigate': 'mcpInvestigate', 'mcp-tools': 'mcpTools',
 };
 
 const out = new URL('src/figures/', root);

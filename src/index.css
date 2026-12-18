@@ -369,36 +369,6 @@ html:root {
 	-webkit-backdrop-filter: blur(8px);
 }
 
-/* Team page background: a tall stack of ridgelines (public/backgrounds/case-study-hills-*.svg,
-   1600x3200, drawn so its top and bottom meet without a seam) repeats down the page and scrolls
-   with it. Only the team page has the team cards, so :has() picks it out. The case study has a
-   plain background: the hills and the blurs over them are suspected of making its scroll lag. */
-html:has(.team-grid) body {
-	position: relative;
-}
-
-html:has(.team-grid) body::before {
-	content: '';
-	position: absolute;
-	inset: 0;
-	background: url('/backgrounds/case-study-hills-dark.svg') center top / 100% auto repeat-y;
-	opacity: 0.72;
-	pointer-events: none;
-	z-index: -1;
-}
-
-html:has(.team-grid)[data-theme='light'] body::before {
-	background-image: url('/backgrounds/case-study-hills-light.svg');
-	opacity: 0.85;
-}
-
-/* The header is see-through, blurring what passes under it so its links stay readable over the hills. */
-html:has(.team-grid) header.header {
-	background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
-	backdrop-filter: blur(12px);
-	-webkit-backdrop-filter: blur(12px);
-}
-
 /* The write-up's card. */
 html:has(section-list-toc) main {
 	margin: 1.5rem 0.75rem;
@@ -419,7 +389,7 @@ html:has(.team-grid) {
 	--sl-content-width: 64rem;
 }
 
-/* Our Team: one card per person (src/components/TeamCards.astro), on the hills,
+/* Our Team: one card per person (src/components/TeamCards.astro),
    laid out the way Oiva's team page does it. */
 .team-grid {
 	display: grid;

@@ -320,9 +320,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::caption[One load balancer takes in both traces and HTTPS traffic. The supporting services handle everything else, such as DNS, secrets, and login.]
 
-## Challenges
-
-### How We Tested It
+## How We Tested It
 
 Remember Alice's bad experience with ParkBot? ParkBot is a real chatbot we built to test Tripwire.
 
@@ -344,7 +342,7 @@ With an answer key and batches of simulated traffic, we graded Tripwire and iter
 
 ::figure{name="grade-tripwire"}
 
-To see how Tripwire compared, we sent the same traffic to Laminar Cloud, which has its own Signals and Clusters, and graded both against the same answer key. Across 8 runs of 100 conversations each, none used for tuning, both systems flagged planted bugs at similar rates. The main difference was grouping: Tripwire grouped nearly all of the requests it flagged; Laminar grouped about half. Tripwire had a home advantage, though: we tuned it on earlier runs of the same traffic.
+To see how Tripwire compared, we ran the same traces through Laminar Cloud. It's the Laminar team's hosted service, which adds [closed-source](#existing-solutions) Signals and Clusters to the open-source Laminar we built Tripwire on. We graded Tripwire and Laminar Cloud against the same answer key. Across 8 runs of 100 conversations each, none used for tuning, both systems flagged planted bugs at similar rates. The main difference was grouping: Tripwire grouped nearly all of the requests it flagged; Laminar Cloud grouped about half. Tripwire had a home advantage, though: we tuned it on earlier runs of the same traffic.
 
 | | Grouped into a Cluster | Flagged, not grouped | Not flagged |
 | --- | --- | --- | --- |
@@ -355,13 +353,13 @@ To see how Tripwire compared, we sent the same traffic to Laminar Cloud, which h
 
 **Isn't this contrived?**
 
-Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent. Tripwire again grouped more requests into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
+Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent. Tripwire again grouped more requests into more Clusters than Laminar Cloud, but without an answer key, we can't score the grouping or tell whether that's better.
 
 ::figure{name="realism"}
 
 We used ParkBot traffic to benefit from the answer key, at the cost of realism; we used τ-bench to see how Tripwire behaved on traffic we didn't build.
 
-### Onboarding: From First Project to First Trace
+## Onboarding: From First Project to First Trace
 
 Tripwire actively sought to avoid accessing Laminar's internals directly. We did so to safeguard ourselves from future framework updates on Laminar's side. We worked within their existing API as much as we could. To assist in the onboarding process, however, Tripwire uses Laminar's internal routes to create projects and keys on the user's behalf. We did so because Laminar's public API doesn't support either. We modeled the rest of onboarding on Raindrop and Laminar Cloud, reducing it to 3 steps that users can follow for any project they create.
 

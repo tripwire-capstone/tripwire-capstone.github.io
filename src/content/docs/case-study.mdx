@@ -47,9 +47,9 @@ If ParkBot's actions can change with each request, passing tests don't guarantee
 
 Debugging LLM applications such as ParkBot requires a record of what happened. These records are called traces: one user message, the actions the LLM application makes, and its response.
 
-In a process known as [error analysis](https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html), the developer reads these traces, notes down what went wrong in each, and groups similar notes into common failures. The result is a short list of problems with the size of each letting the developer know what to address first. 
+In a process known as [error analysis](https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html), the developer reads these traces, notes down what went wrong in each, and groups similar notes into common failures. The result is a short list of problems with the size of each, letting the developer know what to address first. 
 
-This process works and teams should do it. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day.
+This process works, and teams should do it. Live LLM applications, however, can produce hundreds, thousands, or even tens of thousands of traces a day.
 
 ::figure{name="park-bot-traces"}
 
@@ -59,11 +59,11 @@ Another LLM can help with some of the reading in a process known as LLM-as-a-jud
 
 ::figure{name="flags-to-clusters"}
 
-::caption[An LLM judge still flags too many traces to review, so related ones are grouped into a short list of problems.]
+::caption[An LLM judge still flags too many traces to review, so grouping related ones turns them into a short list of problems.]
 
 ## Existing Solutions
 
-Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag silent failures and group similar ones together. In our research in this area, we've found these flagging and grouping features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source. Open-core platforms such as Laminar offer an open-source codebase for storing traces, but their flagging and grouping features are closed-source. Teams can only get those features through the hosted version, Laminar Cloud, or by self-hosting with an enterprise license.
+Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag silent failures and group similar ones together. In our research in this area, we've found that these flagging and grouping features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source. Open-core platforms such as Laminar offer an open-source codebase for storing traces, but their flagging and grouping features are closed-source. Teams can only get those features through the hosted version, Laminar Cloud, or by self-hosting with an enterprise license.
 
 ::figure{name="existing-solutions"}
 
@@ -93,7 +93,7 @@ Looking for tools to help, Jack and his team find Tripwire a good fit and decide
 
 Jack [deploys Tripwire to his AWS account](#infrastructure) and [instruments ParkBot's codebase](#tripwires-sdk) to send its traces there. As park enthusiasts chat with ParkBot, Tripwire stores every interaction.
 
-Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books weekend reservations for the wrong date, turns away groups that the park's own rules allow, and repeats itself. Tripwire records each finding from the judge as an event.
+Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books the wrong park, makes up a refund policy, and asks users to repeat themselves. Tripwire records each finding from the judge as an event.
 
 ::figure{name="step-judge"}
 
@@ -171,14 +171,18 @@ The clusterer starts by using a fast, low-cost model to summarize each new event
 
 ::figure{name="clusterer-summarize"}
 
-The clusterer adds each summary to an existing Cluster if it's [similar enough](https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use). Otherwise, it waits in the pool, where similar summaries are grouped bottom-up ([agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf)). This involves matching the closest summaries first and allowing groups to grow until nothing left is similar enough.
+::caption[Three findings about the wrong-park bug, each worded differently, become three short summaries that read alike.]
+
+The clusterer adds each summary to an existing Cluster if it's [similar enough](https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use). Otherwise, it waits in the pool, where similar summaries are grouped using [agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf).
 
 **Why agglomerative clustering?**
 
-- Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
 - Every summary does not have to join a Cluster. Summaries remain unclustered until there are enough similar ones, from more than one conversation, to form a new Cluster
+- Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
 
 ::figure{name="clusterer-join"}
+
+::caption[One summary joins the wrong-park Cluster it matches; in the pool, three similar summaries form a new Cluster while another keeps waiting.]
 
 **What makes a good Cluster?**
 
@@ -189,7 +193,7 @@ Whenever a new Cluster forms, the notifier reports it in Slack.
 
 ### Notifier
 
-The notifier sends Slack alerts. Every few seconds, it checks the database for new Clusters and new critical events. Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
+Every few seconds, the notifier checks the database for new Clusters and new critical events, and sends alerts to Slack. Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
 
 Skipping repeats keeps Slack from filling up with alerts about the same problem. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 
@@ -203,19 +207,19 @@ If an alert fails to send or the notifier crashes mid-send, it tries again. So, 
 
 ### API and MCP
 
-The API is the fifth service, and the only one that isn't a background worker. Its routes serves the dashboard and the MCP server.
+The API is the fifth service and the only one that isn't a background worker. Its routes serve the dashboard and the MCP server.
 
 ::figure{name="api-mcp"}
 
 ::caption[The dashboard and the MCP Server share the same API.]
 
-Tripwire works with any agent that supports the protocol, and all request to the API require authentication. Tripwire also provides coding agents with three tools that the agents can use to retrieve information from the server. Furthermore, the skill `/tripwire-investigate` may be used to tell the agents how to use these tool.
+All requests to the API require authentication. The MCP server gives coding agents three tools for retrieving information from Tripwire. The `/tripwire-investigate` skill teaches them how to use them.
 
 ::figure{name="mcp-tools"}
 
 ::caption[Tripwire's three MCP tools, the question each one answers, and the API route it calls.]
 
-The tool call results are short enough for the agent to read without filling up its context. Let's see an example of a developer interacting with Tripwire through Claude Code.
+Each tool answers one question, which helps the agent narrow its search. Let's see an example of a developer interacting with Tripwire through Claude Code.
 
 ::figure{name="mcp-investigate"}
 
@@ -223,9 +227,9 @@ The tool call results are short enough for the agent to read without filling up 
 
 ### Tripwire's SDK
 
-Tripwire's SDK is how traces get out of an LLM application and into Tripwire. It wraps Laminar's TypeScript and Python SDKs, pinned to the versions we've tested Tripwire against, so the application's code only ever calls Tripwire, and a new Laminar release can't reach it until we've checked it.
+Tripwire's SDK is how traces get out of an LLM application and into Tripwire.
 
-It's very important to set up the structure of a trace, so that Tripwire can correctly judge its contents. Tripwire expects wrapping each user message as one trace, with a session ID for the conversation. Each tool the application runs should also be wrapped as a tool step, so its arguments, result and any errors are recorded too. Tracking user id's and metadata is optional. This structure makes related traces easy to find and group.
+Tripwire can only judge a trace correctly if the trace has the right structure. Each trace should hold one user message, the reply, and a session ID that links the trace to the rest of the conversation. Each tool call should be its own step within the trace, so that Tripwire also records its arguments, result, and any errors. Tripwire provides a skill that lets a coding agent set this up for you ([see Onboarding](#onboarding-from-first-project-to-first-trace)).
 
 <Tabs syncKey="sdk-language">
 <TabItem label="TypeScript">
@@ -290,13 +294,15 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ::figure{name="aws-ecs"}
 
-::caption[One Tripwire image, run as five services on ECS on Fargate.]
+::caption[One Tripwire image runs as five services on ECS on Fargate.]
 
 ### Inheriting Laminar
 
-Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes Laminar and its components. Laminar itself consists of its own codebase backed by four third-party services. Since Tripwire already runs on ECS on Fargate, we run Laminar's codebase as two more ECS services.
+Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes the Laminar components necessary for this. These components consist of Laminar's codebase, backed by four third-party services. Laminar's codebase handles trace ingestion and processing, while third-party services such as ClickHouse handle storage. Since Tripwire already runs on ECS on Fargate, we run Laminar's codebase as two more ECS services.
 
-Three of those third-party services are ClickHouse, Quickwit, and Valkey. These run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
+The [poller](#poller) and [runner](#runner) retrieve traces through the API in Laminar's codebase rather than directly from ClickHouse. Laminar stores parts of a trace separately, and its API returns them already put back together. Reading from ClickHouse directly would mean rebuilding that logic ourselves. Using the API instead let us focus on surfacing and grouping silent failures.
+
+Three of Laminar's third-party services, ClickHouse, Quickwit, and Valkey, run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
 
 ::figure{name="aws-laminar"}
 
@@ -304,7 +310,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ### Shared PostgreSQL on RDS
 
-Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both our databases. Sharing one instance keeps the deployment smaller in exchange for tying both systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
+Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run two databases. Sharing one instance keeps the deployment smaller in exchange for tying both systems together. The instance failing stops both, and heavy load from one slows down the other. We accepted this because Tripwire already depends on Laminar for its traces, so it would stall while Laminar is down.
 
 ::figure{name="aws-postgres"}
 
@@ -318,11 +324,9 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-::caption[One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.]
+::caption[One load balancer takes in both traces and HTTPS traffic. The supporting services handle everything else, such as DNS, secrets, and login.]
 
-## Challenges
-
-### How We Tested It
+## How We Tested It
 
 Remember Alice's bad experience with ParkBot? ParkBot is a real chatbot we built to test Tripwire.
 
@@ -336,15 +340,21 @@ Because we couldn't generate enough traffic by hand, we had bots play ParkBot's 
 
 ::figure{name="bots-visit"}
 
+::caption[With no real visitors, bots played them, and every conversation with ParkBot became traces for Tripwire.]
+
 Now that we had simulated visitors, we needed to plant bugs ([or seed faults](https://en.wikipedia.org/wiki/Bebugging)) in ParkBot for Tripwire to find. Because we planted them ourselves, we had an answer key, hidden from Tripwire, of the exact requests each bug affected.
 
 ::figure{name="plant-bug"}
+
+::caption[With the wrong-park bug switched on, it breaks only the requests asking for Glacier, and each one is recorded in an answer key that Tripwire never sees.]
 
 With an answer key and batches of simulated traffic, we graded Tripwire and iterated on Signal and Cluster quality.
 
 ::figure{name="grade-tripwire"}
 
-To see how Tripwire compared, we sent the same traffic to Laminar Cloud, which has its own Signals and Clusters, and graded both against the same answer key. Across 8 runs of 100 conversations each, none used for tuning, both systems flagged planted bugs at similar rates. The main difference was grouping: Tripwire grouped nearly all of the requests it flagged; Laminar grouped about half. Tripwire had a home advantage, though: we tuned it on earlier runs of the same traffic.
+::caption[Tripwire's Cluster checked against the answer key: one request missed, one event not in the key.]
+
+To see how Tripwire compared, we ran the same traces through Laminar Cloud. It's the Laminar team's hosted service, which adds [closed-source](#existing-solutions) Signals and Clusters to the open-source Laminar we built Tripwire on. We graded Tripwire and Laminar Cloud against the same answer key. Across 8 runs of 100 conversations each, none used for tuning, both systems flagged planted bugs at similar rates. The main difference was grouping: Tripwire grouped nearly all of the requests it flagged; Laminar Cloud grouped about half. Tripwire had a home advantage, though: we tuned it on earlier runs of the same traffic.
 
 | | Grouped into a Cluster | Flagged, not grouped | Not flagged |
 | --- | --- | --- | --- |
@@ -355,13 +365,15 @@ To see how Tripwire compared, we sent the same traffic to Laminar Cloud, which h
 
 **Isn't this contrived?**
 
-Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent. Tripwire again grouped more requests into more Clusters than Laminar, but without an answer key, we can't score the grouping or tell whether that's better.
+Yes, and deliberately so. Contrived traffic makes the answer key possible, which is what let us grade Tripwire. To get a sense of how Tripwire performs on more realistic simulated traffic, we used τ-bench, a published benchmark for LLM agents, which Tripwire was never tuned on, to generate traffic with a retail agent. Tripwire again grouped more requests into more Clusters than Laminar Cloud, but without an answer key, we can't score the grouping or tell whether that's better.
 
 ::figure{name="realism"}
 
+::caption[The more realistic the traffic, the less we know in advance about what went wrong.]
+
 We used ParkBot traffic to benefit from the answer key, at the cost of realism; we used τ-bench to see how Tripwire behaved on traffic we didn't build.
 
-### Onboarding: From First Project to First Trace
+## Onboarding: From First Project to First Trace
 
 We modeled the onboarding on Raindrop and Laminar Cloud, reducing it to three steps that users can follow to set up any project.
 

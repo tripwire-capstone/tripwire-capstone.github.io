@@ -94,5 +94,13 @@ const { slides, label, frame = 'dark' }: ImageCarouselProps = Astro.props;
 		updateControls();
 	};
 
-	document.querySelectorAll<HTMLElement>('[data-carousel]').forEach(setUpCarousel);
+	// Now, and again whenever the client router swaps a page in (src/components/Head.astro).
+	const setUpCarousels = () => {
+		document.querySelectorAll<HTMLElement>('[data-carousel]:not([data-carousel-ready])').forEach((carousel) => {
+			carousel.dataset.carouselReady = '';
+			setUpCarousel(carousel);
+		});
+	};
+	setUpCarousels();
+	document.addEventListener('astro:page-load', setUpCarousels);
 </script>

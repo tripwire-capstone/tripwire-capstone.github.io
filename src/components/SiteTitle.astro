@@ -1,0 +1,70 @@
+---
+// Title bar: the logo, then a button for each page (Case Study, Our Team). The pages come from
+// the `sidebar` list in astro.config.mjs; the page being read is highlighted.
+import DefaultSiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
+
+const pages = Astro.locals.starlightRoute.sidebar.filter((entry) => entry.type === 'link');
+---
+
+<DefaultSiteTitle />
+<nav class="page-links print:hidden" aria-label="Pages">
+	{pages.map((page) => (
+		<a href={page.href} aria-current={page.isCurrent ? 'page' : undefined}>{page.label}</a>
+	))}
+</nav>
+
+<style>
+	.page-links {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.25rem;
+		margin-inline-start: 0.5rem;
+	}
+
+	.page-links a {
+		padding: 0.375rem 0.5rem;
+		border-radius: 0.5rem;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		line-height: 1.25;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.page-links a:hover {
+		background-color: var(--sl-color-gray-6);
+		color: var(--sl-color-white);
+	}
+
+	.page-links a[aria-current='page'] {
+		background-color: var(--sl-color-accent-low);
+		color: var(--sl-color-accent-high);
+	}
+
+	/* Very small phones: tighter links, so the logo keeps a readable size. */
+	@media (max-width: 23rem) {
+		.page-links {
+			gap: 0;
+			margin-inline-start: 0.25rem;
+		}
+
+		.page-links a {
+			padding-inline: 0.25rem;
+			font-size: var(--sl-text-xs);
+		}
+	}
+
+	@media (min-width: 50rem) {
+		.page-links {
+			gap: 0.5rem;
+			margin-inline-start: 1.5rem;
+		}
+
+		.page-links a {
+			padding-inline: 0.75rem;
+			font-size: var(--sl-text-base);
+		}
+	}
+</style>

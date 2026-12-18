@@ -171,12 +171,12 @@ The clusterer starts by using a fast, low-cost model to summarize each new event
 
 ::figure{name="clusterer-summarize"}
 
-The clusterer adds each summary to an existing Cluster if it's [similar enough](https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use). Otherwise, it waits in the pool, where similar summaries are grouped bottom-up ([agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf)). This involves matching the closest summaries first and allowing groups to grow until nothing left is similar enough.
+The clusterer adds each summary to an existing Cluster if it's [similar enough](https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use). Otherwise, it waits in the pool, where similar summaries are grouped using [agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf).
 
 **Why agglomerative clustering?**
 
-- Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
 - Every summary does not have to join a Cluster. Summaries remain unclustered until there are enough similar ones, from more than one conversation, to form a new Cluster
+- Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
 
 ::figure{name="clusterer-join"}
 

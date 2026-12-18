@@ -1,0 +1,122 @@
+---
+// Button on the sidebar's right edge that hides and shows the sidebar (used by Sidebar.astro on
+// the case study). Wide screens only: on phones the sidebar is already a menu with its own button.
+// The choice is kept in localStorage, so it holds across reloads.
+---
+
+<button class="sidebar-toggle" type="button" aria-label="Sidebar" aria-controls="starlight__sidebar" aria-expanded="true" title="Hide sidebar">
+	<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+		<path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+	</svg>
+</button>
+
+{/* Inline, right after the button, so a hidden sidebar is never drawn first and then removed.
+    It runs once per visit: when the client router (Head.astro) swaps a page in, the saved choice
+    is put on the new page before it shows. */}
+<script is:inline>
+	(() => {
+		const KEY = 'tripwire-sidebar-hidden';
+		let hidden = false;
+		// Storage can be blocked (private windows): the button still works, it just isn't remembered.
+		try {
+			hidden = localStorage.getItem(KEY) === '1';
+		} catch {}
+		const apply = (page) => {
+			const button = page.querySelector('.sidebar-toggle');
+			if (!button) return;
+			page.documentElement.toggleAttribute('data-sidebar-hidden', hidden);
+			button.setAttribute('aria-expanded', String(!hidden));
+			button.title = hidden ? 'Show sidebar' : 'Hide sidebar';
+		};
+		apply(document);
+		document.addEventListener('astro:before-swap', (event) => apply(event.newDocument));
+		document.addEventListener('click', (event) => {
+			if (!event.target.closest('.sidebar-toggle')) return;
+			hidden = !hidden;
+			// Slide only on a click, not when the page loads or the window is resized.
+			const root = document.documentElement;
+			root.setAttribute('data-sidebar-sliding', '');
+			setTimeout(() => root.removeAttribute('data-sidebar-sliding'), 300);
+			apply(document);
+			try {
+				localStorage.setItem(KEY, hidden ? '1' : '0');
+			} catch {}
+		});
+	})();
+</script>
+
+<style is:global>
+	.sidebar-toggle {
+		display: none;
+	}
+
+	@media (min-width: 50rem) {
+		/* Fixed to the window, so it stays halfway down the screen while the page or sidebar scrolls. */
+		.sidebar-toggle {
+			position: fixed;
+			z-index: 1;
+			top: calc(50% + var(--sl-nav-height) / 2);
+			inset-inline-start: calc(var(--sl-sidebar-width) - 0.875rem);
+			display: grid;
+			place-items: center;
+			width: 1.75rem;
+			height: 1.75rem;
+			padding: 0;
+			transform: translateY(-50%);
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 1rem;
+			background-color: var(--sl-color-bg-sidebar);
+			color: var(--sl-color-gray-2);
+			cursor: pointer;
+		}
+
+		.sidebar-toggle:hover {
+			border-color: var(--sl-color-accent);
+			color: var(--sl-color-accent);
+		}
+
+		/* Hidden: the sidebar moves off the left side, and the write-up is centred in the window.
+		   The button sits inside the sidebar, so it's kept visible on its own. */
+		[data-sidebar-hidden] .sidebar-pane {
+			inset-inline-start: calc(-1 * var(--sl-sidebar-width));
+			visibility: hidden;
+		}
+
+		[data-sidebar-hidden] .main-frame {
+			--sl-content-inline-start: 0rem;
+		}
+
+		/* The write-up's card keeps about the width it has beside the sidebar (the text plus 5rem a
+		   side) instead of stretching across the window, with room at the edge for the button. */
+		[data-sidebar-hidden][data-has-sidebar][data-has-toc] .main-pane {
+			padding-inline: 1.5rem;
+		}
+
+		[data-sidebar-hidden] main {
+			max-width: calc(var(--sl-content-width) + 10rem);
+			margin-inline: auto;
+		}
+
+		/* A slim tab on the window's edge, narrow enough to stay clear of the text. */
+		[data-sidebar-hidden] .sidebar-toggle {
+			visibility: visible;
+			inset-inline-start: 0;
+			width: 1.25rem;
+			height: 2.5rem;
+			border-inline-start: 0;
+			border-start-start-radius: 0;
+			border-end-start-radius: 0;
+		}
+
+		[data-sidebar-hidden] .sidebar-toggle svg {
+			transform: scaleX(-1);
+		}
+	}
+
+	@media (min-width: 50rem) and (prefers-reduced-motion: no-preference) {
+		[data-sidebar-sliding] :is(.sidebar-pane, .main-frame, .main-pane, .sidebar-toggle) {
+			transition: 0.25s ease;
+			transition-property: inset-inline-start, padding, visibility;
+		}
+	}
+</style>

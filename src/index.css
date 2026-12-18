@@ -154,12 +154,6 @@
 }
 
 /* Page links (Case Study, Our Team) below the section list. */
-.section-list-page-links {
-	margin-top: 1.5rem;
-	padding-top: 1rem;
-	border-top: 1px solid var(--sl-color-hairline-light);
-}
-
 /* No right column. Starlight only makes room for it when a page has a heading list, and the
    left sidebar needs that list, so on wide screens (72rem is Starlight's breakpoint) the column
    is hidden here and the write-up is centred in the space it leaves, a little wider than
@@ -187,6 +181,22 @@
 		--sl-content-margin-inline: auto;
 		width: 100%;
 		padding-inline-end: 6rem;
+	}
+}
+
+/* A page with no section list (Our Team) has nothing to put in the sidebar, so on wide screens it
+   has none and its content is centred in the window. On phones the sidebar is still the menu. */
+@media (min-width: 50rem) {
+	[data-has-sidebar]:not(:has(section-list-toc)) .main-frame {
+		--sl-content-inline-start: 0rem;
+	}
+
+	[data-has-sidebar]:not(:has(section-list-toc)) .sidebar-pane {
+		display: none;
+	}
+
+	[data-has-sidebar][data-has-toc]:not(:has(section-list-toc)) .main-pane {
+		padding-inline-end: 0;
 	}
 }
 
@@ -382,21 +392,11 @@ html:has(.team-grid)[data-theme='light'] body::before {
 	opacity: 0.85;
 }
 
-/* The header and sidebar are see-through, blurring what passes under them so their links stay
-   readable over the hills. The sidebar only on wide screens: on phones it is the menu that opens
-   over the page, which keeps Starlight's solid background. */
+/* The header is see-through, blurring what passes under it so its links stay readable over the hills. */
 html:has(.team-grid) header.header {
 	background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
-}
-
-@media (min-width: 50rem) {
-	html:has(.team-grid) .sidebar-pane {
-		background-color: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-	}
 }
 
 /* The write-up's card. */
@@ -550,4 +550,103 @@ html:has(.team-grid) {
 	:root[data-has-hero] {
 		--sl-nav-height: 5.25rem;
 	}
+}
+
+/* Home page: the shoe sits to the left of the title. Starlight puts a hero image on the right. */
+@media (min-width: 50rem) {
+	:root[data-has-hero] .hero {
+		grid-template-columns: 4fr 7fr;
+		gap: 5%;
+	}
+
+	:root[data-has-hero] .hero > img {
+		order: 0;
+		width: min(100%, 22rem);
+	}
+}
+
+/* Even lines, so the tagline doesn't break in the middle of "chat-based". */
+:root[data-has-hero] .hero .tagline {
+	text-wrap: balance;
+}
+
+/* Home page, under the hero (src/content/docs/index.mdx): three points beside the cluster
+   drawing, the closed-loop figure and a link to the write-up. The figure is about the size it has in the write-up, and its caption
+   is centred, with no rule under it. */
+:root[data-has-hero] .sl-markdown-content .sl-heading-wrapper {
+	margin-top: 5rem;
+}
+
+:root[data-has-hero] .sl-markdown-content :is(.tw-fig, .tw-caption) {
+	max-width: 48rem;
+	margin-inline: auto;
+}
+
+:root[data-has-hero] .sl-markdown-content .tw-caption {
+	padding-bottom: 0;
+	border-bottom: 0;
+	text-align: center;
+}
+
+/* The drawing is on the right on wide screens and above the points on phones. */
+.home-overview {
+	display: grid;
+	gap: 2.5rem;
+	align-items: center;
+}
+
+.sl-markdown-content .home-overview .cluster-art {
+	order: -1;
+	width: min(100%, 24rem);
+	margin: 0 auto;
+}
+
+@media (min-width: 50rem) {
+	.home-overview {
+		grid-template-columns: 1fr 1fr;
+		gap: 4rem;
+	}
+
+	.sl-markdown-content .home-overview .cluster-art {
+		order: 0;
+		width: 100%;
+	}
+}
+
+.sl-markdown-content .home-points {
+	display: grid;
+	gap: 1.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sl-markdown-content .home-points li {
+	margin: 0;
+}
+
+/* A thin line between the points, with the same space above and below it. */
+.sl-markdown-content .home-points li + li {
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--sl-color-accent);
+}
+
+.sl-markdown-content .home-points p {
+	margin: 0;
+	text-wrap: balance;
+}
+
+.sl-markdown-content .home-points strong {
+	color: var(--sl-color-white);
+	font-size: var(--sl-text-xl);
+}
+
+:root[data-has-hero] .sl-markdown-content .home-closing {
+	margin-top: 5rem;
+	text-align: center;
+}
+
+/* Starlight leaves a gap after a button for the next one, which would push this one off centre. */
+.home-closing .sl-link-button {
+	margin-inline-end: 0;
 }

@@ -1,20 +1,21 @@
 ---
 // Left sidebar. On a page with sections (the case study), it lists them, highlighting the one
-// being read, with the page links (Case Study, Our Team) below them.
-// On a page with no sections, it shows Starlight's usual page links.
-import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
+// being read, with a button that hides it. The page links (Case Study, Our Team) are in the title
+// bar (see SiteTitle.astro), so a page with no sections has no sidebar on wide screens (index.css).
+// On phones this is the menu, which also holds the GitHub link and the theme switch.
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import SectionList from './SectionList.astro';
+import SidebarToggle from './SidebarToggle.astro';
 
 const { toc } = Astro.locals.starlightRoute;
 // Starlight always adds an "Overview" link, so more than one item means the page has sections.
 const hasSections = (toc?.items.length ?? 0) > 1;
 ---
 
-{hasSections ? (
+{hasSections && (
 	<>
+		<SidebarToggle />
 		<SectionList />
-		<div class="section-list-page-links"><DefaultSidebar /></div>
 	</>
-) : (
-	<DefaultSidebar />
 )}
+<div class="md:sl-hidden"><MobileMenuFooter /></div>

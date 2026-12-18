@@ -193,7 +193,7 @@ Whenever a new Cluster forms, the notifier reports it in Slack.
 
 ### Notifier
 
-The notifier sends Slack alerts. Every few seconds, it checks the database for new Clusters and new critical events. Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
+Every few seconds, the notifier checks the database for new Clusters and new critical events, and sends alerts to Slack. Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
 
 Skipping repeats keeps Slack from filling up with alerts about the same problem. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 

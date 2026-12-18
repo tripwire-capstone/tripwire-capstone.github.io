@@ -1,7 +1,7 @@
-// The drawing on the case study's cover card and the landing page: flagged events (grey) curving into
-// three Clusters (coloured, dashed rings). Returned as SVG markup so both places can use it: the cover
-// card (CoverCard.astro) and the landing page's header picture (routeData.ts). Colours and line styles
-// are in src/styles/cluster-art.css, so the drawing follows light and dark mode.
+// The drawing on the case study's cover card (CoverCard.astro) and beside the homepage's three points
+// (src/content/docs/index.mdx): flagged events (grey) curving into three Clusters (coloured, dashed
+// rings). Returned as SVG markup so both places can use it. Colours and line styles are in
+// src/styles/cluster-art.css, so the drawing follows light and dark mode.
 //
 // A seeded random generator places the dots, so the picture is the same on every build.
 

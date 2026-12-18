@@ -3,7 +3,11 @@ title: Tripwire
 description: Tripwire is an open-source, self-hosted service that detects silent failures in chat-based LLM applications.
 template: splash
 hero:
-  tagline: Tripwire is an open-source, self-hosted service that detects silent failures in chat-based LLM applications.
+  tagline: An open-source, self-hosted service that detects silent failures in chat-based LLM applications.
+  image:
+    light: ../../assets/tripwire-mark-color.svg
+    dark: ../../assets/tripwire-mark-dark.svg
+    alt: ''
   actions:
     - text: Read the case study
       link: /case-study/
@@ -13,3 +17,42 @@ hero:
       icon: external
       variant: minimal
 ---
+
+import { LinkButton } from '@astrojs/starlight/components';
+import { clusterArtSvg } from '../../lib/clusterArt';
+
+<div class="home-overview">
+
+<ul class="home-points">
+	<li>
+		**Detects silent failures**
+
+		Finds wrong answers and ignored instructions that normal monitoring misses.
+	</li>
+	<li>
+		**Groups similar failures**
+
+		Sorts them into Clusters, so your team sees a short list of problems.
+	</li>
+	<li>
+		**Helps you fix them**
+
+		Sends Slack alerts, and lets your coding agent find the cause and propose a fix.
+	</li>
+</ul>
+
+<Fragment set:html={clusterArtSvg()} />
+
+</div>
+
+## How Tripwire works
+
+::figure{name="closed-loop"}
+
+::caption[Traces come in, Tripwire surfaces a silent failure, and a coding agent connected over MCP finds the cause and proposes a fix. Once the fix ships, new traces come in and the loop repeats.]
+
+<div class="home-closing">
+	See how we built Tripwire, from the problem it solves to the decisions behind it.
+
+	<LinkButton href="/case-study/" icon="right-arrow">Read the case study</LinkButton>
+</div>

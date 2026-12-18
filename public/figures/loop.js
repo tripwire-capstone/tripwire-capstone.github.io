@@ -2513,9 +2513,10 @@ const FIGS = (() => {
       { name: ['Laminar,', 'self-hosted'], cells: [OPEN_CORE, YES, LICENSE, LICENSE, LICENSE, YES] },
       { name: ['Laminar', 'Cloud'], cells: [OPEN_CORE, NO, YES, YES, YES, NO] },
       { name: ['Raindrop'], cells: [NO, ['Beta'], YES, YES, YES, ['Self-hosted', 'beta only']] },
+      { name: ['Tripwire'], cells: [YES, YES, YES, YES, YES, YES], highlight: true },
     ];
     const said = (cell) => (cell.yes ? 'yes' : cell.no ? 'no' : cell.join(' '));
-    const desc = 'A table comparing existing solutions. ' + rows.map((row) => `${row.name.join(' ')}: ${row.cells.map((cell, i) => `${heads[i].join(' ')}: ${said(cell)}`).join('; ')}.`).join(' ');
+    const desc = 'A table comparing Tripwire with existing solutions. ' + rows.map((row) => `${row.name.join(' ')}: ${row.cells.map((cell, i) => `${heads[i].join(' ')}: ${said(cell)}`).join('; ')}.`).join(' ');
     const X0 = 12, Y0 = 10, COLS = [107, 98, 96, 134, 134, 134, 129], HEAD_H = 101, ROW_H = 73;
     const W = COLS.reduce((sum, w) => sum + w, 0), H = HEAD_H + ROW_H * rows.length;
     const D = surface(k, m, W + 2 * X0, H + 30, desc);
@@ -2529,7 +2530,8 @@ const FIGS = (() => {
     rows.forEach((row, r) => {
       const y = Y0 + HEAD_H + r * ROW_H, cy = y + ROW_H / 2;
       D.raw(`<line x1="${X0 + 14}" y1="${y}" x2="${X0 + W - 14}" y2="${y}" stroke="${c.outLine}" stroke-width="1"/>`);
-      lines(X0 + 16, cy, row.name, { anchor: 'start', weight: st.weight });
+      if (row.highlight) D.raw(`<rect x="${X0 + 6}" y="${y + 6}" width="${W - 12}" height="${ROW_H - 12}" rx="9" fill="${c.tw}" fill-opacity="0.12"/>`);
+      lines(X0 + 16, cy, row.name, { anchor: 'start', weight: st.weight, ...(row.highlight ? { fill: c.tw } : {}) });
       row.cells.forEach((cell, i) => {
         const x = mid(i);
         if (cell.yes) {

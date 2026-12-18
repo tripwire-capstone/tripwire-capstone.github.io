@@ -13,13 +13,13 @@ Tripwire is an open-source, self-hosted service that **detects silent failures**
 
 ### Meet ParkBot
 
-Let's imagine a regular online user, Alice, is looking to book a date to visit her favorite park on a national park website. In the corner of her eye she spots ParkBot, a new AI chatbot introduced by the website's dev team to help users find information about parks and assist in booking.
+Let's imagine a regular online user: Alice. She is looking to book a visit to her favorite park on a national park website. In the corner of her eye, she spots ParkBot, a new AI chatbot from the website's dev team that helps users find information about parks and book visits.
 
 ::figure{name="park-bot"}
 
 ::caption[A national park website with an AI chatbot, ParkBot, in the corner offering to help.]
 
-As she uses ParkBot she begins getting frustrated with it. At times she finds she needs to repeat herself, at others it seems to make up information, and most frustrating to Alice, she notices on occasion the chatbot makes mistakes in booking.
+As she uses ParkBot she begins getting annoyed with it. At times she finds she needs to repeat herself, at others it seems to make up information, and most frustrating to Alice, the chatbot occasionally makes mistakes in booking.
 
 ::figure{name="park-bot-fails"}
 
@@ -55,7 +55,7 @@ This process works and teams should do it. Live LLM applications, however, can p
 
 ::caption[Developers need to read their traces, but doing it by hand doesn't scale.]
 
-Another LLM can help with some of the reading in a process known as LLM-as-a-judge. Even with a judge, however, there are still more flagged traces than a team can keep up with. The team still has to group the flagged traces as well. To handle this, LLM observability platforms are starting to take on the whole process: reading traces, flagging failures, and grouping related ones together.
+Another LLM can help with some of the reading in a process known as LLM-as-a-judge. Even with a judge, however, there can still be more flagged traces than a team can keep up with. Someone still has to read through them to find what they have in common. To handle this, LLM observability platforms are starting to take on the whole process: reading traces, flagging failures, and grouping related ones together.
 
 ::figure{name="flags-to-clusters"}
 
@@ -63,11 +63,11 @@ Another LLM can help with some of the reading in a process known as LLM-as-a-jud
 
 ## Existing Solutions
 
-Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag failing traces and group similar failures together. In our research in this area, we've found that those detection features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source, while open-core platforms such as Laminar keep these features closed-source and behind an enterprise license.
+Many commercial and open-source tools monitor LLM applications in production. Most record traces, and some also flag silent failures and group similar ones together. In our research in this area, we've found these flagging and grouping features are usually closed-source. Managed services such as Raindrop keep their monitoring closed-source. Open-core platforms such as Laminar offer an open-source codebase for storing traces, but their flagging and grouping features are closed-source. Teams can only get those features through the hosted version, Laminar Cloud, or by self-hosting with an enterprise license.
 
 ::figure{name="existing-solutions"}
 
-::caption[A comparison of existing solutions for flagging and grouping LLM application failures.]
+::caption[How Tripwire compares with existing solutions for flagging and grouping LLM application failures.]
 
 ## Introducing Tripwire
 
@@ -111,7 +111,7 @@ Tripwire automates the loop Jack ran by hand, freeing up his development time fo
 
 ::figure{name="closed-loop"}
 
-::caption[Traces come in, Tripwire surfaces a silent failure, and a coding agent connected over MCP finds the cause and proposes a fix. Once the fix ships, new traces come in and the loop repeats.]
+::caption[Tripwire automating error analysis. Traces come in, silent failures surface, and a coding agent connected over MCP finds the cause and proposes a fix. Once the fix ships, new traces come in and the loop repeats.]
 
 ## How We Built Tripwire
 

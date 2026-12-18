@@ -161,25 +161,25 @@ Once a run is done, its findings are saved as events. Next, the clusterer groups
 
 ### Clusterer
 
-The clusterer starts by using a fast, low-cost model to summarize each new event's finding, an approach we took from [Laminar](https://laminar.sh/docs/signals/clusters).
+The clusterer starts by using a fast, low-cost model to summarize each new event's finding.
 
-**Why not group the judge's findings directly?** **Summaries are general enough that events with the same cause read similarly.** The summarizer generates a short summary that leads with what went wrong, and leaves out extra details.
+**Why not group the judge's findings directly?** The judge's findings often include extra details (names, dates, amounts) that vary across conversations, making it harder to determine if two findings describe the same problem. **Summaries are general enough that events with the same cause get similar summaries.** We took this idea from [Laminar](https://laminar.sh/docs/signals/clusters), which groups events by their summaries. The summarizer generates a short summary that leads with what went wrong and leaves out those details.
 
 ::figure{name="clusterer-summarize"}
 
-The clusterer adds each summary to an existing Cluster if it's similar enough. Otherwise, it waits in the pool, where similar summaries are grouped bottom-up ([agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf)).
+The clusterer adds each summary to an existing Cluster if it's [similar enough](https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use). Otherwise, it waits in the pool, where similar summaries are grouped bottom-up ([agglomerative clustering](https://www.cis.uni-muenchen.de/~hs/teach/14s/ir/pdf/17hier.flat.pdf)). This involves matching the closest summaries first and allowing groups to grow until nothing left is similar enough.
 
 **Why agglomerative clustering?**
 
 - Since Tripwire has to be able to catch an unknown number of problems, other clustering methods, like k-means, require a specific number of clusters upfront
-- Every event does not have to join a Cluster. Event summaries remain in the unclustered pool until there are enough similar events, across multiple conversations, to form a new Cluster, since one conversation repeating itself isn't a pattern
+- Every summary does not have to join a Cluster. Summaries remain unclustered until there are enough similar ones, from more than one conversation, to form a new Cluster
 
 ::figure{name="clusterer-join"}
 
 **What makes a good Cluster?**
 
-- Clusters are stable over time. If Tripwire re-clustered constantly, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside is that two different Clusters with the same issue can [never merge](#future-work)
-- A stronger LLM names each new Cluster; cheaper models made up details
+- A summary never leaves an existing Cluster. If Tripwire re-clustered constantly, there would be no guarantee that a Cluster that a developer is investigating would be there the next time they look. The downside is that two different Clusters with the same issue can [never merge](#future-work)
+- A Cluster needs a good name that concisely represents the problem shared by its events. A stronger LLM names each new Cluster, because we found that cheaper models made up details
 
 Whenever a new Cluster forms, the notifier reports it in Slack.
 
@@ -344,7 +344,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ### How We Tested It
 
-Remember Alice's bad experience with ParkBot? ParkBot is a real chatbot we built to test Tripwire; Alice, however, is not real.
+Remember Alice's bad experience with ParkBot? ParkBot is a real chatbot we built to test Tripwire.
 
 **Why build our own?**
 

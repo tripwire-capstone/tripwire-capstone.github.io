@@ -4,6 +4,7 @@
 //   :::tradeoff[Title]{words="70" from="Each trace must sit"} ... :::  one trade-off card
 //   :::limitation[Title]{words="60"} ... :::  a limitations card
 //   :::keynumbers{words="40"} - item ... :::  key-number tiles
+//   ::::skills ... ::::  :::skill[tripwire-setup] ... :::  the skills' cards, on a figure card, drawn like the MCP tools figure
 //   :yes[Yes]  :no[No]  :us[Tripwire]          table cells: a check mark, a cross, and the row to highlight
 //   ::caption[Text]  ::caption[Text]{table}  a figure's or a table's caption (no number)
 // `words` and `from` make a draft note: about how many words the card could replace, and the
@@ -88,6 +89,12 @@ export function caseStudyFigures() {
       return figure(name); // fails loudly if the SVG files are missing: run scripts/figures/build.mjs
     },
     containerDirective(node) {
+      if (node.name === 'skills') return el('div', 'tw-skills', [...node.children]);
+      if (node.name === 'skill') {
+        const children = [...node.children];
+        const name = children[0]?.data?.directiveLabel ? children.shift().children : [];
+        return el('div', 'tw-skill', [el('p', 'tw-skill__name', name), ...children]);
+      }
       if (node.name === 'tradeoffs') {
         const head = el('p', 'tw-cards__head', [{ type: 'text', value: 'Trade-offs in this section' }]);
         return el('div', 'tw-cards', [head, el('div', 'tw-cards__grid', [...node.children])]);

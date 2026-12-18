@@ -129,45 +129,35 @@ Because traces land in Laminar first, the poller brings them from Laminar into T
 
 **Figure 6:** Laminar doesn't tell Tripwire about new traces. Instead, the poller keeps asking.
 
-**When is a trace ready to read?** A trace finishes when the app sends its reply. However, some of its steps can reach Laminar after that. Read too early and a trace can look fine when it isn't. So, **the poller waits a short time before reading a trace.**
-
-::figure{name="poller-wait"}
-
-**Figure 7:** The same booking, read too early and after the wait. Only the second catches the wrong date.
-
 Once the poller reads a trace, **Tripwire keeps only a short record of it.** The full trace stays in Laminar. This avoids storing every trace twice. The drawback is that if Laminar is down, judging will be delayed.
 
-Next, **the poller adds a run to the database for each Signal that is turned on.** A run is a to-do item for the runner. It specifies which Signal should judge a trace. The poller creates these runs **only once, when the trace arrives.** This keeps a Signal from judging the same trace twice. The downside is that a new or edited Signal cannot judge older traces. A Signal added on Wednesday will never judge Monday's trace.
+Next, **the poller adds a run to the database for each Signal that is turned on.** A run is a to-do item for the runner. It specifies which Signal should judge a trace. The poller creates these runs only once, when the trace arrives. This keeps a Signal from judging the same trace twice. The downside is that a new or edited Signal cannot judge older traces. A Signal added on Wednesday will never judge Monday's trace.
 
 The trace is now ready to be judged, and the runner takes it from there.
 
 ::figure{name="poller"}
 
-**Figure 8:** The poller: from new traces in Laminar to runs in the database.
+**Figure 7:** The poller: from new traces in Laminar to runs in the database.
 
 ### Runner
 
-The runner judges traces. For each run, **it reads the full trace from Laminar and gives it to an LLM judge, along with the Signal's instructions.** The judge checks whether the trace shows the problem the instructions describe. The LLM reports each problem it sees as a finding. **It also rates each finding's severity:**
+The runner judges traces. For each run, **it reads the full trace from Laminar and gives it to an LLM judge, along with the Signal's instructions.** The judge checks whether the trace shows the problem the instructions describe. The LLM reports each problem it sees as a finding. It also rates each finding's severity:
 
-- **Info:** worth noting, but not a problem.
-- **Warning:** the user got a worse outcome, such as an incomplete answer.
-- **Critical:** the user was harmed, misled or blocked.
+- Info: worth noting, but not a problem.
+- Warning: the user got a worse outcome, such as an incomplete answer.
+- Critical: the user was harmed, misled or blocked.
 
-**How do we know a finding is real?** LLMs can make things up. So, **the judge must cite evidence from the trace.** Otherwise, the finding is dropped. This lets a person quickly verify any finding.
+How do we know a finding is real? LLMs can make things up. So, **the judge must cite evidence from the trace.** Otherwise, the finding is dropped. This lets a person quickly verify any finding.
 
-**One trace alone doesn't always tell the whole story.** A trace holds only one message and its reply. A user says "I'm coming July 18." In their next trace, they say "Book it," and ParkBot replies "You're booked for July 16." The dates don't match, but the judge can't tell from this trace alone. So, **Tripwire also shows the judge a few earlier messages.**
+One trace alone doesn't always tell the whole story. A trace holds only one message and its reply. A user says "I'm coming July 18." In their next trace, they say "Book it," and ParkBot replies "You're booked for July 16." The dates don't match, but the judge can't tell from this trace alone. So, **Tripwire also shows the judge a few earlier messages.**
 
-::figure{name="runner-context"}
-
-**Figure 9:** The same trace, judged alone and with an earlier message. Only the second catches the wrong date.
-
-Sometimes judging fails, such as when the LLM provider doesn't respond. So, **the runner tries again later,** and gives up if it keeps failing.
+Sometimes judging fails, such as when the LLM provider doesn't respond. So, the runner tries again later, and gives up if it keeps failing.
 
 Once a run is done, its findings are saved as events. Next, the clusterer groups similar events together.
 
 ::figure{name="runner"}
 
-**Figure 10:** The runner: from a run to saved events.
+**Figure 8:** The runner: from a run to saved events.
 
 ### Clusterer
 
@@ -195,21 +185,17 @@ Whenever a new Cluster forms, the notifier reports it in Slack.
 
 ### Notifier
 
-The notifier sends Slack alerts. Every few seconds, it checks the database for **new Clusters and new critical events.** Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
+The notifier sends Slack alerts. Every few seconds, it checks the database for new Clusters and new critical events. Each new Cluster triggers an alert. However, **a critical event only triggers one if it's the first in its Cluster.** Any later critical events in that Cluster are skipped as repeats.
 
-Skipping repeats **keeps Slack from filling up with alerts about the same problem.** However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
+Skipping repeats keeps Slack from filling up with alerts about the same problem. However, Slack won't show when a problem keeps happening or grows. To see that, teams have to check the dashboard or ask their coding agent through the MCP server.
 
-::figure{name="notifier-repeats"}
-
-**Figure 11:** Only the first critical event in a Cluster triggers an alert.
-
-To spot a repeat, the notifier first needs to know which Cluster the event belongs to. So, **it waits briefly for the clusterer to decide.** Because of this, a critical alert can take a little longer to reach Slack.
+To spot a repeat, the notifier first needs to know which Cluster the event belongs to. So, it waits briefly for the clusterer to decide. Because of this, a critical alert can take a little longer to reach Slack.
 
 If an alert fails to send or the notifier crashes mid-send, it tries again. So, an alert can occasionally arrive twice. This is acceptable because **missing a critical alert is worse than getting a duplicate.**
 
 ::figure{name="notifier"}
 
-**Figure 12:** The notifier: which Clusters and critical events trigger a Slack alert.
+**Figure 9:** The notifier: which Clusters and critical events trigger a Slack alert.
 
 ### API and MCP
 
@@ -324,7 +310,7 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ::figure{name="aws-ecs"}
 
-**Figure 13:** One Tripwire image, run as five services on ECS on Fargate.
+**Figure 10:** One Tripwire image, run as five services on ECS on Fargate.
 
 ### Inheriting Laminar
 
@@ -334,7 +320,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ::figure{name="aws-laminar"}
 
-**Figure 14:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
+**Figure 11:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
 
 ### Shared PostgreSQL on RDS
 
@@ -342,7 +328,7 @@ Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both ou
 
 ::figure{name="aws-postgres"}
 
-**Figure 15:** Tripwire and Laminar share one RDS instance, each with its own database.
+**Figure 12:** Tripwire and Laminar share one RDS instance, each with its own database.
 
 ### Supporting Services
 
@@ -352,7 +338,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-**Figure 16:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
+**Figure 13:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
 
 ## Challenges
 

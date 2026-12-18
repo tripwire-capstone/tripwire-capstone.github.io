@@ -1188,7 +1188,7 @@ const FIGS = (() => {
   // proposes a fix, and the developer says yes. Modelled on the real session in the MCP screenshots, retold with ParkBot.
   const INVESTIGATE = { END: 12.9, RATE: 1 };
   function mcpInvestigate(k, m, o = {}) {
-    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters: 1, weekend bookings saved wrong, and 2, groups over 6 refused. What’s wrong with the bookings? calls get cluster. Claude then explains that booking dates that fall on weekends are being stored incorrectly because of a function in booking.py, shows a one-line fix, and asks whether to apply it.');
+    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters, in a numbered list. What’s wrong with the first one? calls get cluster. Claude then explains that ParkBot is making up a refund policy because of something in prompt.py, shows a one-line fix, and asks whether to apply it.');
     const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 394 });
     const X = 20, Y = 10, W = 370, WH = 394, L = X + 22, now = A.t, TW = STORY.TW, green = H.green;
     const TX = 470, TWW = 180, TWH = 190;
@@ -1208,7 +1208,7 @@ const FIGS = (() => {
     const TOOLS = [
       { q: 'Any new clusters in the last 24 hours?', qy: Y + 46, name: 'list_problem_clusters', y: Y + 84, result: '2 Clusters, last 24 hours',
         route: 'GET /api/overview', ask: 'What’s going wrong?', lines: ['Clusters with the most warning', 'and critical events, biggest', 'first, for any number of days.'] },
-      { q: 'What’s wrong with the bookings?', qy: Y + 151, name: 'get_cluster', y: Y + 189, result: '112 events in 38 conversations',
+      { q: 'What’s wrong with the first one?', qy: Y + 151, name: 'get_cluster', y: Y + 189, result: '112 events in 38 conversations',
         route: 'GET /api/clusters/{id}', ask: 'Why?', lines: ['Its events and conversations,', 'first and last seen, likely', 'causes and example events.'] },
     ];
     
@@ -1228,11 +1228,18 @@ const FIGS = (() => {
         tm(L + 14, y, `Calling tripwire... ${tool.name}`, { size: 9.5, fill: c.dim });
       });
     });
-    // list_problem_clusters' answer: the Clusters, biggest first.
-    // Written like Claude's other answers: plain text, no boxes or markers.
+    // Details that could be anything are squiggles, not words or code. A squiggle is a row of waves, each 8 wide,
+    // centered on y, in see-through gray so they stay in the background.
+    const squiggle = (x, y, waves) => D.raw(`<path d="M${x},${y} q2,-5 4,0 t4,0${' t4,0 t4,0'.repeat(waves - 1)}" fill="none" stroke="${c.dim}" stroke-opacity="0.4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+    // list_problem_clusters' answer: the Clusters, biggest first, numbered, their names as squiggles.
     // In bold, like Claude's other answer; the list indented under its lead line, with a gap between them.
-    [[L, Y + 106, 'I found two new clusters:'], [L + 12, Y + 121, '1. Weekend bookings saved wrong'], [L + 12, Y + 136, '2. Groups over 6 refused']].forEach(([x, y, line], i) => {
-      G(P(T.tools[0] + T.done + 0.1 + T.line * i, 0.25), () => tm(x, y, line, { size: 10, weight: 700 }));
+    G(P(T.tools[0] + T.done + 0.1, 0.25), () => tm(L, Y + 106, 'I found two new clusters:', { size: 10, weight: 700 }));
+    [12, 9].forEach((waves, index) => {
+      const lineY = Y + 121 + index * 15;
+      G(P(T.tools[0] + T.done + 0.1 + T.line * (index + 1), 0.25), () => {
+        tm(L + 12, lineY, `${index + 1}.`, { size: 10, weight: 700 });
+        squiggle(L + 12 + 3 * 6.05, lineY - 3.5, waves);
+      });
     });
 
     // 2. The API, as in Figure 16b: the MCP server verifies each call's token, then calls the matching dashboard
@@ -1261,15 +1268,13 @@ const FIGS = (() => {
       [...route].forEach((ch, k) => tm(cx + 10 + k * step, cy + 11.5, ch, { size: 9.5, weight: 700 }));
     });
 
-    // Claude's answer: the cause, a fix, and its question. The function at fault and the fix are squiggles, not
-    // code: they could be anything. A squiggle is a row of waves, each 8 wide, centered on y.
-    const squiggle = (x, y, waves, stroke) => D.raw(`<path d="M${x},${y} q2,-5 4,0 t4,0${' t4,0 t4,0'.repeat(waves - 1)}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
-    G(P(T.ans, 0.3), () => ['Booking dates that fall on weekends are', 'being stored incorrectly.'].forEach((line, i) => tm(L, Y + 211 + i * 15, line, { weight: 700, size: 10 })));
-    G(P(T.cause, 0.3), () => { tm(L, Y + 247, 'Cause:', { size: 10, weight: 700 }); squiggle(L + 7 * 6.05, Y + 243.5, 9, c.text); tm(L + 20 * 6.05, Y + 247, 'in booking.py.', { size: 10 }); });
-    G(P((T.cause + T.minus) / 2, 0.3), () => tm(L, Y + 262, 'Fix:', { size: 10, weight: 700 }));
-    G(P(T.minus, 0.3), () => { D.rect(L, Y + 270, W - 44, 17, { fill: c.badFill, r: 4 }); tm(L + 7, Y + 282, '-', { size: 9.5, fill: c.bad }); squiggle(L + 22, Y + 278.5, 22, c.bad); });
-    G(P(T.plus, 0.3), () => { D.rect(L, Y + 289, W - 44, 17, { fill: K.dark ? '#183324' : '#e3f4e8', r: 4 }); tm(L + 7, Y + 301, '+', { size: 9.5, fill: green }); squiggle(L + 22, Y + 297.5, 13, green); });
-    G(P(T.ask, 0.3), () => tm(L, Y + 332, 'Want me to apply this fix to ParkBot’s booking.py?', { weight: 700, size: 10 }));
+    // Claude's answer: the cause, a fix, and its question. The cause and the fix are squiggles too.
+    G(P(T.ans, 0.3), () => tm(L, Y + 211, 'ParkBot is making up a refund policy.', { weight: 700, size: 10 }));
+    G(P(T.cause, 0.3), () => { tm(L, Y + 232, 'Cause:', { size: 10, weight: 700 }); squiggle(L + 7 * 6.05, Y + 228.5, 6); tm(L + 16 * 6.05, Y + 232, 'in prompt.py.', { size: 10 }); });
+    G(P((T.cause + T.minus) / 2, 0.3), () => tm(L, Y + 247, 'Fix:', { size: 10, weight: 700 }));
+    G(P(T.minus, 0.3), () => { D.rect(L, Y + 255, W - 44, 17, { fill: c.badFill, r: 4 }); tm(L + 7, Y + 267, '-', { size: 9.5, fill: c.bad }); squiggle(L + 22, Y + 263.5, 13); });
+    G(P(T.plus, 0.3), () => { D.rect(L, Y + 274, W - 44, 17, { fill: K.dark ? '#183324' : '#e3f4e8', r: 4 }); tm(L + 7, Y + 286, '+', { size: 9.5, fill: green }); squiggle(L + 22, Y + 282.5, 8); });
+    G(P(T.ask, 0.3), () => tm(L, Y + 317, 'Want me to apply this fix to ParkBot’s prompt.py?', { weight: 700, size: 10 }));
 
     // While Claude works, a status line above the input box.
     if (busy) tm(L, Y + 332, `✻ Investigating${'.'.repeat(1 + (Math.floor(now * 3) % 3))}`, { fill: TW, size: 10 });

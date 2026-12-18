@@ -5,6 +5,7 @@
 //   :::limitation[Title]{words="60"} ... :::  a limitations card
 //   :::keynumbers{words="40"} - item ... :::  key-number tiles
 //   :yes[Yes]  :no[No]  :us[Tripwire]          table cells: a check mark, a cross, and the row to highlight
+//   ::caption[Text]  ::caption[Text]{table}  a figure's or a table's caption (no number)
 // `words` and `from` make a draft note: about how many words the card could replace, and the
 // first words of the paragraph they're in. Figures get the zoom button from starlight-image-zoom.
 import { readFileSync } from 'node:fs';
@@ -78,6 +79,9 @@ export function caseStudyFigures() {
       if (mark) return html(mark(textOf(node)));
     },
     leafDirective(node) {
+      // ::caption[…] under a figure, ::caption[…]{table} under a table: the same look as the old
+      // "**Figure N:**" / "**Table N:**" captions, without a number. Figures' captions get the rule under them.
+      if (node.name === 'caption') return el('p', 'table' in (node.attributes || {}) ? 'tw-caption' : 'tw-caption tw-caption--fig', node.children);
       if (node.name !== 'figure') return;
       const name = node.attributes?.name;
       if (!name || !/^[a-z0-9-]+$/.test(name)) throw new Error(`::figure needs a name like name="system-map" (got ${JSON.stringify(name)})`);

@@ -33,7 +33,7 @@ The developer also set up monitoring to watch ParkBot's live traffic after launc
 
 ::figure{name="silent-failure"}
 
-**Figure 1:** Alice asked for Glacier National Park, in Montana. ParkBot booked Glacier Bay National Park, in Alaska, but the developer's monitoring sees nothing wrong.
+::caption[Alice asked for Glacier National Park, in Montana. ParkBot booked Glacier Bay National Park, in Alaska, but the developer's monitoring sees nothing wrong.]
 
 If ParkBot's actions can change with each request, passing tests don't guarantee a good reply, and monitoring looks normal even when it fails, then how might a developer understand **when** something went wrong and **why**?
 
@@ -51,7 +51,7 @@ Another LLM can help with some of the reading in a process known as LLM-as-a-jud
 
 ::figure{name="flags-to-clusters"}
 
-**Figure 2:** Flagged traces, grouped.
+::caption[Flagged traces, grouped.]
 
 ## Existing Solutions
 
@@ -59,7 +59,7 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 
 ::figure{name="existing-solutions"}
 
-**Table 1:** What each option offers, as described in this section.
+::caption[What each option offers, as described in this section.]{table}
 
 ## Introducing Tripwire
 
@@ -73,7 +73,7 @@ Let's continue where the developer of ParkBot left off. Jack, lead developer of 
 
 ::figure{name="manual-loop"}
 
-**Figure 3:** Error analysis by hand. Jack reads traces, notes and groups the failures, finds and fixes the cause, then starts again on new traces.
+::caption[Error analysis by hand. Jack reads traces, notes and groups the failures, finds and fixes the cause, then starts again on new traces.]
 
 Jack soon finds this loop eating most of his week. That matches what [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-how-much-of-my-development-budget-should-i-allocate-to-evals) report from their own projects, where error analysis and evaluation took up "60-80% of our development time."
 
@@ -81,7 +81,7 @@ Looking for tools to help, Jack and his team find Tripwire a good fit and decide
 
 ::figure{name="step-signal"}
 
-**Figure 3a:** Jack writes his first Signal, named Issues.
+::caption[Jack writes his first Signal, named Issues.]
 
 Jack [deploys Tripwire to his AWS account](#infrastructure) and [instruments ParkBot's codebase](#tripwires-sdk) to send its traces there. As park enthusiasts chat with ParkBot, Tripwire stores every interaction.
 
@@ -89,7 +89,7 @@ Tripwire detects Jack's newly created Signal and starts sending each incoming tr
 
 ::figure{name="step-judge"}
 
-**Figure 3b:** Tripwire creates events from the judge's findings.
+::caption[Tripwire creates events from the judge's findings.]
 
 Tripwire next gathers similar events into a Cluster, a term we borrow from [Laminar](https://laminar.sh/docs/signals/clusters). Each Cluster stands for one silent failure, using its events as evidence. Jack sees each new Cluster in Tripwire's UI, or gets a ping in Slack the moment one forms.
 
@@ -103,7 +103,7 @@ Tripwire automates the loop Jack ran by hand, freeing up his development time fo
 
 ::figure{name="closed-loop"}
 
-**Figure 4:** Traces come in, Tripwire surfaces a silent failure, and a coding agent connected over MCP finds the cause and proposes a fix. Once the fix ships, new traces come in and the loop repeats.
+::caption[Traces come in, Tripwire surfaces a silent failure, and a coding agent connected over MCP finds the cause and proposes a fix. Once the fix ships, new traces come in and the loop repeats.]
 
 ## How We Built Tripwire
 
@@ -113,7 +113,7 @@ Tripwire's backend runs as five services: four workers that each handle one stag
 
 ::figure{name="system-map"}
 
-**Figure 5:** Tripwire's services: four workers, in the order a trace moves through them, and the API, all sharing one database.
+::caption[Tripwire's services: four workers, in the order a trace moves through them, and the API, all sharing one database.]
 
 ### Poller
 
@@ -123,7 +123,7 @@ Because traces land in Laminar first, the poller brings them from Laminar into T
 
 ::figure{name="poller-checks"}
 
-**Figure 6:** Laminar doesn't tell Tripwire about new traces. Instead, the poller keeps asking.
+::caption[Laminar doesn't tell Tripwire about new traces. Instead, the poller keeps asking.]
 
 Once the poller reads a trace, **Tripwire keeps only a short record of it.** The full trace stays in Laminar. This avoids storing every trace twice. The drawback is that if Laminar is down, judging will be delayed.
 
@@ -133,7 +133,7 @@ The trace is now ready to be judged, and the runner takes it from there.
 
 ::figure{name="poller"}
 
-**Figure 7:** The poller: from new traces in Laminar to runs in the database.
+::caption[The poller: from new traces in Laminar to runs in the database.]
 
 ### Runner
 
@@ -153,7 +153,7 @@ Once a run is done, its findings are saved as events. Next, the clusterer groups
 
 ::figure{name="runner"}
 
-**Figure 8:** The runner: from a run to saved events.
+::caption[The runner: from a run to saved events.]
 
 ### Clusterer
 
@@ -191,7 +191,7 @@ If an alert fails to send or the notifier crashes mid-send, it tries again. So, 
 
 ::figure{name="notifier"}
 
-**Figure 9:** The notifier: which Clusters and critical events trigger a Slack alert.
+::caption[The notifier: which Clusters and critical events trigger a Slack alert.]
 
 ### API and MCP
 
@@ -199,19 +199,19 @@ The API is the fifth service, and the only one that isn't a background worker. I
 
 ::figure{name="api-mcp"}
 
-**Figure 10:** The dashboard and the MCP Server share the same API.
+::caption[The dashboard and the MCP Server share the same API.]
 
 Tripwire works with any agent that supports the protocol, and all request to the API require authentication. Tripwire also provides coding agents with three tools that the agents can use to retrieve information from the server. Furthermore, the skill `/tripwire-investigate` may be used to tell the agents how to use these tool.
 
 ::figure{name="mcp-tools"}
 
-**Figure 11:** Tripwire's three MCP tools, the question each one answers, and the API route it calls.
+::caption[Tripwire's three MCP tools, the question each one answers, and the API route it calls.]
 
 The tool call results are short enough for the agent to read without filling up its context. Let's see an example of a developer interacting with Tripwire through Claude Code.
 
 ::figure{name="mcp-investigate"}
 
-**Figure 12:** A developer asks their coding agent two questions. Each tool call goes through the MCP server's token verification to one of the API routes, the response comes back to Claude, and Claude proposes a fix.
+::caption[A developer asks their coding agent two questions. Each tool call goes through the MCP server's token verification to one of the API routes, the response comes back to Claude, and Claude proposes a fix.]
 
 ### Tripwire's SDK
 
@@ -280,7 +280,7 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 ::figure{name="aws-ecs"}
 
-**Figure 13:** One Tripwire image, run as five services on ECS on Fargate.
+::caption[One Tripwire image, run as five services on ECS on Fargate.]
 
 ### Inheriting Laminar
 
@@ -290,7 +290,7 @@ Three of those third-party services are ClickHouse, Quickwit, and Valkey. These 
 
 ::figure{name="aws-laminar"}
 
-**Figure 14:** Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.
+::caption[Laminar's data services on one EC2 instance, with their data on a separate mounted EBS disk.]
 
 ### Shared PostgreSQL on RDS
 
@@ -298,7 +298,7 @@ Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both ou
 
 ::figure{name="aws-postgres"}
 
-**Figure 15:** Tripwire and Laminar share one RDS instance, each with its own database.
+::caption[Tripwire and Laminar share one RDS instance, each with its own database.]
 
 ### Supporting Services
 
@@ -308,7 +308,7 @@ Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store f
 
 ::figure{name="aws-entry"}
 
-**Figure 16:** One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.
+::caption[One load balancer takes in both traces and HTTPS traffic, alongside the supporting services.]
 
 ## Challenges
 
@@ -341,7 +341,7 @@ To see how Tripwire compared, we sent the same traffic to Laminar Cloud, which h
 | Tripwire | 71% | 6% | 23% |
 | Laminar Cloud | 42% | 38% | 20% |
 
-**Table 2:** Where the requests our planted bugs broke ended up, across 8 runs, with the Issues Signal on both systems.
+::caption[Where the requests our planted bugs broke ended up, across 8 runs, with the Issues Signal on both systems.]{table}
 
 **Isn't this contrived?**
 

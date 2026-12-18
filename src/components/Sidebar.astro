@@ -1,9 +1,10 @@
 ---
 // Left sidebar. On a page with sections (the case study), it lists them, highlighting the one
-// being read, with the page links (Case Study, Our Team) below them.
+// being read, with the page links (Case Study, Our Team) below them and a button that hides it.
 // On a page with no sections, it shows Starlight's usual page links.
 import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
 import SectionList from './SectionList.astro';
+import SidebarToggle from './SidebarToggle.astro';
 
 const { toc } = Astro.locals.starlightRoute;
 // Starlight always adds an "Overview" link, so more than one item means the page has sections.
@@ -12,6 +13,7 @@ const hasSections = (toc?.items.length ?? 0) > 1;
 
 {hasSections ? (
 	<>
+		<SidebarToggle />
 		<SectionList />
 		<div class="section-list-page-links"><DefaultSidebar /></div>
 	</>

@@ -19,6 +19,9 @@ hero:
 ---
 
 import { LinkButton } from '@astrojs/starlight/components';
+import { clusterArtSvg } from '../../lib/clusterArt';
+
+<div class="home-overview">
 
 <ul class="home-points">
 	<li>
@@ -37,6 +40,10 @@ import { LinkButton } from '@astrojs/starlight/components';
 		Sends Slack alerts, and lets your coding agent find the cause and propose a fix.
 	</li>
 </ul>
+
+<Fragment set:html={clusterArtSvg()} />
+
+</div>
 
 ## How Tripwire works
 

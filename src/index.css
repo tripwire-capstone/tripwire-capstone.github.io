@@ -570,8 +570,8 @@ html:has(.team-grid) {
 	text-wrap: balance;
 }
 
-/* Home page, under the hero (src/content/docs/index.mdx): three points, the closed-loop figure
-   and a link to the write-up. The figure is about the size it has in the write-up, and its caption
+/* Home page, under the hero (src/content/docs/index.mdx): three points beside the cluster
+   drawing, the closed-loop figure and a link to the write-up. The figure is about the size it has in the write-up, and its caption
    is centred, with no rule under it. */
 :root[data-has-hero] .sl-markdown-content .sl-heading-wrapper {
 	margin-top: 5rem;
@@ -588,10 +588,35 @@ html:has(.team-grid) {
 	text-align: center;
 }
 
+/* The drawing is on the right on wide screens and above the points on phones. */
+.home-overview {
+	display: grid;
+	gap: 2.5rem;
+	align-items: center;
+}
+
+.sl-markdown-content .home-overview .cluster-art {
+	order: -1;
+	width: min(100%, 24rem);
+	margin: 0 auto;
+}
+
+@media (min-width: 50rem) {
+	.home-overview {
+		grid-template-columns: 1fr 1fr;
+		gap: 4rem;
+	}
+
+	.sl-markdown-content .home-overview .cluster-art {
+		order: 0;
+		width: 100%;
+	}
+}
+
 .sl-markdown-content .home-points {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 	gap: 2rem;
+	margin: 0;
 	padding: 0;
 	list-style: none;
 }
@@ -604,6 +629,7 @@ html:has(.team-grid) {
 
 .sl-markdown-content .home-points p {
 	margin: 0;
+	text-wrap: balance;
 }
 
 .sl-markdown-content .home-points strong {

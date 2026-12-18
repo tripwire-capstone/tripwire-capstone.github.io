@@ -552,8 +552,31 @@ html:has(.team-grid) {
 	}
 }
 
-/* Home page: the closed-loop figure under the hero, about the size it has in the write-up, with its
-   caption centred. No rule under the caption: nothing follows it. */
+/* Home page: the shoe sits to the left of the title. Starlight puts a hero image on the right. */
+@media (min-width: 50rem) {
+	:root[data-has-hero] .hero {
+		grid-template-columns: 4fr 7fr;
+		gap: 5%;
+	}
+
+	:root[data-has-hero] .hero > img {
+		order: 0;
+		width: min(100%, 22rem);
+	}
+}
+
+/* Even lines, so the tagline doesn't break in the middle of "chat-based". */
+:root[data-has-hero] .hero .tagline {
+	text-wrap: balance;
+}
+
+/* Home page, under the hero (src/content/docs/index.mdx): three points, the closed-loop figure
+   and a link to the write-up. The figure is about the size it has in the write-up, and its caption
+   is centred, with no rule under it. */
+:root[data-has-hero] .sl-markdown-content .sl-heading-wrapper {
+	margin-top: 5rem;
+}
+
 :root[data-has-hero] .sl-markdown-content :is(.tw-fig, .tw-caption) {
 	max-width: 48rem;
 	margin-inline: auto;
@@ -563,4 +586,37 @@ html:has(.team-grid) {
 	padding-bottom: 0;
 	border-bottom: 0;
 	text-align: center;
+}
+
+.sl-markdown-content .home-points {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	gap: 2rem;
+	padding: 0;
+	list-style: none;
+}
+
+.sl-markdown-content .home-points li {
+	margin: 0;
+	padding-top: 1rem;
+	border-top: 2px solid var(--sl-color-accent);
+}
+
+.sl-markdown-content .home-points p {
+	margin: 0;
+}
+
+.sl-markdown-content .home-points strong {
+	color: var(--sl-color-white);
+	font-size: var(--sl-text-xl);
+}
+
+:root[data-has-hero] .sl-markdown-content .home-closing {
+	margin-top: 5rem;
+	text-align: center;
+}
+
+/* Starlight leaves a gap after a button for the next one, which would push this one off centre. */
+.home-closing .sl-link-button {
+	margin-inline-end: 0;
 }

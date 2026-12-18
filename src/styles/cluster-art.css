@@ -1,4 +1,4 @@
-/* The cluster drawing (src/lib/clusterArt.ts) on the cover card and the landing page.
+/* The cluster drawing (src/lib/clusterArt.ts) on the case study's cover card.
    Three Cluster colours from the Tripwire UI's palette, a lighter set for dark mode. */
 :root {
 	--tw-cluster-0: #2563eb;

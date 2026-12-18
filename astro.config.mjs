@@ -38,8 +38,6 @@ export default defineConfig({
 				PageTitle: './src/components/PageTitle.astro',
 			},
 			customCss: ['./src/index.css', './src/styles/figures.css', './src/styles/cluster-art.css'],
-			// Puts the cluster drawing in the landing page's header (see src/routeData.ts).
-			routeMiddleware: './src/routeData.ts',
 			// No site search: the site is one write-up page, so the search bar and its index are turned off.
 			pagefind: false,
 			// The pages: buttons in the title bar, and the previous/next links at the bottom of a page.

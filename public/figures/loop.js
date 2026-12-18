@@ -839,7 +839,7 @@ const FIGS = (() => {
     };
     return { dark, hue, PEOPLE, label, avatar, ring, curve, at, traveller, glide, typed, pulse };
   };
-  const STEPS = { signal: { END: 5.6, RATE: 0.8 }, traces: { END: 5.02, RATE: 0.8 }, judge: { END: 4.6, RATE: 0.8 }, clusters: { END: 3.9, RATE: 0.8 } };
+  const STEPS = { traces: { END: 5.02, RATE: 0.8 }, clusters: { END: 3.9, RATE: 0.8 } };
 
   // Step 1: the team writes a plain-language Signal, and it's saved in Tripwire.
   // ---- Figures 4 to 7: Jack's story, in the style of the ParkBot figures (Background) ----
@@ -877,70 +877,24 @@ const FIGS = (() => {
     return { xs, t, frame, caption, card, small, bubble, ...STORY, h };
   }
 
-  // Figure 4: user feedback piles up, Jack's team installs Tripwire, and Jack turns the complaints into a Signal.
-  function stepSignal(k, m, o = {}) {
-    const D = surface(k, m, 640, 236, 'Three panels. User feedback: ParkBot’s users send complaints, saying: terrible booking experience; booked me for incorrect dates; said max 6 guests, your site says 8 is the max. The team installs Tripwire: the ParkBot project shows as receiving traces, for Jack and his team. Jack writes a Signal: a new Signal named Issues, described as spot errors, loops, hallucinations and wrong tool usage, then saved.');
-    const { c } = D, A = animKit(D, o), { P, G } = A, K = stepKit(D, A), H = bgHelpers(D), S = storyKit(D, A);
-    const { y, w, pad, xs, t } = S;
-    // 1. User feedback piles up, echoing what went wrong for Alice.
-    G(P(0, 0.3), () => S.frame(xs[0], 'ParkBot', S.PARK, 'park'));
-    // Three complaints, each marked with a red alert: a bad booking, and the wrong dates and the guest limit that Tripwire finds later.
-    let ry = y + 44;
-    [['“Terrible booking', 'experience.”'], ['“Booked me for incorrect', 'dates ><”'], ['“Said max 6 guests. Your', 'site says 8 is the max.”']].forEach((lines, i) => {
-      const top = ry, hh = 10 + lines.length * 13;
-      ry += hh + 5;
-      G(P(0.3 + 0.25 * i, 0.3), () => {
-        S.card(xs[0], top, hh);
-        D.raw(`<circle cx="${xs[0] + pad + 14}" cy="${top + 11.5}" r="6.5" fill="#c43c3c"/>`);
-        t(xs[0] + pad + 14, top + 15, '!', { size: 9, weight: 700, fill: '#ffffff', anchor: 'middle' });
-        lines.forEach((line, j) => t(xs[0] + pad + 27, top + 15 + j * 13, line, { size: 10 }));
-      });
-    });
-    S.caption(xs[0], 'User feedback', 0.3);
-    // 2. The team installs Tripwire, and ParkBot's traces start coming in.
-    const x2 = xs[1];
-    G(P(1.5, 0.3), () => {
-      S.frame(x2, 'Tripwire', S.TW);
-      S.small(x2 + pad, y + 56, 'PROJECTS');
-      S.card(x2, y + 64, 44);
-      t(x2 + pad + 10, y + 82, 'ParkBot', { size: 12, weight: 700 });
-    });
-    G(P(2.0, 0.3), () => {
-      D.raw(`<circle cx="${x2 + pad + 14}" cy="${y + 96}" r="3.5" fill="${H.green}"/>`);
-      t(x2 + pad + 22, y + 99.5, 'Receiving traces', { size: 10.5, fill: H.green, weight: 600 });
-    });
-    K.pulse(x2 + pad + 14, y + 96, 3.5, H.green, 2.1);
-    G(P(1.7, 0.3), () => {
-      S.small(x2 + pad, y + 132, 'TEAM');
-      [0, 1, 2, 3].forEach((i) => {
-        const cx = x2 + pad + 12 + i * 20;
-        D.raw(`<circle cx="${cx}" cy="${y + 152}" r="10" fill="${i ? c.outLine : c.bubble}" stroke="${c.out}" stroke-width="2"/>`);
-        if (!i) D.t(cx, y + 156, 'J', { size: 10.5, weight: 700, fill: c.bubbleText });
-      });
-      t(x2 + pad + 90, y + 156, 'Jack + team', { size: 10.5, fill: c.dim });
-    });
-    S.caption(x2, 'Team installs Tripwire', 1.8);
-    // 3. Jack turns the complaints into his first Signal.
-    const x3 = xs[2], fx = x3 + pad, fw = w - 2 * pad;
-    G(P(2.7, 0.3), () => {
-      S.frame(x3, 'New Signal', S.TW);
-      S.small(fx, y + 52, 'NAME');
-      D.rect(fx, y + 58, fw, 24, { fill: c.bg, stroke: c.outLine, sw: 1, r: 7 });
-      S.small(fx, y + 98, 'DESCRIPTION');
-      D.rect(fx, y + 104, fw, 48, { fill: c.bg, stroke: c.outLine, sw: 1, r: 7 });
-    });
-    const name = K.typed('Issues', 3.0, 0.4);
-    if (name) t(fx + 9, y + 74, name, { size: 11.5, weight: 700 });
-    ['Spot errors, loops,', 'hallucinations and wrong', 'tool usage.'].forEach((line, i) => {
-      const part = K.typed(line, 3.5 + 0.55 * i, 0.55);
-      if (part) t(fx + 9, y + 118 + i * 13, part, { size: 10.5 });
-    });
-    G(P(5.2, 0.3), () => {
-      D.rect(x3 + w - pad - 52, y + 156, 52, 16, { fill: S.TW, r: 8 });
-      D.t(x3 + w - pad - 26, y + 167.5, 'Saved', { size: 10, weight: 700, fill: '#ffffff' });
-      D.raw(H.check(x3 + w - pad - 74, y + 157, 14, H.green, 2));
-    });
-    S.caption(x3, 'Jack writes a Signal', 3.0);
+  // Figure 4: Jack writes his first Signal, and it's saved in Tripwire. A still figure, not played.
+  function stepSignal(k, m) {
+    // Just wide enough for one window: .tw-fig--narrow (figures.css) sizes it to match the windows in Figures 5 to 7.
+    const D = surface(k, m, 230, 236, 'Jack writes a Signal: a new Signal named Issues, described as spot errors, loops, hallucinations and wrong tool usage, then saved.');
+    const { c } = D, H = bgHelpers(D), S = storyKit(D, animKit(D, {}));
+    const { y, w, pad, t } = S;
+    const x = (230 - w) / 2, fx = x + pad, fw = w - 2 * pad;
+    S.frame(x, 'New Signal', S.TW);
+    S.small(fx, y + 52, 'NAME');
+    D.rect(fx, y + 58, fw, 24, { fill: c.bg, stroke: c.outLine, sw: 1, r: 7 });
+    t(fx + 9, y + 74, 'Issues', { size: 11.5, weight: 700 });
+    S.small(fx, y + 98, 'DESCRIPTION');
+    D.rect(fx, y + 104, fw, 48, { fill: c.bg, stroke: c.outLine, sw: 1, r: 7 });
+    ['Spot errors, loops,', 'hallucinations and wrong', 'tool usage.'].forEach((line, index) => t(fx + 9, y + 118 + index * 13, line, { size: 10.5 }));
+    D.rect(x + w - pad - 52, y + 156, 52, 16, { fill: S.TW, r: 8 });
+    D.t(x + w - pad - 26, y + 167.5, 'Saved', { size: 10, weight: 700, fill: '#ffffff' });
+    D.raw(H.check(x + w - pad - 74, y + 157, 14, H.green, 2));
+    S.caption(x, 'Jack writes a Signal', 0);
     return D.svg();
   }
 
@@ -1008,7 +962,7 @@ const FIGS = (() => {
   }
 
 
-  // Figure 6: Tripwire sends each trace, with Jack's Signal, to the LLM judge, and turns what the judge finds into events.
+  // Figure 6 (shown still, not played: its timing only sets where the drawing ends): Tripwire sends each trace, with Jack's Signal, to the LLM judge, and turns what the judge finds into events.
   function stepJudge(k, m, o = {}) {
     const D = surface(k, m, 640, 288, 'Two panels joined by two lines. Tripwire holds two sections. The first shows two small windows: a Trace window with the trace being checked, and a Signal window with Jack’s Signal, Issues, marked active and described as spot errors, loops, hallucinations and wrong tool usage. A line carries each trace and the Signal to the LLM judge. The judge reads each trace and notes that weekend bookings are created for the following day, that ParkBot refused 8 guests although the trace says up to 8 are allowed, and that ParkBot asked for the park name 4 times in a row. A second line carries the findings back to Tripwire’s Events section, which lists: weekend date saved wrong, group of 8 refused, and stuck asking the same question.');
     const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 234 });
@@ -1593,6 +1547,50 @@ const FIGS = (() => {
 
   // ======================= 6. Closed loop =======================
   // The loop at a glance: a group of traces, then two cards, in a ring. The first card is Tripwire itself (TRIPWIRE_LOGO comes from build.mjs).
+  // The code windows in closedLoop and manualLoop are a dark editor panel set into a white card, in the spirit of
+  // VS Code's default dark theme, in both light and dark mode: keywords purple, function names yellow, variables blue,
+  // strings orange, and gray line numbers.
+  const EDITOR = {
+    bg: '#1e1e1e', edge: 'rgba(255,255,255,.08)', lineNumber: '#858585', text: '#d4d4d4',
+    removed: '#f87171', added: '#3fb950', suspect: 'rgba(251,191,36,.3)',
+    dots: ['#ff5f57', '#febc2e', '#28c840'],
+  };
+  const codeColors = () => ({ kw: '#c586c0', fn: '#dcdcaa', var: '#9cdcfe', str: '#ce9178' });
+  // The dark panel, with a Mac window's red, yellow and green dots in its top left corner.
+  const editorPanel = (D, x, y, width, height) => {
+    D.rect(x, y, width, height, { fill: EDITOR.bg, stroke: EDITOR.edge, sw: 1, r: 8 });
+    EDITOR.dots.forEach((color, index) => D.raw(`<circle cx="${x + 10 + index * 9}" cy="${y + 8}" r="2.7" fill="${color}"/>`));
+  };
+  // One line of code as colored pieces: tokens are [width, kind], with a small gap between them. Returns the end x.
+  const codeTokens = (D, m, startX, topY, tokens, height) => {
+    const colors = codeColors(m);
+    let x = startX;
+    tokens.forEach(([width, kind]) => {
+      D.rect(x, topY, width, height, { fill: colors[kind], r: height / 2 });
+      x += width + 3;
+    });
+    return x - 3;
+  };
+  // The line numbers in a code window's gutter.
+  const lineNumbers = (D, rightX, firstBaselineY, step, count) => {
+    for (let index = 0; index < count; index += 1) D.t(rightX, firstBaselineY + index * step, String(index + 1), { anchor: 'end', size: 6.5, fill: EDITOR.lineNumber });
+  };
+
+  // A trace as a small card, like the grid of traces in the background section: a slate header, then four rows,
+  // each a dot and a bar: the user's message (dark), two tool calls (gray) and the reply (green dot).
+  const traceTile = (D, x, y, widths) => {
+    const { c } = D;
+    const tileW = 70, tileH = 44, radius = 6, headerH = 9;
+    D.rect(x, y, tileW, tileH, { fill: c.out, stroke: c.outLine, sw: 1.2, r: radius, shadow: true });
+    D.raw(`<path d="M${x},${y + headerH} V${y + radius} a${radius},${radius} 0 0 1 ${radius},${-radius} H${x + tileW - radius} a${radius},${radius} 0 0 1 ${radius},${radius} V${y + headerH} Z" fill="#475569"/>`);
+    const rowColors = [[c.bubble, c.bubble], ['#94a3b8', c.outLine], ['#94a3b8', c.outLine], ['#2b7a3a', c.outLine]];
+    rowColors.forEach(([dotColor, barColor], index) => {
+      const rowY = y + 17 + index * 7.5;
+      D.raw(`<circle cx="${x + 8}" cy="${rowY}" r="1.9" fill="${dotColor}"/>`);
+      D.rect(x + 14, rowY - 1.6, Math.min(widths[index], 50), 3.2, { fill: barColor, r: 1.6 });
+    });
+  };
+
   function closedLoop(k, m) {
     const D = surface(k, m, 640, 416, 'The closed loop. Traces arrive, and Tripwire surfaces silent failures. In the codebase, connected over MCP, the cause is found and fixed: one line of code is replaced. Then new traces arrive, and the loop repeats.');
     const { c, st } = D;
@@ -1618,11 +1616,7 @@ const FIGS = (() => {
       [245, 64, [[0, 50], [4, 12], [16, 26], [42, 8]]],
       [325, 64, [[0, 50], [4, 20], [24, 14], [38, 12]]],
     ];
-    const [tileFill] = c.hues.traces;
-    traceTiles.forEach(([x, y, bars]) => {
-      D.rect(x, y, 70, 44, { fill: tileFill, r: 8, shadow: true });
-      bars.forEach(([offset, width], index) => D.rect(x + 10 + offset, y + 8 + index * 8, width, 4.5, { fill: index ? 'rgba(255,255,255,.72)' : '#ffffff', r: 2.25 }));
-    });
+    traceTiles.forEach(([x, y, bars]) => traceTile(D, x, y, bars.map(([, width]) => width)));
     D.t(320, 134, 'Traces', { size: 17, weight: st.weight });
     D.rect(rightX, cardY, w, h, { fill: c.out, stroke: c.flow.clusters, sw: 2, shadow: true });
     D.raw(`<image href="${TRIPWIRE_LOGO[m]}" x="${rightX + 18}" y="${cardY + 12}" width="166" height="48"/>`);
@@ -1640,6 +1634,113 @@ const FIGS = (() => {
     D.rect(badgeX, badgeY, 78, 29, { fill: c.bg, stroke: c.line, sw: 2, r: 14.5 });
     D.raw(`<path transform="translate(${badgeX + 11},${badgeY + 6.5}) scale(.667)" d="${MCP_MARK}" fill="${c.text}"/>`);
     D.t(badgeX + 32, badgeY + 19.3, 'MCP', { anchor: 'start', size: 13.5, weight: 700 });
+    return D.svg();
+  }
+
+  // The same loop before Tripwire: Jack does every step by hand (error analysis). Same circle and traces as closedLoop,
+  // so the two figures read as a before and after. Jack sits in the middle, a notepad replaces Tripwire, and the code
+  // window has no MCP badge.
+  function manualLoop(k, m) {
+    const D = surface(k, m, 640, 416, 'Error analysis by hand. Traces arrive, and Jack reads them, notes what went wrong in each and groups his notes into a few common problems. He then hunts through the code for the cause and ships a fix. New traces arrive, and Jack starts reading again.');
+    const { c, st } = D;
+    const centerX = 320, centerY = 230, radius = 170, w = 200, h = 100;
+    const onCircle = (angle, distance = radius) => [centerX + distance * Math.cos(angle * Math.PI / 180), centerY + distance * Math.sin(angle * Math.PI / 180)].map((value) => value.toFixed(1)).join(',');
+    const arc = (from, to, color) => {
+      const headStart = to - 5;
+      D.raw(`<path d="M${onCircle(from)} A${radius},${radius} 0 0 1 ${onCircle(headStart + 0.5)}" fill="none" stroke="${color}" stroke-width="3.5"/>`);
+      D.raw(`<polygon class="head" points="${onCircle(to)} ${onCircle(headStart, radius - 8.5)} ${onCircle(headStart, radius + 8.5)}" fill="${color}"/>`);
+    };
+    arc(-50, 2.4, c.line);
+    arc(40.3, 138, c.line);
+    arc(176.6, 230, c.line);
+    const cardY = centerY + 60 - h / 2, rightX = centerX + 159 - w / 2, leftX = centerX - 159 - w / 2;
+    // The traces, drawn as in closedLoop.
+    const traceTiles = [
+      [205, 10, [[0, 50], [4, 16], [20, 12], [32, 18]]],
+      [285, 10, [[0, 50], [4, 24], [28, 8], [36, 14]]],
+      [365, 10, [[0, 50], [4, 10], [14, 22], [36, 14]]],
+      [245, 64, [[0, 50], [4, 12], [16, 26], [42, 8]]],
+      [325, 64, [[0, 50], [4, 20], [24, 14], [38, 12]]],
+    ];
+    traceTiles.forEach(([x, y, bars]) => traceTile(D, x, y, bars.map(([, width]) => width)));
+    D.t(320, 134, 'Traces', { size: 17, weight: st.weight });
+    // Jack's notebook: a spiral binding over the top edge, ruled lines with a red margin, and his notes written by
+    // hand on the lines: three problems, each with a tally of how often it came up, largest first.
+    // Narrower than the other cards, so it reads as a notebook; centered where Tripwire's card sits in closedLoop.
+    const noteW = 140, noteX = rightX + (w - noteW) / 2;
+    D.rect(noteX, cardY, noteW, h, { fill: c.out, stroke: c.line, sw: 2, shadow: true });
+    const rule = m === 'dark' ? 'rgba(96,165,250,.28)' : '#c7dcf7', margin = m === 'dark' ? 'rgba(248,113,113,.5)' : '#f3a3a3';
+    const ruleYs = [cardY + 27, cardY + 41, cardY + 55, cardY + 69];
+    ruleYs.forEach((ruleY) => D.raw(`<path d="M${noteX + 2},${ruleY} H${noteX + noteW - 2}" stroke="${rule}" stroke-width="1.2"/>`));
+    D.raw(`<path d="M${noteX + 22},${cardY + 1} V${cardY + 72}" stroke="${margin}" stroke-width="1.4"/>`);
+    // The spiral: a punched hole under each coil, and the coil looping over the page's top edge.
+    [0, 1, 2, 3, 4].forEach((index) => {
+      const coilX = noteX + 16 + index * 27;
+      D.raw(`<circle cx="${coilX}" cy="${cardY + 6}" r="2.4" fill="${c.bg}" stroke="${c.line}" stroke-width="1"/>`);
+      D.rect(coilX - 4, cardY - 10, 8, 19, { fill: 'none', stroke: c.dim, sw: 2.2, r: 4 });
+    });
+    // A line of handwriting: a small uneven wave, so it reads as writing rather than a bar.
+    const scribble = (startX, baselineY, width) => {
+      const bumps = [4.5, 3, 5, 2.5, 4, 3.5, 5, 3, 4.5, 2.5, 4, 5];
+      let path = `M${startX},${baselineY - 2}`;
+      for (let x = startX, index = 0; x < startX + width; x += 5, index += 1) path += ` q2.5,${-bumps[index % bumps.length]} 5,0`;
+      D.raw(`<path d="${path}" fill="none" stroke="${c.dim}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+    };
+    const tally = (startX, baselineY, count) => {
+      for (let index = 0; index < count; index += 1) {
+        const groupX = startX + Math.floor(index / 5) * 26;
+        if (index % 5 === 4) D.raw(`<path d="M${groupX - 3},${baselineY - 1} L${groupX + 16},${baselineY - 10}" stroke="${c.dim}" stroke-width="1.8" stroke-linecap="round"/>`);
+        else D.raw(`<path d="M${groupX + (index % 5) * 4.5},${baselineY - 1} v-10" stroke="${c.dim}" stroke-width="1.8" stroke-linecap="round"/>`);
+      }
+    };
+    const noteRows = [[40, 7], [30, 4], [34, 2]];
+    noteRows.forEach(([width, count], index) => {
+      scribble(noteX + 30, ruleYs[index], width);
+      tally(noteX + 82, ruleYs[index], count);
+    });
+    D.t(noteX + noteW / 2, cardY + 90, 'Groups failures', { size: 14.5, weight: 600 });
+    // The codebase, searched by hand: the same window as closedLoop, but plain code (no fix yet), a text cursor
+    // and a magnifying glass over the line Jack suspects. No MCP badge: nothing reads the code for him.
+    // Narrower than closedLoop's window, like the notebook, but wide enough for its label.
+    const codeW = 160, codeX = leftX + (w - codeW) / 2;
+    D.rect(codeX, cardY, codeW, h, { fill: c.out, stroke: c.line, sw: 2, shadow: true });
+    // The editor fills the card's top, left and right edges: rounded like the card at the top, square at the bottom.
+    // The card's border is drawn again over it, so the edge stays crisp.
+    const cardRadius = st.radius, panelBottom = cardY + 70;
+    D.raw(`<path d="M${codeX},${panelBottom} V${cardY + cardRadius} a${cardRadius},${cardRadius} 0 0 1 ${cardRadius},${-cardRadius} H${codeX + codeW - cardRadius} a${cardRadius},${cardRadius} 0 0 1 ${cardRadius},${cardRadius} V${panelBottom} Z" fill="${EDITOR.bg}"/>`);
+    D.rect(codeX, cardY, codeW, h, { stroke: c.line, sw: 2 });
+    EDITOR.dots.forEach((color, index) => D.raw(`<circle cx="${codeX + 12 + index * 9}" cy="${cardY + 10}" r="2.7" fill="${color}"/>`));
+    // Line numbers, then five lines of code in syntax colors. The third is the line Jack suspects: highlighted to its
+    // end, with his text cursor after it and the magnifying glass over it.
+    const { suspect } = EDITOR;
+    // Sized to fill the panel: each line is [indent, tokens], token widths stretched by widthScale; rows rowStep apart.
+    const codeStartX = codeX + 24, widthScale = 1.3, rowTop = cardY + 21, rowStep = 10, rowH = 5.5;
+    const codeLines = [
+      [0, [[18, 'kw'], [32, 'fn'], [14, 'var']]],
+      [10, [[14, 'kw'], [30, 'var'], [24, 'str']]],
+      [10, [[24, 'var'], [30, 'fn'], [22, 'str']]],
+      [20, [[14, 'kw'], [34, 'var']]],
+      [0, [[10, 'kw']]],
+    ].map(([indent, tokens]) => [indent * widthScale, tokens.map(([width, kind]) => [width * widthScale, kind])]);
+    const suspectTop = rowTop + 2 * rowStep;
+    const suspectEndX = codeStartX + codeLines[2][0] + codeLines[2][1].reduce((total, [width]) => total + width + 3, -3);
+    D.rect(codeX + 19, suspectTop - 2.75, suspectEndX + 6 - (codeX + 19), 11, { fill: suspect, r: 3 });
+    lineNumbers(D, codeX + 16, rowTop + 5, rowStep, 5);
+    codeLines.forEach(([indent, tokens], index) => codeTokens(D, m, codeStartX + indent, rowTop + index * rowStep, tokens, rowH));
+    D.raw(`<path d="M${suspectEndX + 3.5},${suspectTop - 1.5} v8.5" stroke="${EDITOR.text}" stroke-width="1.8" stroke-linecap="round"/>`);
+    const lensX = codeX + 84, lensY = suspectTop + 2.75;
+    D.raw(`<circle cx="${lensX}" cy="${lensY}" r="15" fill="${EDITOR.bg}" fill-opacity=".35" stroke="${EDITOR.text}" stroke-width="3"/>`);
+    D.raw(`<path d="M${lensX + 10.5},${lensY + 10.5} l11,11" stroke="${EDITOR.text}" stroke-width="5" stroke-linecap="round"/>`);
+    D.t(codeX + codeW / 2, cardY + 87, 'Hunts for the cause', { size: 14.5, weight: 600 });
+    // Jack, in the middle of the loop, with his coffee: every step is his.
+    const personX = 320, headY = 204;
+    D.raw(`<circle cx="${personX}" cy="${headY}" r="13" fill="${c.dim}"/>`);
+    D.raw(`<path d="M${personX - 24},${headY + 44} a24,22 0 0 1 48,0 z" fill="${c.dim}"/>`);
+    const mugX = 352, mugY = 230;
+    D.rect(mugX, mugY, 15, 18, { fill: c.out, stroke: c.dim, sw: 2, r: 3 });
+    D.raw(`<path d="M${mugX + 15},${mugY + 5} a5,5 0 0 1 0,9" fill="none" stroke="${c.dim}" stroke-width="2"/>`);
+    D.raw(`<path d="M${mugX + 4},${mugY - 4} q3,-4 0,-8 M${mugX + 10},${mugY - 4} q3,-4 0,-8" fill="none" stroke="${c.dim}" stroke-width="1.6" stroke-linecap="round"/>`);
+    D.t(320, 270, 'Jack', { size: 16, weight: st.weight });
     return D.svg();
   }
 
@@ -2215,7 +2316,7 @@ const FIGS = (() => {
   // Nothing runs off screen: scrolling away mid-play jumps to the finished figure, a LOOP figure's timer
   // stops, and the static SVGs' flowing dots (SMIL) are paused until the figure is back in view.
   // With reduced motion, or without IntersectionObserver, the static figures stay as they are.
-  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, stepSignal: STEPS.signal, stepTraces: STEPS.traces, stepJudge: STEPS.judge, stepClusters: STEPS.clusters,
+  const ANIM = { figA: FIGA, figB: FIGB, parkBotTraces: PARK_BOT_TRACES, stepTraces: STEPS.traces, stepClusters: STEPS.clusters,
     figBots: FIGBOTS, figPlant: FIGPLANT, figCompare: FIGCOMPARE };
 
   // ======================= Clusterer: Figures 14 (summarizing) and 15 (joining and forming Clusters) =======================
@@ -2791,7 +2892,7 @@ const FIGS = (() => {
     return D.svg();
   }
 
-  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, existingSolutions, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
+  return { STYLES, startLoops, pauseOffscreenFlows, play, bindLoopControls, controlsHtml, ctl, systemMap, closedLoop, manualLoop, loopAnim, figA, figB, FIGA, FIGB, promptRuns, parkBot, parkBotFails, parkBotTest, startPlayers, terms, poller, runner, prepare, group, notifier, aws, cliCommands, awsEcs, awsLaminar, awsPostgres, awsEntry, bench, purity, bugChart, scoresChart, table1, loop, pollerWait, pollerFilters, pollerChecks, runnerProof, runnerContext, notifierRepeats, parkBotTrace, parkBotTraces, figBots, figPlant, figCompare, figRealism, existingSolutions, figSummarize, figJoin, FIGSUMMARIZE, FIGJOIN, stepSignal, stepTraces, stepJudge, stepClusters };
 })();
 
 FIGS.STYLES["color"].light.bg = "#f8f3ec";

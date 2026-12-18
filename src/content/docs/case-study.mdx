@@ -71,39 +71,39 @@ Many commercial and open-source tools monitor LLM applications in production. Mo
 
 Tripwire detects and groups silent failures produced by LLM applications, and gives teams full ownership of their trace data by automatically deploying the infrastructure to AWS. The platforms we looked at offer similar services, but this specific functionality is closed-source or requires an enterprise license. Tripwire provides this functionality as open-source, self-hosted software for teams that want to keep their data private and are okay with managing their own infrastructure past deployment.
 
-### From Signals to Clusters
+### Tripwire: Automating Error Analysis
 
-Tripwire borrows two terms from Laminar and Raindrop. A Signal ([Laminar](https://laminar.sh/docs/signals/introduction), [Raindrop](https://www.raindrop.ai/docs/platform/signals)) is a failure definition written by the developer in plain language. An LLM evaluates every trace against each Signal. A Cluster ([Laminar](https://laminar.sh/docs/signals/clusters)) is a group of similar flagged events within one Signal.
+Let's continue where the developer of ParkBot left off. Jack, lead developer of ParkBot, is tasked with discovering why the app is receiving a high number of complaints. Armed with a cup of coffee and some pen and paper, Jack begins going over production traces and marking down failures he finds. He groups his findings into a handful of problems. He investigates ParkBot's codebase for causes of the most common failures and ships the fixes. Afterwards, he goes back to reading new production traces to check for improvement, regression, and problems not encountered previously.
 
-ParkBot's lead developer Jack is tasked with discovering why the app has been receiving a high number of complaints and negative feedback from its users. Jack decides that in order to understand the cause he must analyze ParkBot's interactions in order to discover any silent failures in the code. His team decides that Tripwire is a good fit, and they decide to give it a try. Jack reads through the user feedback and starts writing his first Signal.
+::figure{name="manual-loop"}
+
+**Figure 3:** Error analysis by hand. Jack reads traces, notes and groups the failures, finds and fixes the cause, then starts again on new traces.
+
+Jack soon finds this loop eating most of his week. That matches what [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/#q-how-much-of-my-development-budget-should-i-allocate-to-evals) report from their own projects, where error analysis and evaluation took up "60-80% of our development time."
+
+Looking for tools to help, Jack and his team find Tripwire a good fit and decide to give it a try. Jack begins by writing his first Signal, a term we borrow from [Laminar](https://laminar.sh/docs/signals/introduction) and [Raindrop](https://www.raindrop.ai/docs/platform/signals). A Signal is a plain-language description of something to watch for in every trace.
 
 ::figure{name="step-signal"}
 
-**Figure 3a:** Jack's team installs Tripwire, and Jack turns the user feedback into his first Signal.
+**Figure 3a:** Jack writes his first Signal, named Issues.
 
-As park enthusiasts chat with ParkBot, Tripwire captures every interaction.
+Jack [deploys Tripwire to his AWS account](#infrastructure) and [instruments ParkBot's codebase](#tripwires-sdk) to send its traces there. As park enthusiasts chat with ParkBot, Tripwire stores every interaction.
 
-::figure{name="step-traces"}
-
-**Figure 3b:** Each message a visitor sends, the tool calls it sets off and ParkBot's reply are captured as one trace.
-
-Tripwire detects Jack's newly created Signal named "Issues" and starts sending each incoming trace, along with the Signal's description, to an LLM judge. The judge finds that ParkBot records bookings made for weekends with the wrong date. It also finds that ParkBot refuses reservations for more than 6 guests, even though the trace data says the limit is 8.
+Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books weekend reservations for the wrong date, turns away groups that the park's own rules allow, and repeats itself. Tripwire records each finding from the judge as an event.
 
 ::figure{name="step-judge"}
 
-**Figure 3c:** Tripwire creates events from the judge's findings.
+**Figure 3b:** Tripwire creates events from the judge's findings.
 
-Tripwire goes a step further and Clusters (or groups) all related Events together. Each Cluster represents one silent failure and provides all the Events as evidence. Our developer Jack, will then receive Slack notifications about the Cluster formations. Jack and the team can now shift their attention to implementing fixes into ParkBot's codebase and improve their user's experience with the app.
-
-::figure{name="step-clusters"}
-
-**Figure 3d:** Clusters group similar failures (events) into one group.
+Tripwire next gathers similar events into a Cluster, a term we borrow from [Laminar](https://laminar.sh/docs/signals/clusters). Each Cluster stands for one silent failure, using its events as evidence. Jack sees each new Cluster in Tripwire's UI, or gets a ping in Slack the moment one forms.
 
 ### A Closed Loop
 
-With Clusters in front of him, Jack no longer has to spend so much development time reading through traces to find out what's wrong with ParkBot. He is still left with one question: where in the code do these problems come from, and how does he fix them?
+Jack now has a short list of ParkBot's recurring failures in the form of Clusters. He is still left with one question: where in the code do these problems come from, and how does he fix them?
 
-Tripwire's MCP server lets teams ask their coding agents for updates on Clusters and, more importantly for Jack, for fixes to the codebase. Using Tripwire's investigation skill, the agent reads a Cluster's failing traces, finds the code responsible, and proposes the smallest fix. Once a fix ships, every new trace is still judged against every active Signal. Jack can see whether the targeted Cluster has stopped growing and watch for regressions, which show up as other Clusters growing or new ones forming.
+Tripwire provides an MCP server to help with this. It lets teams ask their coding agents for updates on Clusters and, more importantly for Jack, for fixes to the codebase. Using Tripwire's investigation skill, the agent reads a Cluster's failing traces, finds the code responsible, and proposes the smallest fix. Every new trace is still judged against every active Signal after a fix ships. Jack can tell the fix worked when the targeted Cluster stops growing. He can also catch regressions and new failures as other Clusters grow or new ones form.
+
+Tripwire automates the loop Jack ran by hand, freeing up his development time for other work.
 
 ::figure{name="closed-loop"}
 
@@ -393,9 +393,9 @@ Tripwire and Laminar both use PostgreSQL. We use one RDS instance to run both ou
 
 ### Supporting Services
 
-The load balancer serves Tripwire's UI and API over HTTPS, and routes traces over gRPC to Laminar.
+The load balancer serves Tripwire's dashboard and API over HTTPS, and routes traces over gRPC to Laminar.
 
-Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store for secrets, CloudWatch for logs and alarms, SNS to email those alarms to the team, and Cognito for login to both the UI and the MCP server.
+Tripwire uses Route 53 for DNS, Certificate Manager for HTTPS, Parameter Store for secrets, CloudWatch for logs and alarms, SNS to email those alarms to the team, and Cognito for login to both the dashboard and the MCP server.
 
 ::figure{name="aws-entry"}
 

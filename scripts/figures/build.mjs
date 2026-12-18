@@ -50,6 +50,7 @@ const FIGURES = {
   'clusterer-summarize': 'figSummarize', 'clusterer-join': 'figJoin',
   'cli-commands': 'cliCommands',
   'existing-solutions': 'existingSolutions',
+  'manual-loop': 'manualLoop',
 };
 
 const out = new URL('src/figures/', root);

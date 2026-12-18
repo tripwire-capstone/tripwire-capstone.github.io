@@ -296,7 +296,9 @@ Tripwire's backend is one codebase made of five programs. We package it as one i
 
 Tripwire builds on Laminar's open-source trace ingestion and storage, so every deployment includes the Laminar components necessary for this. These components consist of Laminar's codebase, backed by four third-party services. Laminar's codebase handles trace ingestion and processing, while third-party services such as ClickHouse handle storage. Since Tripwire already runs on ECS on Fargate, we run Laminar's codebase as two more ECS services.
 
-The [poller](#poller) and [runner](#runner) retrieve traces through the API that Laminar's codebase provides, rather than reading them directly from ClickHouse. Laminar stores parts of a trace separately, and its API returns them already put back together. Reading from ClickHouse directly would mean rebuilding that logic ourselves. Using the API instead let us focus on surfacing and grouping silent failures.
+The [poller](#poller) and [runner](#runner) retrieve traces through the API in Laminar's codebase rather than directly from ClickHouse. Laminar stores parts of a trace separately, and its API returns them already put back together. Reading from ClickHouse directly would mean rebuilding that logic ourselves. Using the API instead let us focus on surfacing and grouping silent failures.
+
+The [poller](#poller) and [runner](#runner) retrieve traces through the API in Laminar's codebase rather than directly from ClickHouse. Laminar stores the parts of a trace separately, and the API returns them as one whole trace. Without it, we would have had to rebuild that logic ourselves instead of focusing on surfacing and grouping silent failures.
 
 Three of those third-party services are ClickHouse, Quickwit, and Valkey. These run from their official images on a single EC2 instance. ClickHouse and Quickwit write their data to a separate mounted EBS disk, which survives if the instance crashes or is replaced. In exchange, the disk has a fixed size, requiring teams to enlarge it by hand as it fills.
 

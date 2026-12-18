@@ -93,7 +93,7 @@ Looking for tools to help, Jack and his team find Tripwire a good fit and decide
 
 Jack [deploys Tripwire to his AWS account](#infrastructure) and [instruments ParkBot's codebase](#tripwires-sdk) to send its traces there. As park enthusiasts chat with ParkBot, Tripwire stores every interaction.
 
-Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books weekend reservations for the wrong date, turns away groups that the park's own rules allow, and repeats itself. Tripwire records each finding from the judge as an event.
+Tripwire detects Jack's newly created Signal and starts sending each incoming trace, along with the Signal's description, to an LLM judge. Here, the judge finds that ParkBot books the wrong park, makes up a refund policy, and asks users to repeat themselves. Tripwire records each finding from the judge as an event.
 
 ::figure{name="step-judge"}
 
@@ -207,19 +207,19 @@ If an alert fails to send or the notifier crashes mid-send, it tries again. So, 
 
 ### API and MCP
 
-The API is the fifth service, and the only one that isn't a background worker. Its routes serves the dashboard and the MCP server.
+The API is the fifth service and the only one that isn't a background worker. Its routes serve the dashboard and the MCP server.
 
 ::figure{name="api-mcp"}
 
 ::caption[The dashboard and the MCP Server share the same API.]
 
-Tripwire works with any agent that supports the protocol, and all request to the API require authentication. Tripwire also provides coding agents with three tools that the agents can use to retrieve information from the server. Furthermore, the skill `/tripwire-investigate` may be used to tell the agents how to use these tool.
+All requests to the API require authentication. The MCP server gives coding agents three tools for retrieving information from Tripwire. The `/tripwire-investigate` skill teaches them how to use them.
 
 ::figure{name="mcp-tools"}
 
 ::caption[Tripwire's three MCP tools, the question each one answers, and the API route it calls.]
 
-The tool call results are short enough for the agent to read without filling up its context. Let's see an example of a developer interacting with Tripwire through Claude Code.
+Each tool answers one question, which helps the agent narrow its search. Let's see an example of a developer interacting with Tripwire through Claude Code.
 
 ::figure{name="mcp-investigate"}
 
@@ -227,7 +227,7 @@ The tool call results are short enough for the agent to read without filling up 
 
 ### Tripwire's SDK
 
-Tripwire's SDK is how traces get out of an LLM application and into Tripwire. It wraps Laminar's TypeScript and Python SDKs, pinned to the versions we've tested Tripwire against, so the application's code only ever calls Tripwire, and a new Laminar release can't reach it until we've checked it.
+Tripwire's SDK is how traces get out of an LLM application and into Tripwire.
 
 Tripwire can only judge a trace correctly if the trace has the right structure. Each trace should hold one user message, the reply, and a session ID that links the trace to the rest of the conversation. Each tool call should be its own step within the trace, so that Tripwire also records its arguments, result, and any errors. Tripwire provides a skill that lets a coding agent set this up for you ([see Onboarding](#onboarding-from-first-project-to-first-trace)).
 

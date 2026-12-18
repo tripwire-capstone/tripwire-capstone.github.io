@@ -961,7 +961,7 @@ const FIGS = (() => {
 
   // Figure 6 (shown still, not played: its timing only sets where the drawing ends): Tripwire sends each trace, with Jack's Signal, to the LLM judge, and turns what the judge finds into events.
   function stepJudge(k, m, o = {}) {
-    const D = surface(k, m, 640, 288, 'Two panels joined by two lines. Tripwire holds two sections. The first shows two small windows: a Trace window with the trace being checked, and a Signal window with Jack’s Signal, Issues, marked active and described as spot errors, loops, hallucinations and wrong tool usage. A line carries each trace and the Signal to the LLM judge. The judge reads each trace and notes that weekend bookings are created for the following day, that ParkBot refused 8 guests although the trace says up to 8 are allowed, and that ParkBot asked for the park name 4 times in a row. A second line carries the findings back to Tripwire’s Events section, which lists: weekend date saved wrong, group of 8 refused, and stuck asking the same question.');
+    const D = surface(k, m, 640, 288, 'Two panels joined by two lines. Tripwire holds two sections. The first shows two small windows: a Trace window with the trace being checked, and a Signal window with Jack’s Signal, Issues, marked active and described as spot errors, loops, hallucinations and wrong tool usage. A line carries each trace and the Signal to the LLM judge. The judge reads each trace and notes that a user asked for Glacier but ParkBot booked Glacier Bay, that ParkBot promised a 90-day refund although no such policy exists, and that ParkBot asked tent or RV after the user had said RV. A second line carries the findings back to Tripwire’s Events section, which lists: wrong park booked, refund policy made up, and stuck asking the same question.');
     const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 234 });
     const { y, h, pad, t } = S;
     const X1 = 20, W1 = 320, X2 = 440, W2 = 180;
@@ -973,7 +973,7 @@ const FIGS = (() => {
       [['msg', 0.8], ['tool', 0.45], ['reply', 0.5]],
     ];
     const KIND = { msg: c.bubble, tool: '#64748b', reply: S.PARK };
-    const EVENTS = [[0, 'Weekend date saved wrong'], [2, 'Group of 8 refused'], [1, 'Stuck asking the same question']];
+    const EVENTS = [[0, 'Wrong park booked'], [2, 'Refund policy made up'], [1, 'Stuck asking the same question']];
     const sendAt = (i) => 0.9 + 0.95 * i, GO = 0.5, BACK = 0.5;
     const backAt = (i) => sendAt(i) + GO + 0.25, eventAt = (i) => backAt(i) + BACK;
     const sent = TRACES.filter((_, i) => now >= sendAt(i) - 0.3).length || 1;
@@ -1032,9 +1032,9 @@ const FIGS = (() => {
     S.caption(X1, 'Sends trace + Signal, creates events', 0.3, W1);
     // 2. The LLM judge, reading each trace against the Signal and saying what went wrong.
     G(P(0.3, 0.3), () => { S.frame(X2, 'LLM judge', S.JUDGE, 'judge', W2); S.small(X2 + pad, y + 54, 'FINDINGS'); });
-    G(P(sendAt(0) + GO, 0.3), () => S.bubble(X2, y + 60, 156, ['Weekend bookings created', `for ${D.span('the following day', { fill: c.bad, weight: 700 })}.`], false, 10.5));
-    G(P(sendAt(1) + GO, 0.3), () => S.bubble(X2, y + 108, 156, [`${D.span('Refused 8 guests', { fill: c.bad, weight: 700 })}; the`, 'trace says up to 8.'], false, 10.5));
-    G(P(sendAt(2) + GO, 0.3), () => S.bubble(X2, y + 156, 156, ['Asked for the park name', `${D.span('4 times in a row', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(0) + GO, 0.3), () => S.bubble(X2, y + 60, 156, ['Asked for Glacier, but', `${D.span('booked Glacier Bay', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(1) + GO, 0.3), () => S.bubble(X2, y + 108, 156, ['Promised a 90-day refund;', `${D.span('no such policy', { fill: c.bad, weight: 700 })}.`], false, 10.5));
+    G(P(sendAt(2) + GO, 0.3), () => S.bubble(X2, y + 156, 156, [`${D.span('Asked tent or RV', { fill: c.bad, weight: 700 })} after`, 'the user said RV.'], false, 10.5));
     S.caption(X2, 'Analyzes trace against Signal', 0.3, W2);
     return D.svg();
   }
@@ -1186,22 +1186,23 @@ const FIGS = (() => {
   // goes to Tripwire: the MCP server verifies the token, then calls the matching API route, which says what
   // the tool answers and returns, and the response comes back to Claude. Then Claude explains Cluster A's cause,
   // proposes a fix, and the developer says yes. Modelled on the real session in the MCP screenshots, retold with ParkBot.
-  const INVESTIGATE = { END: 6.2, RATE: 0.95 };
+  const INVESTIGATE = { END: 12.9, RATE: 1 };
   function mcpInvestigate(k, m, o = {}) {
-    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters: 1, weekend bookings saved wrong, and 2, groups over 6 refused. What’s wrong with the bookings? calls get cluster. Claude then explains that bookings dates that fall on the weekends are being stored incorrectly because of parse date in booking.py, shows a one-line fix, and asks whether to apply it.');
+    const D = surface(k, m, 670, 414, 'Two windows: a terminal running Claude Code in ParkBot’s code, and Tripwire, holding its MCP server and its API. The developer asks two questions, and each becomes a tool call sent with their MCP token. In Tripwire, the MCP server verifies the token is valid, then calls the matching route, and the response goes back to Claude. Any new clusters in the last 24 hours? calls list problem clusters, and Claude answers: I found two new clusters: 1, weekend bookings saved wrong, and 2, groups over 6 refused. What’s wrong with the bookings? calls get cluster. Claude then explains that booking dates that fall on weekends are being stored incorrectly because of parse date in booking.py, shows a one-line fix, and asks whether to apply it.');
     const { c } = D, H = bgHelpers(D), A = animKit(D, o), { P, G } = A, K = stepKit(D, A), S = storyKit(D, A, { h: 394 });
     const X = 20, Y = 10, W = 370, WH = 394, L = X + 22, now = A.t, TW = STORY.TW, green = H.green;
     const TX = 470, TWW = 180, TWH = 190;
     const tm = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 10.5, mono: true, ...o });
     const tx = (x, y, s, o = {}) => D.t(x, y, s, { anchor: 'start', size: 10, ...o });
-    const T = { qs: [0.2, 2.7], tools: [0.8, 3.3], done: 1.2, ans: 4.7, cause: 4.9, minus: 5.15, plus: 5.3, ask: 5.6 };
+    // The terminal leaves time to read each line; the calls to Tripwire between them run quickly.
+    const T = { qs: [0.3, 5.6], type: 1.2, tools: [1.8, 7.1], done: 1.2, line: 0.5, ans: 8.5, cause: 9.7, minus: 10.7, plus: 11.3, ask: 12.3 };
     // Inside each call: the token arrow drawn in, the check, the hop down to the API, and the response arrow drawn
     // back. Every arrow grows at one speed, 200 units per figure-second (the arrows in and out are 80 long, the hop
     // 30), so the whole figure speeds up or slows down with RATE.
     const fig = (len) => len / 200;
     const IN = fig(80), HOP = fig(30), OUT = fig(80), atMcp = (i) => T.tools[i] + IN, atRoute = (i) => atMcp(i) + 0.1 + HOP, back = (i) => atRoute(i) + 0.05;
     const lit = (t0, t1) => A.anim && now >= t0 && now < t1;
-    const busy = A.anim && now >= T.tools[0] - 0.2 && now < T.ask;
+    const busy = lit(T.tools[0] - 0.2, T.tools[0] + T.done) || lit(T.tools[1] - 0.2, T.ask);
 
     const MS = { x: TX + 12, y: Y + 46, w: TWW - 24, h: 50 }, RS = { x: TX + 12, y: Y + 126, w: TWW - 24, h: 50 };
     const TOOLS = [
@@ -1217,7 +1218,7 @@ const FIGS = (() => {
     G(P(0, 0.3), () => terminalWindow(D, X, Y, W, WH, 'Claude Code'));
     TOOLS.forEach((tool, i) => {
       G(P(T.qs[i] - 0.1, 0.25), () => { D.rect(X + 10, tool.qy, W - 20, 24, { fill: c.bg, r: 7 }); tm(L, tool.qy + 16, '❯', { fill: c.dim, weight: 700 }); });
-      const q = K.typed(tool.q, T.qs[i], 0.45);
+      const q = K.typed(tool.q, T.qs[i], T.type);
       if (q) tm(L + 16, tool.qy + 16, q, { weight: 700 });
       const t0 = T.tools[i], y = tool.y, done = !A.anim || now >= t0 + T.done, on = lit(t0, t0 + T.done);
       // The tool call, small and grey: "⏺ Calling tripwire... <tool>", the dot blinking while it runs and green
@@ -1231,7 +1232,7 @@ const FIGS = (() => {
     // Written like Claude's other answers: plain text, no boxes or markers.
     // In bold, like Claude's other answer; the list indented under its lead line, with a gap between them.
     [[L, Y + 106, 'I found two new clusters:'], [L + 12, Y + 121, '1. Weekend bookings saved wrong'], [L + 12, Y + 136, '2. Groups over 6 refused']].forEach(([x, y, line], i) => {
-      G(P(T.tools[0] + T.done + 0.1 + 0.15 * i, 0.25), () => tm(x, y, line, { size: 10, weight: 700 }));
+      G(P(T.tools[0] + T.done + 0.1 + T.line * i, 0.25), () => tm(x, y, line, { size: 10, weight: 700 }));
     });
 
     // 2. The API, as in Figure 16b: the MCP server verifies each call's token, then calls the matching dashboard
@@ -1240,7 +1241,7 @@ const FIGS = (() => {
     const mcpOn = [0, 1].some((i) => lit(atMcp(i) - 0.05, atRoute(i))), routeOn = [0, 1].some((i) => lit(atRoute(i) - 0.05, back(i) + OUT));
     G(P(0.15, 0.3), () => {
       D.rect(MS.x, MS.y, MS.w, MS.h, { fill: c.bg, stroke: mcpOn ? TW : c.outLine, sw: mcpOn ? 1.6 : 1, r: 9, dash: mcpOn ? null : '4 3' });
-      tx(MS.x + 10, MS.y + 18, 'MCP Server', { size: 10.5, weight: 700 });
+      tx(MS.x + 10, MS.y + 18, 'MCP server', { size: 10.5, weight: 700 });
       D.rect(RS.x, RS.y, RS.w, RS.h, { fill: c.bg, stroke: routeOn ? TW : c.outLine, sw: routeOn ? 1.6 : 1, r: 9, dash: routeOn ? null : '4 3' });
       tx(RS.x + 10, RS.y + 18, 'API', { size: 10.5, weight: 700 });
     });
@@ -1261,7 +1262,7 @@ const FIGS = (() => {
     });
 
     // Claude's answer: the cause, a fix, and its question.
-    G(P(T.ans, 0.3), () => ['Bookings dates that fall on the weekends are', 'being stored incorrectly.'].forEach((line, i) => tm(L, Y + 211 + i * 15, line, { weight: 700, size: 10 })));
+    G(P(T.ans, 0.3), () => ['Booking dates that fall on weekends are', 'being stored incorrectly.'].forEach((line, i) => tm(L, Y + 211 + i * 15, line, { weight: 700, size: 10 })));
     G(P(T.cause, 0.3), () => { tm(L, Y + 247, 'Cause:', { size: 10, weight: 700 }); tm(L + 7 * 6.05, Y + 247, 'parse_date() in booking.py.', { size: 10 }); });
     G(P((T.cause + T.minus) / 2, 0.3), () => tm(L, Y + 262, 'Fix:', { size: 10, weight: 700 }));
     G(P(T.minus, 0.3), () => { D.rect(L, Y + 270, W - 44, 17, { fill: c.badFill, r: 4 }); tm(L + 7, Y + 282, '-  return date + timedelta(days=1)', { size: 9.5, fill: c.bad }); });
